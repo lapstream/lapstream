@@ -109,9 +109,18 @@ module.exports = function createFormatRouter(deps) {
   router.post(
     "/api/events/:eventId/format/template",
     write((eventId, body) => {
-      formatService.createFromTemplate(eventId, { preset: body.preset ?? null, templateId: body.templateId ?? null }, body.baseVersion ?? null);
+      formatService.createFromTemplate(eventId, { preset: body.preset, templateId: body.templateId }, body.answers ?? {}, body.baseVersion ?? null);
     })
   );
+
+  // What building from one would ask about the event's disciplines and classes, for the page to put before it does.
+  router.get("/api/events/:eventId/format/template", (req, res) => {
+    try {
+      ok(res, formatService.templateQuestions(eventIdFrom(req), { preset: req.query.preset, templateId: req.query.templateId }));
+    } catch (error) {
+      fail(res, error);
+    }
+  });
 
   router.post(
     "/api/events/:eventId/format/edits",

@@ -89,4 +89,7 @@ async function makePilots(server, names) {
   return out;
 }
 
-module.exports = { bootServer, scratchStore, testEvent, asChosen, resultRoute, makePilots };
+// Sends a request to `server`'s API: `call("patch", path, body)`.
+const callerFor = (server) => (method, path, body = {}) => require("supertest")(server)[method](path).send(body);
+
+module.exports = { bootServer, callerFor, scratchStore, testEvent, asChosen, resultRoute, makePilots };

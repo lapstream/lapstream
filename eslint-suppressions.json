@@ -398,7 +398,7 @@
   },
   "server/services/formatService.js": {
     "complexity": {
-      "count": 3
+      "count": 2
     },
     "max-lines": {
       "count": 1

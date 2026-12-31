@@ -1501,3 +1501,17 @@ test("migration 101 makes a format's one event result the first of its list", ()
   assert.deepStrictEqual(JSON.parse(db.prepare("SELECT graph FROM format_templates WHERE name = 'Saved'").get().graph).results, ["places"]);
   tmp.done(db);
 });
+
+test("migration 102 names a saved template's classes, those its Class filters tick", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(101);
+  const save = (name, nodes) => seed.prepare("INSERT INTO format_templates (name, graph) VALUES (?, ?)").run(name, JSON.stringify({ nodes, frames: [], results: [] }));
+  const filter = (id, classes) => ({ id, type: "classFilter", ins: {}, classes });
+  save("Split", { a: filter("a", ["Pro"]), b: filter("b", ["Sport", "Pro"]) });
+  save("Together", { e: { id: "e", type: "entrants", ins: {} } });
+  seed.close();
+  const db = tmp.at(102);
+  const classesOf = (name) => JSON.parse(db.prepare("SELECT graph FROM format_templates WHERE name = ?").get(name).graph).classes;
+  assert.deepStrictEqual([classesOf("Split"), classesOf("Together")], [["Pro", "Sport"], undefined]);
+  tmp.done(db);
+});

@@ -1,7 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const request = require("supertest");
-const { bootServer, makePilots } = require("./testHarness");
+const { bootServer, callerFor, makePilots } = require("./testHarness");
 
 const server = bootServer();
 const { run } = require("../db/db");
@@ -10,7 +9,7 @@ const raceStore = require("../services/raceStore");
 // Pilots who come and go once racing has started (formatEngine/lateEntries.js): a late one can fly in any line-up, one
 // that has raced included, one who never flew can be taken out, and nobody else moves.
 
-const call = (method, path, body = {}) => request(server)[method](path).send(body);
+const call = callerFor(server);
 const LATE = "Latecomer";
 
 // An event of the tiered finals format with `count` pilots, two heats of qualifying and the first of them flown once, where

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
+import { TemplateQuestions, useTemplateQuestions } from "./TemplateQuestions";
 
 // One format to start from: a built-in one or a saved template.
 function Choice({ chosen, onChoose, title, children }) {
@@ -28,9 +29,12 @@ export default function TemplateForm({ event, presets, templates, onBuild, busy 
   const source = picked ?? (presets?.length ? { preset: presets[0].key } : null);
   const isPicked = (s) => Boolean(source) && source.preset === s.preset && source.templateId === s.templateId;
 
-  const submit = (e) => {
+  const asked = useTemplateQuestions(event.id, source);
+
+  const submit = async (e) => {
     e.preventDefault();
-    onBuild(source);
+    // One refused may be for a class or discipline changed since the questions were asked.
+    if (!(await onBuild({ ...source, answers: asked.answers }))) asked.reload();
   };
 
   return (
@@ -70,6 +74,7 @@ export default function TemplateForm({ event, presets, templates, onBuild, busy 
         <p className="text-[13px] text-faint-foreground">
           The sessions a format needs are found by name, or made. Save any format as a template from its page.
         </p>
+        <TemplateQuestions asked={asked} />
         <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
           <p className="text-sm text-muted-foreground">
             It takes whoever is on the event&apos;s{" "}
@@ -78,7 +83,7 @@ export default function TemplateForm({ event, presets, templates, onBuild, busy 
             </Link>
             , which you can fill in before or after.
           </p>
-          <Button tone="primary" type="submit" disabled={busy || !source}>
+          <Button tone="primary" type="submit" disabled={busy || !asked.isReady}>
             Build the format
           </Button>
         </div>

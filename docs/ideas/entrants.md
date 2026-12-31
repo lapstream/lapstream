@@ -1,8 +1,9 @@
 # Entrants belong to the event
 
-**Status:** the first six parts of step 1 are built ([the order](#the-order-to-build-it)): entrants are stored with the
+**Status:** step 1 is built but for starting a second discipline from a template ([the order](#the-order-to-build-it)): entrants are stored with the
 event and entered on the Events page, with or without a format, before racing starts or after, and the event's disciplines
-and classes are set there too. An event can have several results.
+and classes are set there too. An event can have several results, and a
+template's disciplines and classes are matched to the event's.
 The rest is agreed but for [how sessions take turns](#taking-turns), which needs a design of its own before it is built,
 last.
 
@@ -145,8 +146,11 @@ names those. **They are matched to the event's when the template is loaded.** Th
 the user is asked only about the rest:
 
 - **A class of the event's that the template doesn't have:** which of the template's classes its pilots go with. For an
-  event with Elite, Pro and Sport and a template with Pro and Sport, that is one question, where Elite goes.
+  event with Elite, Pro and Sport and a template with Pro and Sport, that is one question, where Elite goes. It also says that Elite can
+  have races of their own, added on the canvas once the format is built.
 - **An event that is still Open for everyone** takes the template's classes, and its pilots then need sorting into them.
+- **A discipline of the template's that the event doesn't have:** which of the event's it is, or whether to add it. An
+  event with one discipline takes the template's names, and everyone entered so far is in the first of them.
 - **A template with no classes** asks nothing. Everyone races together and keeps their class.
 - **A template for one discipline** needn't name it: the user chooses which of the event's disciplines it is for, so one
   template can run both 5-inch and Tinywhoop.
@@ -281,7 +285,9 @@ racing is the same, and it can be reorganised for the next event.
       alone says nothing. A usual class to fill in comes with step 4.
    6. The [results](#results), and the built-in format's classes. **Built** ([`format-graph.md`](../design/format-graph.md),
       "An event has as many results as it needs").
-   7. Matching a [template's](#starting-from-a-template) classes and disciplines.
+   7. Matching a [template's](#starting-from-a-template) classes and disciplines. **Built**
+      (`server/services/templateMatch.js`). Still to come: starting a second discipline from a template once the event
+      has a format, as only the first can be now.
 2. Hand changes move to the event, and are made on Preview (4 and 5).
 3. [Opening other events' formats and templates](#opening-other-formats) (7), with the format library, and trying two
    turnouts (6). Neither depends on the other.

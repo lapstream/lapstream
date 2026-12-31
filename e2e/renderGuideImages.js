@@ -341,7 +341,7 @@ function tieredFinalsView(pilots) {
 Object.assign(PICTURES, {
   "choose-a-format": async (page) => {
     await page.setViewportSize({ width: 1000, height: 1000 });
-    await answerReads(page, { "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": null, "**/api/format-presets": listPresets(), "**/api/format-templates": [] });
+    await answerReads(page, { "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": null, "**/api/format-presets": listPresets(), "**/api/format-templates": [], "**/api/events/1/format/template*": { questions: [], notes: [] } });
     await page.goto("/format");
     return page.locator("section", { has: page.getByRole("heading", { name: "Start from" }) });
   },

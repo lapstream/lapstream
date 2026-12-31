@@ -292,7 +292,9 @@ Later, as they are needed: combined points across events, and team relays (below
   or, given a field size, that many stand-ins ("Pilot 1"...) in the format as a template would
   have it, from the start.
 - **A template leaves the event behind** (`format_templates`, migration 42): its hand
-  draws (a hand draw becomes a random one), hand edits and sessions, which a frame keeps by name.
+  draws (a hand draw becomes a random one), hand edits and sessions, which a frame keeps by name. It names its disciplines where it has races for
+  several, and its classes where a Class filter separates them; loading it matches them to the event's, and asks about
+  any that don't pair up by name (`templateMatch.js`).
   The built-in formats are templates of the same shape kept as files (below).
 - **A whole bracket doesn't read once streamed:** names truncate, and a 64 doesn't fit even one
   side. So the bracket overlay has a follow view, a camera over the bracket drawn large
@@ -360,8 +362,8 @@ Things to know before running one:
 - **Heads-up knockout: seeded in entry order**, with no qualifying to rank the field: the order of the
   event's Entrants list, which is alphabetical where they were added with "Tick all shown". To seed it
   on merit, put a qualifying in front of the bracket.
-- **Class split: warns until classes are set.** The checks say that the event is Open to everyone, then name the
-  pilots still without a class, and say where nobody is in Pro; the event is split, and pilots given theirs, on the
+- **Class split: warns until pilots have a class.** Building it splits an event that is Open into Pro and Sport. The
+  checks then name the pilots still without a class, and say where nobody is in Pro; they are given theirs on the
   Events page. Anyone not Pro races in the Sport finals.
 - **Practice: pilots take the channels in the order entered**, seat n on Raceband n; move a pilot
   on the canvas for another channel. Its entrants are the event's, as for any format: friends

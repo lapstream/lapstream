@@ -1,7 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const request = require("supertest");
-const { bootServer, makePilots } = require("./testHarness");
+const { bootServer, callerFor, makePilots } = require("./testHarness");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
@@ -9,7 +8,7 @@ const raceStore = require("../services/raceStore");
 // Who is entered in an event (docs/ideas/entrants.md): theirs to change without a new version of the format, and held where
 // a line-up has raced.
 
-const call = (method, path, body = {}) => request(server)[method](path).send(body);
+const call = callerFor(server);
 
 // An event with `count` pilots made for it, `prefix` keeping their names its own.
 async function newEvent(prefix, count) {
@@ -73,7 +72,7 @@ test("each discipline has its own entrants, and a pilot in several one class", a
   assert.deepStrictEqual(res.body.data.entrants.map((e) => e.disciplines), [["out", "d2"], ["d2"], ["d2"]]);
 
   // Practice on one discipline, then its draw moved to the other.
-  await call("post", `${base}/format/template`, { preset: "practice" });
+  await call("post", `${base}/format/template`, { preset: "practice", answers: { discipline: "out" } });
   const seatedIn = (view) => Object.values(view.evaluation.nodes).find((n) => n.lineups)?.lineups[0].seats.map((s) => s.pilotId);
   const view = await format();
   assert.deepStrictEqual(seatedIn(view), [first]);
@@ -181,7 +180,7 @@ test("a discipline the format has races for stays until its wires are cut", asyn
   await change(entering(pilots));
   await change({ disciplines: { rename: [{ key: "out", name: "Tinywhoop" }], add: [{ name: "5-inch" }] } });
   await change({ change: [{ pilotId: pilots[0], disciplines: ["out", "d2"] }] });
-  await call("post", `${base}/format/template`, { preset: "practice" });
+  await call("post", `${base}/format/template`, { preset: "practice", answers: { discipline: "out" } });
   assert.ok((await format()).evaluation.checks.some((c) => /Entrants: 5-inch isn't wired onward/.test(c.text)), "said by its name");
   const kept = await change({ disciplines: { remove: ["out"] } });
   assert.deepStrictEqual([kept.status, kept.body.error.code], [422, "IN_USE"]);
@@ -226,7 +225,9 @@ test("an event is split into classes, one is added and removed, and it goes back
 test("the format's checks say who has no class, and its Class filters follow a new name in every version", async () => {
   const { pilots, base, change, format } = await newEvent("CLS", 6);
   await change(entering(pilots));
-  await call("post", `${base}/format/template`, { preset: "class-split" });
+  await call("post", `${base}/format/template`, { preset: "one-final" });
+  await call("post", `${base}/format/edits`, { op: "addNode", type: "classFilter", x: 0, y: 0 });
+  await call("post", `${base}/format/edits`, { op: "updateNode", node: "class-filter", set: { classes: ["Pro"] } });
   const said = async (code) => (await format()).evaluation.checks.filter((c) => c.code === code).map((c) => c.text);
   assert.match((await said("no-class"))[0], /Open to everyone/);
   assert.deepStrictEqual(await said("unclassed"), []);

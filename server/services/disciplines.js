@@ -15,4 +15,10 @@ function addDiscipline(disciplines, name) {
   return added;
 }
 
-module.exports = { addDiscipline, sameName };
+// The wires out of a format's Entrants node.
+const entrantsWires = (graph) => {
+  const id = Object.values(graph.nodes).find((n) => n.type === "entrants")?.id;
+  return Object.values(graph.nodes).flatMap((n) => Object.values(n.ins || {}).flat()).filter((ref) => ref.node === id);
+};
+
+module.exports = { addDiscipline, entrantsWires, sameName };

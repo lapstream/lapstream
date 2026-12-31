@@ -17,7 +17,8 @@ const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("./formatEn
 const { getPreset, listPresets } = require("./formatEngine/presets");
 const { scoringFigure } = require("./raceRanking");
 const { readTiming } = require("./settings");
-const { addDiscipline, sameName } = require("./disciplines");
+const { entrantsWires } = require("./disciplines");
+const { fitTemplate, matchTemplate, namesFor, problemWith } = require("./templateMatch");
 
 // An error a route can answer with directly.
 class FormatError extends Error {
@@ -65,12 +66,6 @@ function enteringStandIns({ disciplines }, standIns) {
   const pilotIds = standIns.map((s) => s.pilotId);
   return { pilotIds, disciplines: disciplines.map((d) => ({ ...d, pilotIds })), classes: [], classOf: {} };
 }
-
-// The wires out of a format's Entrants node.
-const entrantsWires = (graph) => {
-  const id = Object.values(graph.nodes).find((n) => n.type === "entrants")?.id;
-  return Object.values(graph.nodes).flatMap((n) => Object.values(n.ins || {}).flat()).filter((ref) => ref.node === id);
-};
 
 // Cuts the wires out of a format's Entrants node that `isCut` picks.
 function cutEntrantsWires(graph, isCut) {
@@ -532,38 +527,25 @@ function createFormatService({ raceStore }) {
     if (raceStore.moveFormatNodes(eventId, rounded) == null) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
   }
 
-  // Wires a template to the event's disciplines. One for a single discipline goes to the event's first. One that names
-  // several goes to those of the same names, and any the event doesn't have are added to it, the first of them in place of an
-  // only one that has no name yet.
-  function ontoDisciplines(eventId, { disciplines: named, ...graph }) {
-    const entered = raceStore.getEntered(eventId);
-    const keys = new Map();
-    (named || []).forEach(({ key, name }) => {
-      let ours = entered.disciplines.find((d) => sameName(d.name, name));
-      if (!ours && entered.disciplines[0].name === null) [ours] = entered.disciplines;
-      if (!ours) ours = addDiscipline(entered.disciplines, name);
-      ours.name = ours.name || name;
-      keys.set(key, ours.key);
-    });
-    if (named) raceStore.saveEntered(eventId, entered);
-    entrantsWires(graph).forEach((ref) => {
-      ref.out = keys.get(ref.out) ?? entered.disciplines[0].key;
-    });
-    return graph;
-  }
-
-  // Builds a format from a built-in one (`preset`, its key) or a saved template (`templateId`), for
-  // whoever is entered. A session the format needs is found by name, else an empty default one
-  // ("Session 1", made with every new event) is renamed, else one is created.
-  function createFromTemplate(eventId, { preset = null, templateId = null } = {}, baseVersion = null) {
+  // What an event's format can start from: a built-in one (`preset`, its key) or a saved template (`templateId`).
+  function templateFrom({ preset = null, templateId = null }) {
     const saved = templateId != null ? raceStore.getFormatTemplate(Number(templateId)) : null;
     if (templateId != null && !saved) throw new FormatError("That template doesn't exist.", 404, "NOT_FOUND");
     const builtIn = preset != null ? getPreset(String(preset)) : null;
     if (preset != null && !builtIn) throw new FormatError(`There's no built-in format called "${preset}".`, 404, "NOT_FOUND");
     if (!saved && !builtIn) throw new FormatError("Say which format to start from.", 400, "BAD_REQUEST");
+    return { graph: clone((saved || builtIn).graph), note: saved ? `Built from the template ${saved.name}` : `Built from ${builtIn.name}` };
+  }
+
+  // What starting from one asks about the event's disciplines and classes, and what it changes there (templateMatch.js).
+  const templateQuestions = (eventId, source) => matchTemplate(templateFrom(source).graph, raceStore.getEntered(eventId));
+
+  // Finds a session of each name a new format asks for: one already called that, else an empty default one
+  // ("Session 1", made with every new event), renamed, else a new one.
+  function sessionFinder(eventId) {
     const sessions = raceStore.listSessions(eventId);
     const taken = new Set();
-    const sessionFor = (wanted) => {
+    return (wanted) => {
       const named = sessions.find((s) => !taken.has(s.id) && s.name.toLowerCase() === wanted.toLowerCase());
       const spare = sessions.find((s) => !taken.has(s.id) && s.heatCount === 0 && /^Session \d+$/.test(s.name));
       let sessionId;
@@ -573,14 +555,25 @@ function createFormatService({ raceStore }) {
       taken.add(sessionId);
       return sessionId;
     };
-    const graph = ontoDisciplines(eventId, clone((saved || builtIn).graph));
-    graph.frames = (graph.frames || []).map(({ label, ...frame }) => ({ ...frame, sessionId: sessionFor(label || frame.id) }));
-    // Fitted before saving, so the note doesn't call a new format's first line-ups a change.
-    return saveGraph(eventId, fitLineups(graph, { entered: raceStore.getEntered(eventId) }).graph, { baseVersion, note: saved ? `Built from the template ${saved.name}` : `Built from ${builtIn.name}` });
   }
 
-  // A format made into a template: no hand draw or hand edits, the names of its disciplines where it is for more than
-  // one, and each session frame keeps its session's name as `label` in place of the session, so any
+  // Builds an event's format from a template (templateFrom), for whoever is entered, with `answers` to what it asks
+  // (templateQuestions). All of it or nothing, as the event can gain disciplines, classes and sessions with it.
+  const createFromTemplate = (eventId, source, answers = {}, baseVersion = null) =>
+    raceStore.keptTogether(() => {
+      const { graph: template, note } = templateFrom(source);
+      const problem = problemWith(matchTemplate(template, raceStore.getEntered(eventId)), answers);
+      if (problem) throw new FormatError(problem, 400, "UNANSWERED");
+      const { graph, entered } = fitTemplate(template, raceStore.getEntered(eventId), answers);
+      raceStore.saveEntered(eventId, entered);
+      const sessionFor = sessionFinder(eventId);
+      graph.frames = (graph.frames || []).map(({ label, ...frame }) => ({ ...frame, sessionId: sessionFor(label || frame.id) }));
+      // Fitted before saving, so the note doesn't call a new format's first line-ups a change.
+      return saveGraph(eventId, fitLineups(graph, { entered }).graph, { baseVersion, note });
+    });
+
+  // A format made into a template: no hand draw or hand edits, the names of its disciplines and classes where it separates
+  // them, and each session frame keeps its session's name as `label` in place of the session, so any
   // event can use it.
   function templateOf(eventId, graph) {
     const sessions = raceStore.listSessions(eventId);
@@ -590,10 +583,7 @@ function createFormatService({ raceStore }) {
       return { ...frame, label: session ? session.name : frame.label || frame.id, sessionId: null };
     });
     delete template.seed;
-    const wired = new Set(entrantsWires(graph).map((ref) => ref.out));
-    const disciplines = raceStore.getEntered(eventId).disciplines.filter(({ key }) => wired.has(key));
-    if (disciplines.length > 1) template.disciplines = disciplines.map(({ key, name }) => ({ key, name }));
-    return template;
+    return { ...template, ...namesFor(graph, raceStore.getEntered(eventId)) };
   }
 
   // Saves the event's current format as a template for any event to start from. With
@@ -1031,6 +1021,7 @@ function createFormatService({ raceStore }) {
     editStructure,
     moveNodes,
     createFromTemplate,
+    templateQuestions,
     listBuiltIns,
     saveTemplate,
     listTemplates,

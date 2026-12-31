@@ -3,6 +3,7 @@
   "description": "Everyone qualifies together, then Pro and Sport each race finals of their own, enough for everyone, with a result and a board for each. Pilots are given their class on the Events page; anyone who isn't Pro races in the Sport finals.",
   "graph": {
     "version": 1,
+    "classes": ["Pro", "Sport"],
     "nodes": {
       "entrants": {
         "id": "entrants",

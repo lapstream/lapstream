@@ -3215,6 +3215,19 @@ const MIGRATIONS = [
       });
     },
   },
+  {
+    version: 102,
+    // A template that separates classes names them, to be matched to an event's (services/templateMatch.js). One saved
+    // before says only which its Class filters tick.
+    up(db) {
+      const save = db.prepare("UPDATE format_templates SET graph = ? WHERE id = ?");
+      db.prepare("SELECT id, graph FROM format_templates").all().forEach((row) => {
+        const graph = JSON.parse(row.graph);
+        const classes = [...new Set(Object.values(graph.nodes).flatMap((n) => (n.type === "classFilter" ? n.classes : [])))];
+        if (classes.length) save.run(JSON.stringify({ ...graph, classes }), row.id);
+      });
+    },
+  },
 ];
 
 function resolveDbPath() {

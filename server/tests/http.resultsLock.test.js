@@ -1,7 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const request = require("supertest");
-const { bootServer, makePilots, resultRoute } = require("./testHarness");
+const { bootServer, callerFor, makePilots, resultRoute } = require("./testHarness");
 
 const server = bootServer();
 const { query } = require("../db/db");
@@ -10,7 +9,7 @@ const raceStore = require("../services/raceStore");
 // Locking a session's results (docs/design/scoring-again.md): qualifying is flown and stopped, its
 // results locked, and nothing that would move them goes through until they are unlocked.
 
-const call = (method, path, body = {}) => request(server)[method](path).send(body);
+const call = callerFor(server);
 const typed = (pilotIds, lapOf) => ({ results: pilotIds.map((pilotId) => ({ pilotId, laps: [lapOf(pilotId), lapOf(pilotId), lapOf(pilotId)], didNotStart: false })) });
 
 // Twelve pilots in tiered finals, with a round of qualifying typed in, each a little slower than the

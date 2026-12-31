@@ -2189,6 +2189,50 @@ paths:
         "200": { $ref: "#/components/responses/FormatView" }
         "404": { description: That version doesn't exist }
   /api/events/{eventId}/format/template:
+    get:
+      summary: What building the format from a template would ask and change
+      description: >-
+        A template can name disciplines and classes. The same names pair up with the event's by themselves
+        (ignoring case), and `questions` asks about the rest: which of the event's disciplines a template for
+        one is for, which one each of the template's others is, and which of the template's classes each of the
+        event's others races with. `notes` says what the event takes on: the classes of a template that
+        separates them, where the event is Open to everyone, and any disciplines it doesn't have. Give
+        `preset` or `templateId`; 404 for an unknown one, 400 for neither.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - name: preset
+          in: query
+          schema: { type: string }
+        - name: templateId
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The questions and notes, both empty where everything pairs up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      questions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: string, description: "discipline, discipline:<the template's> or class:<the event's>" }
+                            text: { type: string }
+                            options:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  value: { type: string }
+                                  label: { type: string }
+                      notes: { type: array, items: { type: string } }
+                  error: { nullable: true }
     post:
       summary: Build the format from a built-in format or a saved template
       description: >-
@@ -2196,9 +2240,9 @@ paths:
         saved template (/api/format-templates); either is a fixed graph, reshaped in the
         editor afterwards. Sessions it needs are found by name, or an empty default session
         is renamed, or they are created. It is built for whoever is entered
-        (`/api/events/{eventId}/entrants`). A template for several disciplines goes to the event's
-        of the same names, and any the event doesn't have are added to it. 404 for an unknown
-        preset or template, 400 when neither is given.
+        (`/api/events/{eventId}/entrants`), and the event takes on what the GET's `notes` say. `answers`
+        has an option's `value` for each of its `questions`, by `id`. 404 for an unknown
+        preset or template, 400 when neither is given, and 400 UNANSWERED for a question left out.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
       requestBody:
@@ -2210,6 +2254,7 @@ paths:
               properties:
                 preset: { type: string, description: "A built-in format's key, e.g. tiered-finals." }
                 templateId: { type: integer, description: "A saved template, in place of preset." }
+                answers: { type: object, additionalProperties: { type: string }, example: { "class:Elite": "Pro" } }
                 baseVersion: { type: integer, nullable: true }
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
