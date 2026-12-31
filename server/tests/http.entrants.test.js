@@ -222,6 +222,55 @@ test("an event is split into classes, one is added and removed, and it goes back
   assert.deepStrictEqual([res.body.data.classes, res.body.data.entrants.map((e) => e.class)], [[], [null, null, null]]);
 });
 
+test("a pilot goes in the class they usually fly in where the event has it, and one put back is as they were", async () => {
+  const { pilots, base, change, format } = await newEvent("USU", 4);
+  const [pro, elite, sport, none] = pilots;
+  const usual = (id, usualClass) => call("put", `/api/pilots/${id}`, { usualClass });
+  await usual(pro, " pro ");
+  await usual(elite, "Elite");
+  await usual(sport, "Sport");
+  const classes = async () => Object.fromEntries((await call("get", `${base}/entrants`)).body.data.entrants.map((e) => [e.pilotId, e.class]));
+  await change(entering([pro, elite, none]));
+
+  // On splitting, in the event's own spelling of it.
+  await change({ classes: { add: [{ name: "Pro" }, { name: "Sport" }] } });
+  assert.deepStrictEqual(await classes(), { [pro]: "Pro", [elite]: null, [none]: null });
+  // On entering, unless a class is given, null included, as when a pilot taken out is put back.
+  await change(entering([sport]));
+  assert.strictEqual((await classes())[sport], "Sport");
+  await change({ remove: [sport] });
+  await change({ enter: [{ pilotId: sport, class: null }] });
+  assert.strictEqual((await classes())[sport], null);
+
+  // One chosen for this event stays when a class is added, and one put back brings only those it had.
+  await change({ change: [{ pilotId: pro, class: "Sport" }], classes: { add: [{ name: "New class" }] } });
+  // The page adds a class before it is named.
+  await change({ classes: { rename: [{ name: "New class", to: "Elite" }] } });
+  assert.deepStrictEqual(await classes(), { [pro]: "Sport", [elite]: "Elite", [none]: null, [sport]: null });
+  await change({ classes: { remove: ["Pro"] } });
+  await change({ classes: { add: [{ name: "Pro", place: 0, pilotIds: [] }] }, change: [{ pilotId: pro, class: null }] });
+  assert.strictEqual((await classes())[pro], null);
+
+  // Changing it later changes no event they are in.
+  await usual(elite, "Sport");
+  assert.strictEqual((await classes())[elite], "Elite");
+
+  // An Open event that takes a template's classes.
+  await change({ classes: { remove: ["Pro", "Sport", "Elite"] } });
+  assert.strictEqual((await call("post", `${base}/format/template`, { preset: "class-split" })).status, 200);
+  assert.deepStrictEqual((await format()).entered.classOf, { [pro]: "Pro", [elite]: "Sport", [sport]: "Sport" });
+});
+
+test("the class names offered are those in use, each once", async () => {
+  const [{ id }] = await makePilots(server, ["NAMES1"]);
+  await call("put", `/api/pilots/${id}`, { usualClass: "Novice" });
+  const { change } = await newEvent("NAMES", 0);
+  await change({ classes: { add: [{ name: "novice" }, { name: "Zippy" }] } });
+  const names = (await call("get", "/api/class-names")).body.data;
+  assert.deepStrictEqual(names.filter((name) => /novice|zippy/i.test(name)), ["Novice", "Zippy"]);
+  assert.deepStrictEqual(names, [...names].sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1)));
+});
+
 test("the format's checks say who has no class, and its Class filters follow a new name in every version", async () => {
   const { pilots, base, change, format } = await newEvent("CLS", 6);
   await change(entering(pilots));

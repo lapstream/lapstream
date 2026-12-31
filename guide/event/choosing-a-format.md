@@ -58,7 +58,7 @@ about the rest:
 - **Who do Elite pilots race with?** You see this if your event has a class that the format doesn't. Choose who they race with. If you want separate races for them, build the format first and then
   add those on the canvas.
 
-If your event isn't split into classes and the format is, building it splits the event into the format's classes. You then need to [give each pilot a class](./pilots-and-teams#classes).
+If your event isn't split into classes and the format is, building it splits the event into the format's classes. Pilots with a usual class are put in it, and you then need to [give the others one](./pilots-and-teams#classes).
 
 ## The formats {#formats}
 

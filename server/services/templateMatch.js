@@ -39,7 +39,7 @@ function matchDisciplines({ disciplines: named = [] }, { disciplines: ours, pilo
 function matchClasses({ classes: known = [] }, { classes: ours }) {
   if (!ours.length) {
     // One class alone can't split an event. The format's checks say what its Class filter then needs.
-    return known.length < 2 ? NOTHING : { questions: [], notes: [`The event will be split into ${listed(known)}. Give each pilot a class on the Events page.`] };
+    return known.length < 2 ? NOTHING : { questions: [], notes: [`The event will be split into ${listed(known)}. Pilots go in their usual class where it is one of them. Give the others one on the Events page.`] };
   }
   if (!known.length) return NOTHING;
   const options = known.map((name) => ({ value: name, label: name }));

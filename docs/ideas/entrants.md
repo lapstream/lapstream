@@ -123,7 +123,7 @@ Open, described as two kinds of drone, stacked in one event result. An event alr
 copy and keeps it. Organisers name classes as they like, so Spec and Open drones can still qualify together.
 
 **Usual class:** a pilot's edit page can hold the class they usually fly in. Entering them in an event fills it
-in, to be changed for that event alone. Changing it on the pilot later changes no event they are already entered in,
+in, to be changed for that event alone, and so does splitting an event they are in or adding the class to it. Changing it on the pilot later changes no event they are already entered in,
 as that could change its results.
 
 ### Results
@@ -280,7 +280,7 @@ racing is the same, and it can be reorganised for the next event.
       on the Format page. Going back to a version that wired one removed since leaves those wires out.
    5. Open, splitting into classes, and the check that names a pilot without one. **Built**
       (`frontend/components/events/Classes.jsx`). An event has two classes or more, or none, which is Open, as one class
-      alone says nothing. A usual class to fill in comes with step 4.
+      alone says nothing. A usual class to fill in came with step 4.
    6. The [results](#results), and the built-in format's classes. **Built** ([`format-graph.md`](../design/format-graph.md),
       "An event has as many results as it needs").
    7. Matching a [template's](#starting-from-a-template) classes and disciplines. **Built**
@@ -297,5 +297,7 @@ racing is the same, and it can be reorganised for the next event.
       ([`format-graph.md`](../design/format-graph.md), "Templates and built-in formats open on the same page").
    3. Import and export. **Built** ([`format-graph.md`](../design/format-graph.md), "A template can be sent as a file").
    4. The two turnouts. **Built** ([`format-graph.md`](../design/format-graph.md), "A format can be tried at two turnouts").
-4. Usual classes, then [categories](#categories). Nothing else waits for them.
+4. Usual classes, then [categories](#categories). Nothing else waits for them. Usual classes are **built** (`giveUsualClasses` in
+   `server/services/entrantGroups.js`, migration 105): matched by name, whatever the capitals, and never in place of a class already given
+   in the event. What Undo puts back comes back as it was, without them.
 5. Sessions [taking turns](#taking-turns), once designed. Nothing else waits for it.

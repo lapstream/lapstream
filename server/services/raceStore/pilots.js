@@ -10,14 +10,19 @@ const PILOT_SELECT = `
     COALESCE(t.name, p.teamName) as teamName,
     p.nickname,
     p.spokenName,
+    p.usualClass,
     p.teamId,
     t.logoExt
   FROM pilots p
   LEFT JOIN teams t ON t.id = p.teamId
 `;
 
-// "Say it as": how the commentary voice says a pilot's name, or null to say it as written.
-const spokenNameOf = (value) => (value || "").trim() || null;
+// An optional text as it is kept: trimmed, and null when empty.
+const textOrNull = (value) => (value || "").trim() || null;
+
+// Fields of a pilot that are optional text: "say it as", how the commentary voice says their name where that isn't as written,
+// and the class they usually fly in (entrantGroups.js, giveUsualClasses).
+const OPTIONAL_TEXT = ["spokenName", "usualClass"];
 
 module.exports = (ctx) => {
   const { transaction, run, get, query } = ctx.db;
@@ -218,10 +223,10 @@ module.exports = (ctx) => {
       }
     });
 
-    if (payload.spokenName !== undefined) {
-      sets.push("spokenName = @spokenName");
-      params.spokenName = spokenNameOf(payload.spokenName);
-    }
+    OPTIONAL_TEXT.filter((key) => payload[key] !== undefined).forEach((key) => {
+      sets.push(`${key} = @${key}`);
+      params[key] = textOrNull(payload[key]);
+    });
 
     if (payload.teamId !== undefined) {
       const teamId = payload.teamId ? Number(payload.teamId) : null;
@@ -366,14 +371,14 @@ module.exports = (ctx) => {
 
     const res = run(
       `
-        INSERT INTO pilots (name, code, nickname, spokenName, teamId, teamName, teamColor)
-        VALUES (@name, @code, @nickname, @spokenName, @teamId, @teamName, @teamColor)
+        INSERT INTO pilots (name, code, nickname, spokenName, usualClass, teamId, teamName, teamColor)
+        VALUES (@name, @code, @nickname, @spokenName, @usualClass, @teamId, @teamName, @teamColor)
       `,
       {
         name,
         code,
         nickname,
-        spokenName: spokenNameOf(payload.spokenName),
+        ...Object.fromEntries(OPTIONAL_TEXT.map((key) => [key, textOrNull(payload[key])])),
         teamId: team?.id || null,
         teamName: team?.name || null,
         teamColor: team?.color || null,

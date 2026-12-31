@@ -84,4 +84,16 @@ function changeClasses(entered, change) {
   return renamed;
 }
 
-module.exports = { bad, changeClasses, changeDisciplines, isMap };
+// Puts each of `pilotIds` who has no class in the one they usually fly in, where it is one of `names`, which are the
+// event's. `usualClassOf(pilotId)` is a pilot's, or null. One given already stays, as it may have been chosen for this event.
+function giveUsualClasses(entered, pilotIds, usualClassOf, names = entered.classes) {
+  pilotIds
+    .filter((id) => !entered.classOf[id])
+    .forEach((id) => {
+      const usual = usualClassOf(id);
+      const its = usual && names.find((name) => sameName(name, usual));
+      if (its) entered.classOf[id] = its;
+    });
+}
+
+module.exports = { bad, changeClasses, changeDisciplines, giveUsualClasses, isMap };

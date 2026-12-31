@@ -11,7 +11,7 @@ Everything here is on the **Roster** page, which has three tabs: **Pilots**, **T
 3. Fill in the others if you have them. The table below says what they are for.
 4. Click **Save**.
 
-![A pilot's details: full name, nickname, short code, how to say it, team and headshot](/images/pilot-details.png){width=690}
+![A pilot's details: full name, nickname, short code, how to say it, team, usual class and headshot](/images/pilot-details.png){width=690}
 
 | Detail | What it is for |
 |---|---|
@@ -19,6 +19,7 @@ Everything here is on the **Roster** page, which has three tabs: **Pilots**, **T
 | **Short code** | Three letters, such as `HAV` for Havoc, for overlays with no room for a whole name. No two pilots can have the same one. |
 | **Say it as** | How the [commentary](../broadcast/commentary) voice should say their name, if it gets it wrong. Spell it as it sounds, such as `Super Nova` for SUP3RN0VA. |
 | **Team** | The team they fly for, if they have one. See [Teams](#teams). |
+| **Usual class** | The [class](#classes) they usually fly in, such as Pro or Sport. It saves choosing it again at each event. |
 
 Pilots are added one at a time, so it is worth doing before the day if you have a lot of new ones. You only do it once for each person.
 
@@ -82,6 +83,9 @@ An event starts as **Open**, which means that everyone races together. To change
 1. On the **Entrants** tab, click **Split into classes**.
 2. Name the first two, such as Pro and Sport, and click **Split**. You can add more afterwards.
 3. Choose a class for each pilot in the list. To put everyone who is left in the same one, use the button on the right.
+
+If a pilot has a **Usual class** on the [Roster](#add), and your event has a class of that name, they are put in it for you, both when you split the event and when you enter them later. You can still change it in the list, for this event
+alone. Changing their usual class on the Roster doesn't change any event that they are already in.
 
 Classes only change the racing if the format uses them, as [Qualifying split by class](./choosing-a-format#classes) does. To put everyone back together, click **Back to Open**.
 

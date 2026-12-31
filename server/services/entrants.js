@@ -1,7 +1,7 @@
 "use strict";
 
 const { FormatError } = require("./formatError");
-const { bad, changeClasses, changeDisciplines, isMap } = require("./entrantGroups");
+const { bad, changeClasses, changeDisciplines, giveUsualClasses, isMap } = require("./entrantGroups");
 
 // Moves a pilot just entered up to `place` in the event's list, and in each of their disciplines to before the first of its
 // pilots who comes after them there.
@@ -58,10 +58,13 @@ function createEntrantsService({ raceStore, formatService }) {
     return (known ?? raceStore.createPilot({ name })).id;
   }
 
+  const usualClassOf = (pilotId) => raceStore.getPilot(pilotId).usualClass;
+
   // Changes who is entered, all at once or not at all: `remove` lists pilot ids to take out, `enter` pilots to add and
   // `change` those entered already, each `{ pilotId, disciplines, class }`. One to enter may have a `name` in place of an
   // id (pilotCalled), and a `place` in the list, from 0, to go back in where they were taken out of; the rest go at the end.
-  // One already entered is left as they are by `enter`, as two people may add the same pilot. `disciplines` and `classes`
+  // One already entered is left as they are by `enter`, as two people may add the same pilot. With no `class`, one to enter
+  // goes in the one they usually fly in, where the event has it. `disciplines` and `classes`
   // change those of the event (entrantGroups.js), before anyone is entered in them.
   const change = (eventId, body) => raceStore.keptTogether(() => changeEntrants(eventId, body));
   function changeEntrants(eventId, { enter = [], remove = [], change: changes = [], disciplines = {}, classes = {} } = {}) {
@@ -90,7 +93,12 @@ function createEntrantsService({ raceStore, formatService }) {
       delete entered.classOf[pilotId];
     };
     changeDisciplines(entered, disciplines);
+    const known = new Set(entered.classes);
     const renamedClasses = changeClasses(entered, classes);
+    // A class with its pilots given is being put back, so whoever had none before still has none.
+    const putBackAs = new Set((classes.add ?? []).filter(({ pilotIds }) => pilotIds).map(({ name }) => name.trim()));
+    const newNames = entered.classes.filter((name) => !known.has(name) && !putBackAs.has(name));
+    giveUsualClasses(entered, entered.pilotIds, usualClassOf, newNames);
     if (disciplines.remove?.length) entered.pilotIds.filter((id) => !entered.disciplines.some((d) => d.pilotIds.includes(id))).forEach(takeOut);
     remove.forEach((pilotId) => {
       if (!isIn(pilotId)) throw bad(`Pilot ${pilotId} isn't entered.`);
@@ -103,7 +111,8 @@ function createEntrantsService({ raceStore, formatService }) {
       entered.pilotIds.push(pilotId);
       fliesIn(pilotId, entry.disciplines);
       if (entry.place !== undefined) putBack(entered, pilotId, entry.place);
-      if (entry.class !== undefined) putInClass(pilotId, entry.class);
+      if (entry.class === undefined) giveUsualClasses(entered, [pilotId], usualClassOf);
+      else putInClass(pilotId, entry.class);
     });
     changes.forEach((entry) => {
       if (!isIn(entry.pilotId)) throw bad(`Pilot ${entry.pilotId} isn't entered.`);

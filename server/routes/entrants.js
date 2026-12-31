@@ -25,6 +25,9 @@ module.exports = function createEntrantsRouter({ raceStore, formatService, resul
     }
   };
 
+  // The class names to offer for a pilot's usual class.
+  router.get("/api/class-names", (req, res) => ok(res, raceStore.listClassNames()));
+
   router.get("/api/events/:eventId/entrants", answering(() => {}));
 
   router.patch(

@@ -3305,6 +3305,14 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 105,
+    // The class a pilot usually flies in, filled in when they are entered in an event that has it (docs/ideas/entrants.md,
+    // "Classes"). It is a name, as each event names its own classes.
+    up(db) {
+      db.exec("ALTER TABLE pilots ADD COLUMN usualClass TEXT;");
+    },
+  },
 ];
 
 function resolveDbPath() {

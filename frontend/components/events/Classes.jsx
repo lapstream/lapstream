@@ -24,6 +24,14 @@ function Unclassed({ pilotIds, classes, onPut }) {
   );
 }
 
+// What splitting the event says, once everyone whose usual class it has is in it.
+function splitLine({ classes, entrants }) {
+  const left = entrants.filter((e) => !e.class).length;
+  if (left && left === entrants.length) return "Now give each pilot a class.";
+  if (left) return `${left === 1 ? "1 pilot needs" : `${left} pilots need`} a class. The others are in their usual one.`;
+  return entrants.length ? "Everyone is in their usual class." : `The event is split into ${classes.join(" and ")}.`;
+}
+
 // The event's classes, beside its entrants: Open to everyone, or split into two or more. Each change is sent as what was
 // done, as for its disciplines (Disciplines). `change` and `say` are the Entrants view's.
 export default function Classes({ entered, change, say }) {
@@ -39,7 +47,7 @@ export default function Classes({ entered, change, say }) {
 
   const split = async (first, second) => {
     const list = await change({ classes: { add: [{ name: first }, { name: second }] } });
-    if (list) say(entrants.length ? "Now give each pilot a class." : `The event is split into ${list.classes.join(" and ")}.`, { classes: { remove: list.classes } });
+    if (list) say(splitLine(list), { classes: { remove: list.classes } });
     return Boolean(list);
   };
   const addAnother = async () => {

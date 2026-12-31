@@ -33,6 +33,10 @@ module.exports = (ctx) => {
     );
   }
 
+  // The class names in use, in any event or as a pilot's usual class, one for each however it is capitalised.
+  const listClassNames = () =>
+    query("SELECT MIN(name) AS name FROM (SELECT name FROM event_classes UNION SELECT usualClass FROM pilots WHERE usualClass IS NOT NULL) GROUP BY LOWER(name) ORDER BY LOWER(name)").map((row) => row.name);
+
   // Makes who is entered in an event what `entered` says, in getEntered's shape.
   const saveEntered = transaction((eventId, { pilotIds, disciplines, classes, classOf }) => {
     ["event_entrants", "event_classes", "event_disciplines"].forEach((table) => run(`DELETE FROM ${table} WHERE eventId = @eventId`, { eventId }));
@@ -55,5 +59,5 @@ module.exports = (ctx) => {
     });
   });
 
-  return { getEntered, listRacedPilotIds, saveEntered };
+  return { getEntered, listClassNames, listRacedPilotIds, saveEntered };
 };

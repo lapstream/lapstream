@@ -2013,6 +2013,14 @@ paths:
 
 
 
+  /api/class-names:
+    get:
+      summary: The class names in use
+      description: >-
+        `data` is the names of every event's classes and of pilots' usual classes, in order, each once however it is capitalised. They
+        are what to offer for a pilot's `usualClass`.
+      responses:
+        "200": { description: The names }
   /api/events/{eventId}/entrants:
     get:
       summary: Who is entered in the event
@@ -4970,7 +4978,7 @@ components:
         pilotId: { type: integer }
         name: { type: string, description: "A pilot's callsign or name, in any case." }
         disciplines: { type: array, items: { type: string }, description: "Keys of the event's disciplines, one or more." }
-        class: { type: string, nullable: true }
+        class: { type: string, nullable: true, description: "Left out, their usual class where the event has it; null is none." }
         place: { type: integer, minimum: 0, description: "Where in the list they go, from 0; left out, the end." }
     FormatNode:
       type: object
@@ -5741,6 +5749,12 @@ components:
             "Say it as": how the commentary voice says the pilot's name, spelled as it sounds
             ("Super Nova" for "SuPeRNoVa"). Null says the name as written. Sent empty, it is
             cleared.
+        usualClass:
+          type: string
+          nullable: true
+          description: >
+            The class they usually fly in, by name. They go in it when they are entered in an event that has one of that
+            name, or when an event they are in gains one, unless they have a class there already. Sent empty, it is cleared.
         teamId: { type: integer }
         logoExt: { type: string }
 
@@ -5750,6 +5764,7 @@ components:
         name: { type: string }
         nickname: { type: string }
         spokenName: { type: string, description: "Say it as (see Pilot); empty clears it" }
+        usualClass: { type: string, description: "The class they usually fly in (see Pilot); empty clears it" }
         code: { type: string }
         teamId: { type: integer }
       required: [name]
@@ -5760,6 +5775,7 @@ components:
         name: { type: string }
         nickname: { type: string }
         spokenName: { type: string, description: "Say it as (see Pilot); empty clears it" }
+        usualClass: { type: string, description: "The class they usually fly in (see Pilot); empty clears it" }
         code: { type: string }
         teamId: { type: integer }
 

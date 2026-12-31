@@ -11,6 +11,7 @@ const { changedInto, isUnderWay, keepingDeals, movesAnyone, stillToPlace } = req
 const { readTiming } = require("./settings");
 const { joinFormat, nameAfter } = require("./formatEngine/joinFormats");
 const { entrantsWires } = require("./disciplines");
+const { giveUsualClasses } = require("./entrantGroups");
 const { FormatError } = require("./formatError");
 const { templateFrom, withoutHandDraws } = require("./formatLibrary");
 const { dryRunParams, edited, evaluatedView, placeAmong, placedAsNow, playForward, sessionName, wholePositions, withFrameAt } = require("./formatViews");
@@ -487,6 +488,8 @@ function createFormatService({ raceStore }) {
       const problem = problemWith(matchTemplate(template, raceStore.getEntered(eventId), { isChosen: Boolean(discipline) }), answers);
       if (problem) throw new FormatError(problem, 400, "UNANSWERED");
       const { graph: fitted, entered } = fitTemplate(template, raceStore.getEntered(eventId), discipline ? { ...answers, discipline: wanted } : answers);
+      const wasOpen = !raceStore.getEntered(eventId).classes.length;
+      if (wasOpen) giveUsualClasses(entered, entered.pilotIds, (id) => raceStore.getPilot(id).usualClass);
       raceStore.saveEntered(eventId, entered);
       const its = entered.disciplines.find(({ key }) => key === (wanted ?? answers.discipline));
       if (its?.name && !template.disciplines) nameAfter(fitted, its.name, entered.disciplines.filter((d) => d !== its).map((d) => d.name));

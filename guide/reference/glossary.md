@@ -620,6 +620,11 @@ Not to be confused with a [format slot](#format-slot) or a [video slot](#video-s
 A place on the course, part of the way round the lap, where a [split timer](#split-timer) can stand. You put them on the
 [track map](../event/track#timing-points), which can be drawn before you know which timers you will have.
 
+## Usual class {#usual-class}
+
+The [class](#class) a pilot normally flies in, kept with them on the Roster. They are put in it when they are entered in an event
+that has a class of that name. See [Pro and Sport](../event/pilots-and-teams#classes).
+
 ## Version {#version}
 
 A saved state of the format. Each change makes a new one, though moving a node on the canvas doesn't.

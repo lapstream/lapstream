@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { inputClass } from "../ui/input";
@@ -6,8 +6,31 @@ import { api } from "@/lib/api";
 import AliasesPanel from "./AliasesPanel";
 import HeadshotPicker from "./HeadshotPicker";
 
+// The class a pilot usually flies in, typed or picked from the names in use, as an event only fills in one it has.
+function UsualClass(props) {
+  const [names, setNames] = useState([]);
+  useEffect(() => {
+    // Only suggestions, so the box works without them.
+    api.get("/api/class-names").then(setNames, () => {});
+  }, []);
+  return (
+    <div>
+      <label htmlFor="pilot-usual-class" className="mb-1 block text-sm text-muted-foreground">Usual class</label>
+      <input id="pilot-usual-class" className={inputClass} list="class-names" autoComplete="off" placeholder="e.g. Pro" {...props} />
+      <datalist id="class-names">
+        {names.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+      <div className="mt-1 text-xs text-faint-foreground">
+        How good they are, not the kind of drone. It is filled in when you enter them in an event that has this class.
+      </div>
+    </div>
+  );
+}
+
 // The Pilots page's dialog for adding a pilot (`pilot.id` null) or editing one: name,
-// nickname, code, "say it as" and team, which save together, and for a saved pilot their headshot and
+// nickname, code, "say it as", team and usual class, which save together, and for a saved pilot their headshot and
 // aliases, which save on their own. Calls `onSaved` after a save or a new headshot, so the
 // page reloads with the new pictures, `onDeleted` after a delete, and `onClose` after either.
 export default function PilotDialog({ pilot, teams, loadingTeams, headshotUrl, onSaved, onDeleted, onClose, toast }) {
@@ -16,6 +39,7 @@ export default function PilotDialog({ pilot, teams, loadingTeams, headshotUrl, o
     nickname: pilot.nickname || "",
     spokenName: pilot.spokenName || "",
     code: pilot.code || "",
+    usualClass: pilot.usualClass || "",
     teamId: pilot.teamId || "",
   });
   const [saving, setSaving] = useState(false);
@@ -35,6 +59,7 @@ export default function PilotDialog({ pilot, teams, loadingTeams, headshotUrl, o
         nickname: form.nickname,
         spokenName: form.spokenName,
         code: form.code,
+        usualClass: form.usualClass,
         teamId: form.teamId ? Number(form.teamId) : null,
       };
       if (pilot.id) {
@@ -130,23 +155,26 @@ export default function PilotDialog({ pilot, teams, loadingTeams, headshotUrl, o
               How the commentary voice says their name, spelled as it sounds. Leave empty to say it as written.
             </div>
           </div>
-          <div>
-            <label htmlFor="pilot-team" className="mb-1 block text-sm text-muted-foreground">Team</label>
-            <select id="pilot-team" className={inputClass} value={form.teamId || ""} onChange={set("teamId")} disabled={saving || loadingTeams}>
-              <option value="">No team</option>
-              {teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </select>
-            <div className="mt-1 flex items-center gap-2 text-xs text-faint-foreground">
-              <div
-                className="h-4 w-4 rounded-full"
-                style={{ backgroundColor: selectedTeam?.color || "var(--faint-foreground)" }}
-              />
-              <span>{selectedTeam ? selectedTeam.name : "No team selected"}</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="pilot-team" className="mb-1 block text-sm text-muted-foreground">Team</label>
+              <select id="pilot-team" className={inputClass} value={form.teamId || ""} onChange={set("teamId")} disabled={saving || loadingTeams}>
+                <option value="">No team</option>
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
+              </select>
+              <div className="mt-1 flex items-center gap-2 text-xs text-faint-foreground">
+                <div
+                  className="h-4 w-4 rounded-full"
+                  style={{ backgroundColor: selectedTeam?.color || "var(--faint-foreground)" }}
+                />
+                <span>{selectedTeam ? selectedTeam.name : "No team selected"}</span>
+              </div>
             </div>
+            <UsualClass value={form.usualClass} onChange={set("usualClass")} disabled={saving} />
           </div>
         </div>
 
