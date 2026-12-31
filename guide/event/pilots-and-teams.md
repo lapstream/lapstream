@@ -74,7 +74,7 @@ If some pilots are flying drones that can't race each other, such as Tinywhoops 
 2. Type what everyone entered so far is flying, and what else is being flown. Click **Add**.
 3. Tick what each pilot flies in. A pilot can be in more than one.
 
-Each discipline then has [a format of its own](./choosing-a-format#names).
+Each discipline then has [a format of its own](./choosing-a-format#names). They run one after another, unless you set them to [take turns](../reference/format#taking-turns).
 
 ### Pro and Sport {#classes}
 

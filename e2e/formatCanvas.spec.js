@@ -9,6 +9,7 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { enteredOf, evaluateFormat, fitLineups } = require("../server/tests/formatFixture");
 const { applyEdit } = require("../server/services/formatEngine/edits");
 const { serializeEvaluation } = require("../server/services/formatEngine/serialize");
+const { turnsView } = require("../server/services/formatEngine/turnViews");
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("../server/services/formatEngine/brackets");
 
 const PILOTS = [...Array(16).keys()].map((i) => ({ id: i + 1, name: `Pilot ${i + 1}`, nickname: null }));
@@ -16,6 +17,13 @@ const SESSIONS = [
   { frame: "quali", name: "Qualifying", sessionId: 1, active: false },
   { frame: "finals", name: "Finals", sessionId: 2, active: false },
 ];
+
+// The sessions as the server sends them, each with those it could take turns with.
+function sessionsOf(graph) {
+  const state = { runs: {}, sessionNames: Object.fromEntries(SESSIONS.map((s) => [s.frame, s.name])) };
+  const turns = turnsView(graph, evaluateFormat(graph, state).ev, state);
+  return SESSIONS.map((s) => ({ ...s, ...turns.get(s.frame) }));
+}
 
 // Unfolds a section of the selected node's settings.
 const unfold = (page, title) => page.locator("aside").getByRole("button", { name: title, expanded: false }).click();
@@ -53,7 +61,7 @@ async function answer(page, extra = [], also = {}) {
     graph: held.graph,
     entered: held.graph.entered,
     evaluation: serializeEvaluation(held.graph, evaluateFormat(held.graph, { runs: {} })),
-    sessions: SESSIONS,
+    sessions: sessionsOf(held.graph),
     brackets: Object.entries(BRACKET_NAMES),
     ironmanBrackets: IRONMAN_BRACKETS,
     singleBrackets: SINGLE_BRACKETS,
@@ -482,7 +490,7 @@ test("a session's running order moves a bracket as one entry, keeping its races 
   const panel = page.locator("main + aside");
   // Every session is listed, so a move shows what it passes; only this one has arrows.
   const sessions = panel.locator("section", { hasText: "Sessions, in running order" });
-  await expect(sessions.locator("li")).toHaveText([/Qualifying/, /Finals/]);
+  await expect(sessions.locator("li li")).toHaveText([/Qualifying/, /Finals/]);
   await expect(sessions.getByRole("button")).toHaveCount(2);
   await expect(sessions.getByRole("button", { name: "Run Qualifying later" })).toBeEnabled();
   const order = panel.locator("section", { hasText: "Groups, in running order" }).locator("li");

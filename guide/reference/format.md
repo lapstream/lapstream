@@ -877,12 +877,41 @@ Open rounds ignore this setting. They always run line-up by line-up, round after
 **During an event:** the change is accepted, and races yet to run are put in the new order. It can change
 what runs next, and may set off the check for a pilot flying twice in a row.
 
+### Taking turns {#taking-turns}
+
+Sessions run one after another, unless you tick some to take turns with this one. That suits two groups who can share
+a track, such as Pro and Sport, or 5-inch and 7-inch: while one races, the other charges batteries and makes repairs.
+**They swap** says how:
+
+- **Round by round** runs all of one session's heats, then all of the other's: Pro R1, Sport R1, Pro R2, Sport R2 and so on. A
+  bracket's stages are its rounds.
+- **Race by race** swaps at every race: Pro H1, Sport H1, Pro H2, Sport H2 and so on. If one session has more heats, its extra ones end the
+  round, so that everyone has flown as many rounds as each other.
+
+Under them is the start of the order you will get. [Preview](#views) shows the sessions together, with their races in that
+order. They are all active at once, so you don't change session between turns, and each keeps its own rules, results and settings.
+
+Finals are set separately from qualifying. If you leave them alone, they run one after the other, and if you tick them, they
+take turns too.
+
+A session can't take turns with one whose results it waits for, such as finals with their own qualifying, and the reason is beside it.
+
+If a pilot is in two sessions that take turns, they may have to fly twice in a row. A check names them and both races. Click it to move
+them to another heat.
+
+**During an event:** you can tick another session, or change how they swap, and the races still to run are put in the new order. You
+can't untick one if that would skip races, which it would once both have raced. To end one early, [stop it](./race-control#stopping), and the others
+carry on.
+
 ### Sessions, in running order {#session-order}
 
 The order the event's sessions run in, with this session marked. While **Edit** is on, the arrows beside
 it move this session up or down one place, and the list shows what it moves past. For example, if a Pro
 bracket and a Sport bracket each have a session of their own, move Sport Brackets above Pro Brackets so
 that the top bracket runs last.
+
+Sessions that [take turns](#taking-turns) share a number, and have a blue line beside them. The one on top goes first. The arrows move a session
+among those it takes turns with, and moving it past any other takes them all along.
 
 This is the order the strip of races on Race control shows the sessions in. Moving a session doesn't make
 a new version.

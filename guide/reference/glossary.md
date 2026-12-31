@@ -585,6 +585,11 @@ or **Waiting** until that is known.
 
 The row of launch stands the drones take off from. It is on the [track](../event/track#draw), but isn't part of the lap.
 
+## Taking turns {#taking-turns}
+
+[Sessions](#session) that share the track, swapping after each round or after each race, instead of running one after
+another. They are all [Active](#active) at once. See [Taking turns](./format#taking-turns).
+
 ## Team standings {#team-standings}
 
 A node that ranks teams from a ranking of pilots, on **Lowest sum of places** or **Points per place**.

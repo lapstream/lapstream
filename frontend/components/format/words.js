@@ -88,6 +88,12 @@ export const ORDERS = {
   interleave: "Take turns, round by round",
 };
 
+// How sessions that take turns swap.
+export const SWAPS = {
+  round: "Round by round",
+  race: "Race by race",
+};
+
 const GROUP_STATES = {
   done: "Done",
   next: "Next",

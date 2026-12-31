@@ -327,7 +327,8 @@ racing is the same, and it can be reorganised for the next event.
       ([`format-graph.md`](../design/format-graph.md), "Sessions that take turns").
    2. The checks: a pilot flying twice in a row across them, and no other-session check between them. **Built**
       ([`format-graph.md`](../design/format-graph.md), "Checks run before anyone flies").
-   3. The Format page: Taking turns and the running order in a session's side panel, and Preview.
+   3. The Format page: Taking turns and the running order in a session's side panel, and Preview. **Built**
+      (`formatEngine/turnViews.js`, `TurnsSettings.jsx`; the guide's "Taking turns").
    4. Race control: the strip, the sessions' panels with a stop each, and the race bar.
    5. A named board's title in the headings of the leaderboard, form chart and pace spread.
    6. The built-in format for classes.

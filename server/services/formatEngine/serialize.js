@@ -5,6 +5,7 @@ const { carriesRanking } = require("./channels");
 const { lineupChangeSlot } = require("./checks");
 const { madeBy, lineupsStay } = require("./fitLineups");
 const { countUnknown } = require("./stillToCome");
+const { turnLabels } = require("./turnViews");
 const { entrantsWires } = require("../disciplines");
 
 // The engine keys pilots by string; everything outside it uses the database's integer ids.
@@ -103,7 +104,7 @@ function tiersView(tiers) {
 }
 
 // A JSON view of one evaluation: every node's state and seats, the running order and the checks.
-function serializeEvaluation(graph, { ev, order, raceRules, channels, checks }) {
+function serializeEvaluation(graph, { ev, order, raceRules, channels, checks, state = {} }) {
   const nodes = {};
   Object.values(graph.nodes || {}).forEach((n) => {
     const info = ev.info[n.id] || {};
@@ -187,6 +188,7 @@ function serializeEvaluation(graph, { ev, order, raceRules, channels, checks }) 
   // The codes of the checks about each slot, for the marks on its chip.
   const marks = new Map();
   checks.filter((c) => c.slot).forEach((c) => marks.set(c.slot, [...new Set([...(marks.get(c.slot) || []), c.code])]));
+  const inTurns = turnLabels(graph, order.slots, state.sessionNames);
   const slotView = (s) => ({
     id: s.id,
     frame: s.frame,
@@ -195,6 +197,7 @@ function serializeEvaluation(graph, { ev, order, raceRules, channels, checks }) 
     code: s.code,
     round: s.round,
     label: s.label,
+    inTurns: inTurns.get(s.id) ?? null,
     name: s.name,
     fullName: s.fullName,
     state: s.state,

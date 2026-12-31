@@ -4861,6 +4861,14 @@ components:
                       code: { type: string, description: 'Short name, e.g. "H3" or "A2".' }
                       round: { type: integer }
                       label: { type: string, description: 'e.g. "R2" for an open round, "Round 2" for interleaved finals.' }
+                      inTurns:
+                        type: object
+                        nullable: true
+                        description: For a race of sessions taking turns, how it is shown among theirs; null for any other.
+                        properties:
+                          turn: { type: integer, description: "Which turn it is in, counted from 1: a round of each session." }
+                          row: { type: string, description: 'The row it is in, e.g. "Pro R1", or "R1" where they swap race by race.' }
+                          label: { type: string, description: 'Its name there, e.g. "H1", or "Pro H1" where they swap race by race.' }
                       name: { type: string, description: 'Names the race on its own, e.g. "R2 H3" or "A2".' }
                       fullName: { type: string, description: 'Names the race in full, for commentary, e.g. "Round 2, Heat 3 of 6" or "A Final, race 2".' }
                       state: { type: string, enum: [done, next, ready, wait, skipped, unused] }
@@ -4940,6 +4948,28 @@ components:
                 properties:
                   round: { type: integer }
                   mode: { type: string, enum: [round, now] }
+              turns:
+                type: object
+                nullable: true
+                description: How it takes turns with other sessions; null when it runs on its own.
+                properties:
+                  by: { type: string, enum: [round, race] }
+                  sessions: { type: array, items: { type: string }, description: "The frames of all that take turns, this one's among them, in order." }
+                  example:
+                    type: object
+                    properties:
+                      steps: { type: array, items: { type: string }, description: 'The start of the order they make, e.g. "Pro R1", "Sport R1".' }
+                      goesOn: { type: boolean, description: Whether more follows. }
+              turnChoices:
+                type: array
+                description: Every other session, in running order, as one it could take turns with.
+                items:
+                  type: object
+                  properties:
+                    session: { type: string, description: Its frame. }
+                    name: { type: string }
+                    isOn: { type: boolean, description: They take turns now. }
+                    why: { type: string, nullable: true, description: 'Why it can''t be chosen, e.g. "waits for Pro Qualifying"; null when it can.' }
               stoppable: { type: boolean, description: "It runs open rounds, so it can be stopped." }
               resultsLocked:
                 type: object

@@ -42,10 +42,11 @@ export function checkTextsBySlot(checks) {
   return bySlot;
 }
 
-// One slot of the running order as a chip: its code (or `label`) in the look of its state, a mark
+// One slot of the running order as a chip: its code, with whose race it is where sessions swap race by race (or
+// `label`), in the look of its state, a mark
 // when the server has checks about it (`slot.checks`, their texts in `marks`), and a pin when it
 // was moved up to run next. The same on Format and in Race control's strip.
-export function SlotChip({ slot, label = slot.code, marks = [], pinned = false, selected = false, onClick, className }) {
+export function SlotChip({ slot, label = slot.inTurns?.label ?? slot.code, marks = [], pinned = false, selected = false, onClick, className }) {
   const look = slotLook(slot.state);
   const marked = slot.checks?.length > 0;
   return (

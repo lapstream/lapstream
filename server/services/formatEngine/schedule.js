@@ -217,7 +217,8 @@ function runningOrder(graph, ev, state = {}, { reach = () => 0 } = {}) {
 // Where the running order goes on past its last slot: an open session not stopped ("Round repeats
 // until the session is stopped"), and a final run until someone has won that isn't decided ("Race
 // repeats until someone has won twice"). Not slots, so nothing that walks the slots meets them; each
-// names the slot it follows (`after`).
+// names the slot it follows (`after`). Sessions taking turns go on together, so their open rounds have one, after the last
+// of all their races.
 function repeatItems(graph, ev, state, slots) {
   const items = [];
   (graph.frames || [])
@@ -226,8 +227,10 @@ function repeatItems(graph, ev, state, slots) {
       const inFrame = slots.filter((sl) => sl.frame === frame.id);
       if (!inFrame.length) return;
       if (inFrame.every((sl) => sl.open)) {
-        if (!(state.stops || {})[frame.id]) {
-          items.push({ after: inFrame[inFrame.length - 1].id, frame: frame.id, group: null, repeats: "open", text: "Round repeats until the session is stopped" });
+        const last = inFrame[0].set ? slots.findLast((sl) => sl.set === inFrame[0].set) : inFrame[inFrame.length - 1];
+        const isSaid = items.some((item) => item.repeats === "open" && item.after === last.id);
+        if (!(state.stops || {})[frame.id] && !isSaid) {
+          items.push({ after: last.id, frame: frame.id, group: null, repeats: "open", text: "Round repeats until the session is stopped" });
         }
         return;
       }

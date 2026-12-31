@@ -26,7 +26,7 @@ function enterMadeUp(field, { disciplines, classes }) {
 }
 
 // The engine's state for a format that nobody has raced, with `entered` in it, all of them made up. `rules` are the
-// `scoringLaps` and `eventRules` its races go by.
+// `scoringLaps` and `eventRules` its races go by, and its `sessionNames`, by frame.
 function unracedState(entered, seed, rules) {
   const teams = Math.ceil(entered.pilotIds.length / PER_TEAM);
   const teamOf = Object.fromEntries(entered.pilotIds.map((id, i) => [id, -((i % teams) + 1)]));

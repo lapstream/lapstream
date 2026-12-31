@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/button";
 import { api } from "@/lib/api";
 import SessionPanel from "../../components/format/SessionPanel";
 import { checkTextsBySlot } from "../../components/format/SlotChip";
+import { sessionBlocks } from "@/lib/raceRows";
 import { setSectionOpen } from "../../components/format/openSections";
 import { slotActions } from "../../components/format/slotActions";
 import RacePanel from "../../components/format/RacePanel";
@@ -297,23 +298,24 @@ function FormatEditor({ layout, asked }) {
                 />
               </Suspense>
             </div>
-          ) : (view.graph.frames || [])
-            .filter((f) => sessionFor(f.id))
-            .map((frame) => (
+          ) : sessionBlocks(view.sessions).map((sessions) => {
+              const isIn = (frameId) => sessions.some((session) => session.frame === frameId);
+              return (
                 <SessionPanel
-                  key={frame.id}
-                  session={sessionFor(frame.id)}
-                  slots={slots.filter((s) => s.frame === frame.id)}
+                  key={sessions[0].frame}
+                  sessions={sessions}
+                  slots={slots.filter((s) => isIn(s.frame))}
                   repeats={view.evaluation.runningOrder.repeats}
                   marks={marks}
-                  selected={selected?.kind === "session" && selected.id === frame.id}
-                  onSelectSession={() => toggle({ kind: "session", id: frame.id })}
+                  selected={selected?.kind === "session" ? selected.id : null}
+                  onSelectSession={(id) => toggle({ kind: "session", id })}
                   selectedSlot={selectedSlot}
                   onSelect={(id) => toggle({ kind: "race", id })}
                 >
-                  {draws.filter((draw) => frameOfDraw(draw) === frame.id).map(lineupsFor)}
+                  {sessions.flatMap((session) => draws.filter((draw) => frameOfDraw(draw) === session.frame).map(lineupsFor))}
                 </SessionPanel>
-              ))}
+              );
+            })}
         </main>
         <aside className="flex flex-col self-start rounded-lg bg-card lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)]">
           <div className="px-3 pt-3">

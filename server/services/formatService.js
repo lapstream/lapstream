@@ -8,6 +8,7 @@ const { validateGraph } = require("./formatEngine/validate");
 const { fitLineups } = require("./formatEngine/fitLineups");
 const { changesToEdit, withoutLostLineups } = require("./formatEngine/handChanges");
 const { activeWith } = require("./formatEngine/turns");
+const { turnsView } = require("./formatEngine/turnViews");
 const { changedInto, isUnderWay, keepingDeals, movesAnyone, stillToPlace } = require("./formatEngine/lateEntries");
 const { readTiming } = require("./settings");
 const { joinFormat, nameAfter } = require("./formatEngine/joinFormats");
@@ -114,8 +115,8 @@ function createFormatService({ raceStore }) {
 
   // The event's format as it would start with `field` made-up pilots.
   function madeUpStart({ graph, state }, field) {
-    const { seed, scoringLaps, eventRules } = state;
-    const start = unracedState(enterMadeUp(field, state.entered), seed, { scoringLaps, eventRules });
+    const { seed, scoringLaps, eventRules, sessionNames } = state;
+    const start = unracedState(enterMadeUp(field, state.entered), seed, { scoringLaps, eventRules, sessionNames });
     return { graph: fitLineups(withoutHandDraws(graph), start).graph, state: start };
   }
 
@@ -126,6 +127,7 @@ function createFormatService({ raceStore }) {
     const sessions = new Map(raceStore.listSessions(eventId).map((s) => [s.id, s]));
     const locked = raceStore.lockedSessions(eventId);
     const active = raceStore.activeSessionIds(eventId, result.graph);
+    const turns = turnsView(result.graph, result.ev, result.state);
     const isActiveEvent = Boolean(raceStore.getEvent(eventId)?.isActive);
     return (result.graph.frames || [])
       .filter((f) => f.sessionId != null && sessions.has(Number(f.sessionId)))
@@ -142,6 +144,7 @@ function createFormatService({ raceStore }) {
           resultsLocked: locked.get(session.id) ?? null,
           resultsLockable: !locked.has(session.id) && allRaced(slots),
           stoppable: slots.length > 0 && slots.every((s) => s.open),
+          ...turns.get(f.id),
           pinned: result.order.pinned?.frame === f.id ? result.order.pinned.id : null,
         };
       });

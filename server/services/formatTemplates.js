@@ -4,6 +4,7 @@ const { evaluateFormat } = require("./formatEngine");
 const { fitLineups } = require("./formatEngine/fitLineups");
 const { NEW_EVENT_RULES } = require("./formatEngine/raceRules");
 const { inBlocks } = require("./formatEngine/turns");
+const { turnsView } = require("./formatEngine/turnViews");
 const { validateGraph } = require("./formatEngine/validate");
 const { FormatError } = require("./formatError");
 const { ONLY_DISCIPLINE, builtIn, freeName, isNameTaken, savedTemplate, summaryOf, withoutHandDraws } = require("./formatLibrary");
@@ -21,7 +22,7 @@ const { compareTurnouts } = require("./turnouts");
 function entering(raceStore, template, field, seed) {
   const { disciplines = ONLY_DISCIPLINE, classes = [], ...graph } = template;
   const frames = inBlocks(graph, graph.frames || []).map((frame, i) => ({ ...frame, sessionId: i + 1 }));
-  const rules = { scoringLaps: raceStore.resolveGroupFormat(null, null).scoringLaps, eventRules: NEW_EVENT_RULES };
+  const rules = { scoringLaps: raceStore.resolveGroupFormat(null, null).scoringLaps, eventRules: NEW_EVENT_RULES, sessionNames: Object.fromEntries(frames.map((f) => [f.id, f.label])) };
   const state = unracedState(enterMadeUp(field, { disciplines, classes }), seed, rules);
   return { graph: fitLineups({ ...graph, frames }, state).graph, disciplines, classes, state };
 }
@@ -84,6 +85,7 @@ function refuseLoop(graph, state) {
 // The page's view of one, or of a dry run of it, shaped as an event's is (formatService.js, viewOf), with nothing in it that
 // only an event has.
 function viewOf(raceStore, { about, format }, result) {
+  const turns = turnsView(result.graph, result.ev, result.state);
   return {
     ...evaluatedView(raceStore, { ...result, format }),
     template: about,
@@ -100,6 +102,7 @@ function viewOf(raceStore, { about, format }, result) {
       resultsLocked: null,
       resultsLockable: false,
       stoppable: false,
+      ...turns.get(f.id),
       pinned: null,
     })),
     slotRaces: {},

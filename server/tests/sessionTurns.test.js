@@ -5,7 +5,9 @@ const { dryRun, evaluateFormat, sessionsFormat } = require("./formatFixture");
 const { applyEdit, EditError } = require("../services/formatEngine/edits");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { joinFormat } = require("../services/formatEngine/joinFormats");
+const { serializeEvaluation } = require("../services/formatEngine/serialize");
 const { calledTogether } = require("../services/formatEngine/turns");
+const { turnsView } = require("../services/formatEngine/turnViews");
 
 // Sessions that take turns (docs/ideas/entrants.md, "Taking turns"): the order they make, how one falls behind, stops or
 // finishes without the other, and the edits that set them.
@@ -151,4 +153,38 @@ test("sessions that run together are named together, words they share once", () 
   assert.strictEqual(calledTogether(["Pro Qualifying", "Sport Qualifying"]), "Pro and Sport Qualifying");
   assert.strictEqual(calledTogether(["Qualifying", "Sport Qualifying"]), "Qualifying and Sport Qualifying");
   assert.strictEqual(calledTogether(["Finals"]), "Finals");
+});
+
+// What the pages are given for `graph`: each of its rows of races as `[row, labels]`, and its sessions' panels.
+function shown(graph) {
+  const state = { sessionNames: NAMES.sessionNames };
+  const result = { ...evaluateFormat(graph, state), state };
+  const rows = new Map();
+  const { slots, repeats } = serializeEvaluation(graph, result).runningOrder;
+  slots.filter((sl) => sl.inTurns).forEach(({ inTurns: { row, label } }) => rows.set(row, [...(rows.get(row) || []), label]));
+  return { rows: [...rows], repeats, panels: turnsView(graph, result.ev, state) };
+}
+
+test("the pages name each row and race by whose it is, and open rounds go on once, after them all", () => {
+  const { rows, repeats, panels } = shown(format());
+  assert.deepStrictEqual(rows, [["Pro R1", ["L1", "L2"]], ["Sport R1", ["L1", "L2"]]]);
+  assert.deepStrictEqual(repeats.map((item) => short(item.after)), ["sport:1:1", "last:1:0"]);
+  assert.deepStrictEqual(panels.get("pro").turns, { by: "round", sessions: ["pro", "sport"], example: { steps: ["Pro R1", "Sport R1", "Pro R2", "Sport R2"], goesOn: true } });
+  assert.strictEqual(panels.get("last").turns, null);
+
+  const swapping = shown(format({ pro: [3], turns: [{ sessions: ["pro", "sport"], by: "race" }] }));
+  const steps = ["Pro L1", "Sport L1", "Pro L2", "Sport L2", "Pro L3"];
+  assert.deepStrictEqual(swapping.rows, [["R1", steps]]);
+  assert.deepStrictEqual(swapping.panels.get("sport").turns.example, { steps, goesOn: true });
+});
+
+test("a session's panel says why another can't take turns with it", () => {
+  const cut = edit(format({ turns: [] }), { op: "disconnect", from: { node: "entrants", out: "out" }, to: { node: "last-draw", in: "in" } }).graph;
+  const graph = edit(cut, { op: "connect", from: { node: "pro-group", out: "rank" }, to: { node: "last-draw", in: "in" } }).graph;
+  const choices = (of, id) => shown(of).panels.get(id).turnChoices.map(({ session, isOn, why }) => [session, isOn, why]);
+  assert.deepStrictEqual(choices(graph, "pro"), [["sport", false, null], ["last", false, "waits for Pro Qualifying"]]);
+  assert.deepStrictEqual(choices(graph, "last"), [["pro", false, "has to finish first"], ["sport", false, null]]);
+  const taking = { ...graph, turns: [{ sessions: ["pro", "sport"], by: "round" }] };
+  assert.deepStrictEqual(choices(taking, "sport"), [["pro", true, null], ["last", false, "waits for Pro Qualifying"]], "nor with one that takes turns with it");
+  assert.deepStrictEqual(choices(taking, "last"), [["pro", false, "takes turns with Sport Qualifying"], ["sport", false, "takes turns with Pro Qualifying"]]);
 });
