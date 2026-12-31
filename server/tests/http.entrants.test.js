@@ -214,7 +214,7 @@ test("an event is split into classes, one is added and removed, and it goes back
   assert.deepStrictEqual(split.classes, ["Pro", "Sport", "Elite"]);
   let res = await change({ classes: { remove: ["Pro"] } });
   assert.deepStrictEqual(res.body.data.entrants.map((e) => e.class), ["Elite", null, null]);
-  await refused({ remove: ["Sport"] }, /go back to Open/);
+  await refused({ remove: ["Sport"] }, /remove them all/);
   await change({ classes: { add: [{ name: "Pro", place: 0, pilotIds: [pilots[1]] }] } });
   assert.deepStrictEqual(raceStore.getEntered(eventId), split, "Undo puts it back");
 

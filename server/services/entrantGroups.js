@@ -79,7 +79,7 @@ function changeClasses(entered, change) {
   });
   checkNames(entered.classes, "class");
   remove.forEach((name) => entered.classes.splice(placeOf(name), 1));
-  if (entered.classes.length === 1 && (add.length || remove.length)) throw bad("An event is split into two classes or more. For everyone to race together, go back to Open.");
+  if (entered.classes.length === 1 && (add.length || remove.length)) throw bad("An event is split into two classes or more. For everyone to race together, remove them all.");
   entered.classOf = Object.fromEntries(classOf.filter(([, name]) => entered.classes.includes(name)));
   return renamed;
 }

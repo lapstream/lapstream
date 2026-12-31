@@ -109,7 +109,8 @@ goes into it. While it is the only one, results and overlays needn't show it. An
 event into classes they name, such as Pro and Sport, or Elite, Pro and Sport:
 
 - **Splitting replaces Open.** Each pilot's usual class is filled in where it is one of the event's, and the rest are
-  listed as needing one. Going back to Open puts everyone in one class again.
+  listed as needing one. Removing one of the last two goes back to Open, as
+  one class alone is everyone together.
 - **Nobody is guessed into a class.** A check names any pilot still without one, a late entry included. A Class
   filter sends them out by Other classes, which can put them in the Sport finals.
 

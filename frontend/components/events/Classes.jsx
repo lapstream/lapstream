@@ -10,8 +10,8 @@ function Unclassed({ pilotIds, classes, onPut }) {
     <>
       <div className="flex justify-between text-warn">
         <span>No class yet</span>
-        {/* In line with the counts above it, which have a button beside them where a class can be removed. */}
-        <span className={`tabular-nums ${classes.length > 2 ? "pr-8" : ""}`}>{count}</span>
+        {/* In line with the counts above it, which have a button beside them. */}
+        <span className="pr-8 tabular-nums">{count}</span>
       </div>
       <div className="flex flex-wrap gap-2">
         {classes.map((name) => (
@@ -56,10 +56,11 @@ export default function Classes({ entered, change, say }) {
   };
   const remove = async (name) => {
     const count = pilotsIn(name).length;
-    if (await change({ classes: { remove: [name] } })) say(`${name} is removed.${count ? ` ${count === 1 ? "Its pilot needs" : "Its pilots need"} a class.` : ""}`, undoRemoval([name]));
-  };
-  const backToOpen = async () => {
-    if (await change({ classes: { remove: classes } })) say("Everyone is in Open.", undoRemoval(classes));
+    // One class alone would be everyone together, which is Open, so the last two go at once.
+    const isOpen = classes.length === 2;
+    const names = isOpen ? classes : [name];
+    const left = count ? ` ${count === 1 ? "Its pilot needs" : "Its pilots need"} a class.` : "";
+    if (await change({ classes: { remove: names } })) say(`${name} is removed.${isOpen ? " Everyone is back in Open." : left}`, undoRemoval(names));
   };
   const putRest = async (name) => {
     const inClass = (given) => ({ change: unclassed.map((pilotId) => ({ pilotId, class: given })) });
@@ -78,15 +79,14 @@ export default function Classes({ entered, change, say }) {
           count={pilotsIn(name).length}
           isNew={added === name}
           onRename={(to) => change({ classes: { rename: [{ name, to }] } })}
-          onRemove={classes.length > 2 ? () => remove(name) : null}
+          onRemove={() => remove(name)}
         />
       ))}
       {isSplit && unclassed.length > 0 && <Unclassed pilotIds={unclassed} classes={classes} onPut={putRest} />}
       {isSplit && (
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={addAnother}>Add a class</Button>
-          <Button onClick={backToOpen}>Back to Open</Button>
-        </div>
+        <Button className="self-start" onClick={addAnother}>
+          Add a class
+        </Button>
       )}
       {naming && <NameTwo labels={["First class", "Second class"]} initial={["Pro", "Sport"]} action="Split" onSubmit={split} onCancel={() => setAsking(false)} />}
       {!isSplit && !naming && (

@@ -9,7 +9,7 @@ const sideBySide = (classes) => classes.length <= FITS_CLASSES && classes.join("
 // How wide the pickers for `classes` are, for the table's column, whose rows can't widen it.
 export const classWidth = (classes) => (sideBySide(classes) ? `calc(${classes.join("").length}ch + ${classes.length * 18 + 16}px)` : "9rem");
 
-// Picks one pilot's class, `label` saying whose; outlined while they have none.
+// Picks one pilot's class, `label` saying whose, or takes it away (null); outlined while they have none.
 export default function ClassPicker({ classes, value, label, onPick }) {
   const outline = value ? "" : "shadow-[0_0_0_1px_var(--warn)]";
   if (!sideBySide(classes)) {
@@ -29,7 +29,12 @@ export default function ClassPicker({ classes, value, label, onPick }) {
           key={name}
           type="button"
           aria-pressed={value === name}
-          onClick={() => value !== name && onPick(name)}
+          title={value === name ? "Click again to leave them without a class" : undefined}
+          onClick={(e) => {
+            if (value !== name) onPick(name);
+            // Not the second click of a double-click, which would take away the class the first one gave.
+            else if (e.detail < 2) onPick(null);
+          }}
           className={`h-[22px] rounded px-[9px] text-[13px] ${value === name ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
         >
           {name}

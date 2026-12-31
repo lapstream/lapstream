@@ -176,7 +176,7 @@ test("a second discipline is added by naming both, renamed, and removed with a w
   expect(errors).toEqual([]);
 });
 
-test("an event is split into classes, its pilots given one, and put back to Open with an Undo", async ({ page }) => {
+test("an event is split into classes, its pilots given one, and put back to Open by removing them, with an Undo", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await openEntrants(page, { count: 6 });
   const column = page.getByRole("region", { name: "Classes" });
@@ -187,8 +187,12 @@ test("an event is split into classes, its pilots given one, and put back to Open
   await expect(page.getByText("Now give each pilot a class.")).toBeVisible();
 
   await classOf("Kestrel", "Pro").click();
-  await classOf("Volt", "Sport").click();
+  await classOf("Volt", "Sport").dblclick();
   await expect(classOf("Volt", "Sport")).toHaveAttribute("aria-pressed", "true");
+  await classOf("Hexed", "Pro").click();
+  await expect(classOf("Hexed", "Pro")).toHaveAttribute("aria-pressed", "true");
+  await classOf("Hexed", "Pro").click();
+  await expect(classOf("Hexed", "Pro")).toHaveAttribute("aria-pressed", "false");
   await page.getByLabel("Show").selectOption({ label: "No class yet (4)" });
   await expect.poll(() => namesIn(page)).toEqual(["Hexed", "Mako", "Pixel", "Sprocket"]);
   await shoot(page, "events/entrants-unclassed");
@@ -209,11 +213,15 @@ test("an event is split into classes, its pilots given one, and put back to Open
   // Four are too many to have side by side.
   await expect(page.getByRole("combobox", { name: "Volt's class" })).toHaveValue("Clubman");
 
-  await column.getByRole("button", { name: "Back to Open" }).click();
+  await column.getByRole("button", { name: "Remove New class" }).click();
+  await column.getByRole("button", { name: "Remove Elite" }).click();
+  await expect(classOf("Volt", "Clubman")).toHaveAttribute("aria-pressed", "true");
+  await column.getByRole("button", { name: "Remove Clubman" }).click();
   await expect(column.getByText("Open: everyone races together.")).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Class" })).toHaveCount(0);
-  await page.getByText("Everyone is in Open.").locator("..").getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByRole("combobox", { name: "Kestrel's class" })).toHaveValue("Pro");
-  await expect(page.getByRole("combobox", { name: "Volt's class" })).toHaveValue("Clubman");
+  await shoot(page, "events/entrants-back-to-open");
+  await page.getByText("Clubman is removed. Everyone is back in Open.").locator("..").getByRole("button", { name: "Undo" }).click();
+  await expect(classOf("Kestrel", "Pro")).toHaveAttribute("aria-pressed", "true");
+  await expect(classOf("Volt", "Clubman")).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
 });

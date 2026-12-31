@@ -82,12 +82,12 @@ An event starts as **Open**, which means that everyone races together. To change
 
 1. On the **Entrants** tab, click **Split into classes**.
 2. Name the first two, such as Pro and Sport, and click **Split**. You can add more afterwards.
-3. Choose a class for each pilot in the list. To put everyone who is left in the same one, use the button on the right.
+3. Choose a class for each pilot in the list. To take it away again, click it a second time. To put everyone who is left in the same one, use the button on the right.
 
 If a pilot has a **Usual class** on the [Roster](#add), and your event has a class of that name, they are put in it for you, both when you split the event and when you enter them later. You can still change it in the list, for this event
 alone. Changing their usual class on the Roster doesn't change any event that they are already in.
 
-Classes only change the racing if the format uses them, as [Qualifying split by class](./choosing-a-format#classes) does. To put everyone back together, click **Back to Open**.
+Classes only change the racing if the format uses them, as [Qualifying split by class](./choosing-a-format#classes) does. To remove a class, click the cross beside it. When there are only two, removing either one puts everyone back in Open. If you did it by mistake, click **Undo**.
 
 ## Teams {#teams}
 

@@ -37,7 +37,7 @@ export function NameTwo({ labels, initial = ["", ""], action, onSubmit, onCancel
   );
 }
 
-// One group: its name, how many are in it, and a button to remove it, where `onRemove` is given. `isNew` picks out its name,
+// One group: its name, how many are in it, and a button to remove it. `isNew` picks out its name,
 // ready to be typed over.
 export function NamedRow({ name, count, isNew, onRename, onRemove }) {
   const row = useRef(null);
@@ -53,11 +53,9 @@ export function NamedRow({ name, count, isNew, onRename, onRemove }) {
       <span className="w-7 shrink-0 text-right tabular-nums" title={`${count} ${count === 1 ? "pilot" : "pilots"} in it`}>
         {count}
       </span>
-      {onRemove && (
-        <Button size="icon" className="size-6" aria-label={`Remove ${name}`} title={`Remove ${name}`} onClick={onRemove}>
-          <X size={14} aria-hidden="true" />
-        </Button>
-      )}
+      <Button size="icon" className="size-6" aria-label={`Remove ${name}`} title={`Remove ${name}`} onClick={onRemove}>
+        <X size={14} aria-hidden="true" />
+      </Button>
     </div>
   );
 }
