@@ -5,6 +5,7 @@ const path = require("path");
 const zlib = require("zlib");
 const { transaction } = require("../db/db");
 const { PILOTS, TEAMS } = require("./demoRoster");
+const { createEntrantsService } = require("./entrants");
 const { raceIdOf } = require("./timing/raceControlSource");
 const { raceFromLog, statusOf } = require("./timing/raceFromLog");
 const { readRaceLog } = require("./timing/raceLog");
@@ -93,7 +94,8 @@ function createDemoEvent({ raceStore, formatService, raceLogDir }) {
     raceStore.updateEvent(event.id, { channelsMhz: CHANNELS_MHZ });
     const teams = ensureTeams(raceStore);
     const entrants = ensurePilots(raceStore, teams);
-    formatService.createFromTemplate(event.id, { preset: PRESET, params: { entrants } });
+    createEntrantsService({ raceStore, formatService }).change(event.id, { enter: entrants.map((pilotId) => ({ pilotId })) });
+    formatService.createFromTemplate(event.id, { preset: PRESET });
     formatService.editStructure(event.id, { op: "updateNode", node: "finals", set: { timeLimitSeconds: FINAL_LIMIT_SECONDS } });
     addFirstRound({ raceStore, raceLogDir }, event.id, entrants);
     return { event: raceStore.getEvent(event.id), pilotIds: entrants, teamIds: teams.map((team) => team.id) };

@@ -94,13 +94,18 @@ module.exports = (ctx) => {
       n.x = p.x;
       n.y = p.y;
     });
-    run("UPDATE format_versions SET graph = @graph WHERE eventId = @eventId AND version = @version", {
-      eventId,
-      version: format.version,
-      graph: JSON.stringify(format.graph),
-    });
+    rewriteFormat(eventId, format.graph);
     return format.version;
   });
+
+  // Puts `graph` in place of the event's current version, for what isn't a change to the format: where its nodes are, and
+  // the line-ups a draw makes for whoever is entered.
+  function rewriteFormat(eventId, graph) {
+    run("UPDATE format_versions SET graph = @graph WHERE eventId = @eventId AND version = (SELECT MAX(version) FROM format_versions WHERE eventId = @eventId)", {
+      eventId,
+      graph: JSON.stringify(graph),
+    });
+  }
 
   // The event's races in slots, in the order they filled them; a fill that didn't move the
   // running order (no `seq`) first.
@@ -535,16 +540,6 @@ module.exports = (ctx) => {
     run("UPDATE sessions SET pinnedSlot = @slotKey WHERE id = @sessionId", { sessionId, slotKey: slotKey || null });
   }
 
-  // Everyone who has raced at an event, for building an entrants list from a finished event.
-  function listRacedPilotIds(eventId) {
-    return query(
-      `SELECT DISTINCT r.pilotId FROM v_results r JOIN heats h ON h.id = r.heatId
-        WHERE h.eventId = @eventId AND r.pilotId IS NOT NULL
-       ORDER BY 1`,
-      { eventId }
-    ).map((row) => row.pilotId);
-  }
-
   // Pilots as the overlays' cards read them, in the order given: the same shape as the event
   // roster in `standings.pilots`, so a card builds the same whichever list it came off.
   // `headshotId` is the pilot id, which is what the media route addresses portraits by.
@@ -573,9 +568,6 @@ module.exports = (ctx) => {
         logoExt: row.logoExt || null,
       }));
   }
-
-  // Every pilot the format's Entrants nodes name, once.
-  const entrantIdsOf = (graph) => [...new Set(Object.values(graph.nodes).filter((n) => n.type === "entrants").flatMap((n) => n.pilots || []))];
 
   // The session frame of a graph that a session runs in, or null.
   const sessionFrame = (graph, sessionId) => (graph.frames || []).find((f) => f.sessionId != null && Number(f.sessionId) === Number(sessionId)) || null;
@@ -613,8 +605,7 @@ module.exports = (ctx) => {
 
   // Each entrant's team as the engine reads it, pilot id to team id. Read fresh from the pilots,
   // so team standings follow a pilot who changes team rather than a copy in the graph.
-  function teamsOfEntrants(graph) {
-    const ids = entrantIdsOf(graph);
+  function teamsOfEntrants(ids) {
     if (!ids.length) return {};
     const rows = query(`SELECT id, teamId FROM pilots WHERE teamId IS NOT NULL AND id IN (${ids.map(() => "?").join(",")})`, ids);
     return Object.fromEntries(rows.map((row) => [String(row.id), row.teamId]));
@@ -631,11 +622,11 @@ module.exports = (ctx) => {
     }));
   }
 
-  // The engine's input for an event: every slot's counting race scored by its group's rules,
+  // The engine's input for an event: who is `entered`, every slot's counting race scored by its group's rules,
   // plus locks, the channels given out, stops, the live session's pin, the leftovers, each
   // entrant's team, and the event's scoring window and race rules. The groups' rules come from `graph`, which may be an
   // edit not saved yet.
-  function loadState(eventId, graph) {
+  function loadState(eventId, graph, entered) {
     const formats = new Map();
     // A slot's group's rules, or null for a slot of no ranking group the graph has.
     const rulesOf = (slotKey) => {
@@ -662,6 +653,7 @@ module.exports = (ctx) => {
       if (session.isActive && session.pinnedSlot) pinned = session.pinnedSlot;
     });
     return {
+      entered,
       runs,
       locks,
       acks,
@@ -672,7 +664,7 @@ module.exports = (ctx) => {
       slotRaces,
       dismissals: listDismissals(eventId),
       seed: graph.seed || 0,
-      teamOf: teamsOfEntrants(graph),
+      teamOf: teamsOfEntrants(entered.pilotIds),
       scoringLaps: ctx.store.resolveGroupFormat(eventId, null).scoringLaps,
       eventRules: ctx.store.getEvent(eventId),
     };
@@ -749,14 +741,14 @@ module.exports = (ctx) => {
     return bySlot;
   }
 
-  // Evaluates an event's format, or `graph` in its place: `{ format, graph, state, ev, order,
+  // Evaluates an event's format, or `graph` in its place, with those entered in it, or `entered` in theirs: `{ format, graph, state, ev, order,
   // checks }`, or null when there is no format. With the races already scored this is a few
   // milliseconds even for a big event, so it runs fresh every time.
-  function evaluateEventFormat(eventId, graph = null) {
+  function evaluateEventFormat(eventId, graph = null, entered = ctx.store.getEntered(eventId)) {
     const format = getFormat(eventId);
     const g = graph ? inSessionOrder(eventId, graph) : format && format.graph;
     if (!g) return null;
-    const state = loadState(eventId, g);
+    const state = loadState(eventId, g, entered);
     return { format, graph: g, state, ...evaluateFormat(g, state) };
   }
 
@@ -1016,12 +1008,14 @@ module.exports = (ctx) => {
               (SELECT COUNT(*) || ':' || IFNULL(MAX(lockedAt), '') FROM lineup_locks WHERE eventId = @eventId) AS locks,
               (SELECT group_concat(nodeId || '/' || lineupIndex || '/' || pilotId || '/' || frequencyMhz, ',')
                  FROM lineup_channels WHERE eventId = @eventId) AS channels,
+              (SELECT group_concat(pilotId || '/' || IFNULL(classId, ''), ',') FROM event_entrants WHERE eventId = @eventId) AS entrants,
+              (SELECT group_concat(disciplineId || '/' || pilotId, ',') FROM entrant_disciplines WHERE eventId = @eventId) AS flying,
               (SELECT group_concat(id || '/' || IFNULL(stopAfterRound, '') || '/' || IFNULL(stopMode, '') || '/' ||
                       IFNULL(pinnedSlot, '') || '/' || isActive, ',')
                  FROM sessions WHERE eventId = @eventId) AS sessions`,
       { eventId }
     );
-    return row.version == null ? null : `${row.version}|${row.slots}|${row.locks}|${row.channels}|${row.sessions}`;
+    return row.version == null ? null : `${row.version}|${row.slots}|${row.locks}|${row.channels}|${row.entrants}|${row.flying}|${row.sessions}`;
   }
 
   // The slot the race running in a session frame is taken to be: the race the running order
@@ -1102,7 +1096,7 @@ module.exports = (ctx) => {
       formats,
       // The entrants as the overlays' cards read them, for a bracket naming pilots who have
       // not raced yet and so are not on the event roster.
-      pilots: pilotIdentities(entrantIdsOf(result.graph)),
+      pilots: pilotIdentities(result.state.entered.pilotIds),
       // The entrants' teams, for team standings.
       teams: teamIdentities([...new Set(Object.values(result.state.teamOf))]),
     };
@@ -1160,6 +1154,7 @@ module.exports = (ctx) => {
     listFormatVersions,
     saveFormatVersion,
     moveFormatNodes,
+    rewriteFormat,
     listFormatTemplates,
     getFormatTemplate,
     saveFormatTemplate,
@@ -1201,7 +1196,6 @@ module.exports = (ctx) => {
     keepLineup,
     setSessionStop,
     setSessionPin,
-    listRacedPilotIds,
     pilotIdentities,
     teamIdentities,
     evaluateEventFormat,

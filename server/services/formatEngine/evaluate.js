@@ -146,14 +146,17 @@ function ironmanState(contender, ranking) {
   return { p: contender.p, state };
 }
 
+// An event with nobody entered.
+const NOBODY = { pilotIds: [], disciplines: [{ key: "out", name: null, pilotIds: [] }], classes: [], classOf: {} };
+
 // Evaluates every node of a format graph against the runtime state.
-// state: { runs, locks, acks, channels, stops, pinned, unslotted, slotRaces, dismissals, seed,
-// teamOf, scoringLaps }, `teamOf` mapping each pilot id to their team's and `scoringLaps` the
+// state: { entered, runs, locks, acks, channels, stops, pinned, unslotted, slotRaces, dismissals, seed,
+// teamOf, scoringLaps }, `entered` who is entered in the event (raceStore/entrants.js), `teamOf` mapping each pilot id to their team's and `scoringLaps` the
 // event's scoring window, for a group that sets none; the checks alone read `unslotted`,
 // `slotRaces` and `dismissals`, and channels.js alone `channels`. See docs/design/format-graph.md.
 // Pilot ids arrive as the database's integers and are strings in here, because hand-edit pins
 // key on them and JSON keys are strings; serialize.js turns them back.
-// Returns per-node info, an `out(ref)` reader for any output, and the ids of nodes caught in a loop.
+// Returns per-node info, an `out(ref)` reader for any output, the ids of nodes caught in a loop, and who is `entered`.
 function evaluate(graph, state = {}) {
   const nodes = graph.nodes || {};
   const info = {};
@@ -168,11 +171,7 @@ function evaluate(graph, state = {}) {
   const first = (refs) => (refs && refs[0]) || null;
   // A group's scoring window: its own, else the event's (`state.scoringLaps`).
   const windowOf = (group) => group.scoringLaps ?? state.scoringLaps;
-  // Each pilot's class at this event, from the Entrants nodes.
-  const classOf = {};
-  Object.values(nodes).forEach((n) => {
-    if (n.type === "entrants") Object.assign(classOf, n.classes || {});
-  });
+  const entered = state.entered || NOBODY;
 
   function out(ref) {
     if (!ref) return EMPTY;
@@ -233,7 +232,7 @@ function evaluate(graph, state = {}) {
 
   const EVAL = {
     entrants(n) {
-      return { outs: { out: flow((n.pilots || []).map((id) => ({ p: String(id), st: "final", src: n.id }))) } };
+      return { outs: Object.fromEntries(entered.disciplines.map(({ key, pilotIds }) => [key, flow(pilotIds.map((id) => ({ p: String(id), st: "final", src: n.id })))])) };
     },
 
     reroute(n) {
@@ -341,7 +340,7 @@ function evaluate(graph, state = {}) {
       Object.keys(lists).forEach((key) => {
         outs[key] = flow(lists[key]);
       });
-      return { outs, inStatus: inFlow.status, toCome: inRef ? [...stillToCome(inRef.node)] : [], edits: Object.keys(pins).filter((p) => idxOf[p] !== undefined).length + withdrawn.length };
+      return { outs, inStatus: inFlow.status, toCome: inRef ? [...stillToCome(inRef)] : [], edits: Object.keys(pins).filter((p) => idxOf[p] !== undefined).length + withdrawn.length };
     },
 
     // A group's line-ups come from its inputs until locked. A lock is a snapshot; if the pilots
@@ -367,7 +366,7 @@ function evaluate(graph, state = {}) {
           up: refs.flatMap((r) => out(r).items.map((it) => ({ ...it }))),
           lock: locks[li],
           kept: (state.acks || {})[`${n.id}:${li}`],
-          toCome: [...new Set(refs.flatMap((r) => [...stillToCome(r.node)]))],
+          toCome: [...new Set(refs.flatMap((r) => [...stillToCome(r)]))],
         });
         return { ...lineup, runnable: lineup.ready && cond !== "no" && cond !== "pending", refs: refs.length };
       });
@@ -520,7 +519,7 @@ function evaluate(graph, state = {}) {
         }
         const seat = { ...it };
         ["place", "tied", "pos", "tier"].forEach((key) => delete seat[key]);
-        (wanted.has(classOf[it.p]) ? match : rest).push(seat);
+        (wanted.has(entered.classOf[it.p]) ? match : rest).push(seat);
       });
       return { held, outs: { match: flow(match), rest: flow(rest) } };
     },
@@ -575,7 +574,7 @@ function evaluate(graph, state = {}) {
   };
 
   Object.values(nodes).forEach((n) => node(n));
-  return { info, out, errors };
+  return { info, out, errors, entered };
 }
 
-module.exports = { evaluate, slotKey, roundComplete, consumerLineups, soleConsumers, groupFilledBy, groupBehind, pooledSources, pooledInto };
+module.exports = { NOBODY, evaluate, slotKey, roundComplete, consumerLineups, soleConsumers, groupFilledBy, groupBehind, pooledSources, pooledInto };

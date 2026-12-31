@@ -1,6 +1,5 @@
 "use strict";
 
-const { entrantIds } = require("./formatEngine");
 const { counted } = require("./words");
 const { timerInWords } = require("./settings");
 const { withTimingPoints } = require("./timing/timingPoints");
@@ -46,7 +45,7 @@ function formatLine(evaluation) {
 function pilotsLine(evaluation) {
   const line = { key: "pilots", label: "Pilots" };
   if (!evaluation) return { ...line, level: "off", text: "Entered in the format, once there is one", page: "format" };
-  const n = entrantIds(evaluation.graph).length;
+  const n = evaluation.state.entered.pilotIds.length;
   if (!n) return { ...line, level: "warn", text: "None entered in the format yet", page: "format" };
   return { ...line, level: "ok", text: `${n} entered`, page: "pilots" };
 }
@@ -172,7 +171,7 @@ function timingNext(timing, timer) {
 function formatStep(evaluation, format, sessionNames) {
   const step = { key: "format", title: "Format", page: "format", detail: sessionNames.join(" → ") || null };
   if (!evaluation) return { ...step, next: "Build the format", text: "None yet" };
-  const entered = entrantIds(evaluation.graph).length;
+  const entered = evaluation.state.entered.pilotIds.length;
   const checks = `${format.text.charAt(0).toLowerCase()}${format.text.slice(1)}`;
   const next = format.level === "bad" ? "Fix the format's problems" : entered ? null : "Enter the pilots in the format";
   return { ...step, next, text: `${entered ? `${entered} entered` : "Nobody entered"}; ${checks}` };

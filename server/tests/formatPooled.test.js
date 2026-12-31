@@ -1,11 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { evaluateFormat } = require("../services/formatEngine");
 const { applyEdit } = require("../services/formatEngine/edits");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
-const { boardFormat } = require("./formatFixture");
+const { boardFormat, enteredOf, evaluateFormat } = require("./formatFixture");
 const { buildBoards } = require("../services/boards");
 
 // A Pooled ranking ranks the races of several ranking groups as one. The case it was built for
@@ -37,8 +36,9 @@ const draw = (id, input, hand) => ({ id, type: "draw", title: id, x: 0, y: 0, se
 function splitQualifying() {
   return {
     version: 1,
+    entered: enteredOf([1, 2, 3, 4, 5, 6]),
     nodes: {
-      entrants: { id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 0, pilots: [1, 2, 3, 4, 5, 6], ins: {} },
+      entrants: { id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 0, ins: {} },
       draw1: draw("draw1", ref("entrants", "out"), { H1: [1, 2, 3], H2: [4, 5, 6] }),
       q1: group("q1", "Qualifying", ["H1", "H2"]),
       draw2: draw("draw2", ref("q1", "rank"), { H1: [1, 2, 4], H2: [3, 5, 6] }),

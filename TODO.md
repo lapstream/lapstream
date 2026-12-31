@@ -232,9 +232,9 @@ In the order the app lists them. A new timer is brought up with
     pass, with the timers side by side and a drone carried past both.
 
 ## Formats, ranking and scoring
-- **P2** — **Entrants belong to the event, not the format.** They are stored inside the format, so going back a
-  version of it also changes who is entered, open practice has nowhere to keep who has turned up, and nothing
-  says which kinds of racing a pilot has entered. The design is agreed, in
+- **P2** — **Entrants belong to the event, not the format.** They are stored with the event now, but are still
+  changed on the format's Entrants node, so pilots can't be entered before there is a format or for an event that isn't
+  active, and disciplines can't be added. The design and the order to build it are agreed, in
   [`docs/ideas/entrants.md`](docs/ideas/entrants.md). In order: entrants, their disciplines and classes on the Events
   page, hand changes to line-ups, trying a format at a smallest and a largest turnout, usual classes and
   categories on the pilot, then sessions taking turns, which still needs a design of its own.

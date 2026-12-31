@@ -413,14 +413,9 @@ module.exports = (ctx) => {
     if (!id) throw new Error("Pilot id is required");
     const existing = getPilot(id);
     if (!existing) throw new Error("Pilot not found");
-    // A format names its entrants by id inside its graph, where no foreign key reaches: the
-    // format would be left naming a pilot who no longer exists, and every later save refused.
-    const entrantOf = query("SELECT DISTINCT eventId FROM format_versions").some(({ eventId }) =>
-      Object.values(ctx.store.getFormat(eventId).graph.nodes || {}).some(
-        (node) => node.type === "entrants" && (node.pilots || []).includes(existing.id)
-      )
-    );
-    if (entrantOf) throw new Error("This pilot is an entrant in an event's format. Take them out of it first.");
+    // Deleting an entrant would take them out of the event's line-ups, raced ones included.
+    const entrantOf = get("SELECT e.name FROM event_entrants n JOIN events e ON e.id = n.eventId WHERE n.pilotId = @id", { id });
+    if (entrantOf) throw new Error(`This pilot is entered in ${entrantOf.name}. Take them out of it first.`);
     // EVERY table that references `pilots` without a cascade has to be cleared here, or the
     // delete fails outright with "FOREIGN KEY constraint failed". This list went stale twice
     // -- once when lap corrections were added, again when the running order was -- and both

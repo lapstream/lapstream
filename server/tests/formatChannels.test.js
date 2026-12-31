@@ -1,7 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { evaluateFormat, dryRun } = require("../services/formatEngine");
-const { bracketGraph, championship, formatsOf, raceRun } = require("./formatFixture");
+const { bracketGraph, championship, dryRun, evaluateFormat, formatsOf, raceRun } = require("./formatFixture");
 
 // Who flies on which channel (docs/design/channels.md).
 

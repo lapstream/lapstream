@@ -1,10 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { evaluateFormat, dryRun } = require("../services/formatEngine");
 const { applyEdit, EditError } = require("../services/formatEngine/edits");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { buildBrackets, stakesOf } = require("../services/bracketBoards");
+const { dryRun, enteredOf, evaluateFormat } = require("./formatFixture");
 
 // Bracket node groups. The FAI and MultiGP brackets are transcribed from their rule books
 // (formatEngine/brackets.js), so these tests check the build against the published charts and
@@ -17,7 +17,8 @@ const SIZES = { fai16: 16, fai32: 32, fai64: 64, multigp16: 16, headsUp8: 8, hea
 function bracketEvent(bracket, extra = {}) {
   const size = SIZES[bracket];
   const empty = {
-    nodes: { entrants: { id: "entrants", type: "entrants", pilots: [...Array(size).keys()].map((i) => i + 1), ins: {} } },
+    entered: enteredOf([...Array(size).keys()].map((i) => i + 1)),
+    nodes: { entrants: { id: "entrants", type: "entrants", ins: {} } },
     frames: [{ id: "bracket", sessionId: 1, nodes: [], running: { order: "linear", sequence: [] } }],
   };
   const edits = [

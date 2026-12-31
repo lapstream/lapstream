@@ -8,7 +8,7 @@ const { scratchStore, testEvent } = require("./testHarness");
 const { run, raceStore } = scratchStore("finished-races-");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
 const { flownRace } = require("./flownRaceFixture");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // A finalised race read back for the Race control page, in qualifying on the best 3 consecutive
 // laps: one pilot flies the most laps, the other the best three.
@@ -18,7 +18,7 @@ run("DELETE FROM sessions");
 run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Qualifying', 1, 1)", { eventId: event.id });
 const [MOST_LAPS, BEST_THREE, ABSENT] = [701, 702, 703];
 [MOST_LAPS, BEST_THREE, ABSENT].forEach((id) => run("INSERT INTO pilots (id, name, code, nickname) VALUES (@id, @name, @code, @nickname)", { id, name: `Pilot ${id}`, code: `P${id}`, nickname: `Nick${id}` }));
-raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [[MOST_LAPS, BEST_THREE, ABSENT]], { rankingMode: "consecutive", scoringLaps: 3, timeLimitSeconds: 60, windowSeconds: 0, minLapSeconds: 5 }));
+saveFormat(raceStore, event.id, handDrawnFormat(1, [[MOST_LAPS, BEST_THREE, ABSENT]], { rankingMode: "consecutive", scoringLaps: 3, timeLimitSeconds: 60, windowSeconds: 0, minLapSeconds: 5 }));
 
 const logDir = fs.mkdtempSync(path.join(os.tmpdir(), "finished-races-logs-"));
 test.after(() => fs.rmSync(logDir, { recursive: true, force: true }));

@@ -6,9 +6,8 @@ const { settle } = require("./fixtures/openOverlay");
 const { shoot } = require("./fixtures/shoot");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
-const { evaluateFormat } = require("../server/services/formatEngine");
+const { enteredOf, evaluateFormat, fitLineups } = require("../server/tests/formatFixture");
 const { applyEdit } = require("../server/services/formatEngine/edits");
-const { fitLineups } = require("../server/services/formatEngine/fitLineups");
 const { serializeEvaluation } = require("../server/services/formatEngine/serialize");
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("../server/services/formatEngine/brackets");
 
@@ -28,7 +27,8 @@ const setting = (page, name) => page.locator("aside").getByLabel(name, { exact: 
 // but inside its box; a bracket and a board in no session; and an empty Finals session.
 function startingGraph() {
   const empty = {
-    nodes: { entrants: { id: "entrants", type: "entrants", title: "Entrants", pilots: PILOTS.map((p) => p.id), x: 0, y: 0, ins: {} } },
+    entered: enteredOf(PILOTS.map((p) => p.id)),
+    nodes: { entrants: { id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 0, ins: {} } },
     frames: SESSIONS.map((s) => ({ id: s.frame, sessionId: s.sessionId, nodes: [], running: { order: "linear", sequence: [] } })),
   };
   const edits = [
@@ -51,6 +51,7 @@ async function answer(page, extra = [], also = {}) {
     note: "",
     savedAt: null,
     graph: held.graph,
+    entered: held.graph.entered,
     evaluation: serializeEvaluation(held.graph, evaluateFormat(held.graph, { runs: {} })),
     sessions: SESSIONS,
     brackets: Object.entries(BRACKET_NAMES),

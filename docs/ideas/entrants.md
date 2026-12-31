@@ -1,6 +1,7 @@
 # Entrants belong to the event
 
-**Status:** nothing here is built. It is all agreed but for [how sessions take turns](#taking-turns), which needs a design
+**Status:** the first part of step 1 is built ([the order](#the-order-to-build-it)): entrants, their disciplines and classes
+are stored with the event, and are still changed on the format's Entrants node. The rest is agreed but for [how sessions take turns](#taking-turns), which needs a design
 of its own before it is built, last.
 
 ## The problem
@@ -25,8 +26,8 @@ on the format's Entrants node, and hand changes to line-ups on its Draw nodes. S
 
 1. **The event has the entrants:** who is entered, the [disciplines](#disciplines) each one flies in, their
    [class](#classes) and the order they were entered. Entering a pilot is no longer a change to the format.
-2. **They are edited on the Events page,** in a view beside Details and Images, for any event, active or not. The
-   Roster stays the list of everyone known.
+2. **They are edited on the Events page,** in a view beside Details and Images, for any event, active or not
+   ([below](#the-entrants-view)). The Roster stays the list of everyone known.
 3. **A format names nobody.** The Entrants node stays as where the wires start, and means whoever is entered in
    the event. A format can be built, opened and saved with nobody entered. It has one Entrants node, as the event
    has one list, with an output for each discipline.
@@ -48,8 +49,25 @@ on the format's Entrants node, and hand changes to line-ups on its Draw nodes. S
    follows the one active event, so that results and overlays can't go to the wrong place. How is
    [below](#opening-other-formats).
 
+8. **Someone who turns up late can fly in any heat,** one that has already raced included, and has no result for the
+   rounds already flown. Nobody else changes heat. Today a dealt draw would be dealt again, so once one of its line-ups
+   has raced the pilot is refused.
+
 In [open practice](open-practice.md) the entrants are who is here. The list can start empty and grow, and
 who is flying is chosen from it, not from the whole Roster.
+
+## The Entrants view
+
+The look is settled in a clickable mock-up.
+
+- **One table for every event:** the pilot, their team and a button to take them out. An event with more than one discipline
+  has a column of ticks for each, and one split into classes has a column for the class. Someone who has raced can't be
+  taken out, and says so there.
+- **One Add pilots button,** whose panel reads in the order it is used: find, pick, what they will fly in, add. A name that
+  nobody has can be added as a new pilot.
+- **Disciplines and classes are in a narrow column beside it,** so the list isn't pushed down. An event with one discipline
+  doesn't name it: both are named when a second is added.
+- **Changes save as they are made,** with an Undo.
 
 ## Three ways to group pilots
 
@@ -222,6 +240,9 @@ racing is the same, and it can be reorganised for the next event.
   line-ups can already [fit the number who come](../design/lineups-that-fit.md).
 - **Entrants described by a rule in the format,** such as club members or a series' winners. A [category](#categories)
   enters a group in the event's list instead, so who comes stays out of the format.
+- **A grid of names for a simple event and a table for the rest.** One layout is easier to learn.
+- **A box to add one pilot by name beside a button to add several.** They did the same job, and the disciplines beside them
+  read as belonging to neither.
 - **A separate event or format for each discipline.** Races can't take turns across two events, as the timing has to stop
   to change event, and a combined table needs every discipline's results in one place.
 - **A class for each discipline,** such as Pro in 5-inch and Sport in Tinywhoop. A class is general ability, which
@@ -242,10 +263,17 @@ racing is the same, and it can be reorganised for the next event.
 
 ## The order to build it
 
-1. The entrants, their [disciplines](#disciplines) and their [class](#classes) move to the event (1 to 3), all together,
-   so the storage changes once. Open practice needs this, and it fixes going back a version for them. The
-   [results](#results), the matching of [templates](#starting-from-a-template), the
-   [upgrade](#upgrading-old-formats) and the built-in format's classes come with it.
+1. The entrants, their [disciplines](#disciplines) and their [class](#classes) move to the event (1 to 3 and 8). Open
+   practice needs this, and it fixes going back a version for them. In parts, each leaving the app working:
+   1. The storage, all of it together so that it changes once, and the [upgrade](#upgrading-old-formats). **Built**
+      (`server/services/entrants.js`, migration 100).
+   2. [The Entrants view](#the-entrants-view), and formats built with nobody entered.
+   3. Late entries.
+   4. Adding, renaming and removing disciplines.
+   5. Open, splitting into classes, and the check that names a pilot without one.
+   6. The [results](#results), and the built-in format's classes. What decides the event is worked out from one result today
+      (`server/services/finals.js`).
+   7. Matching a [template's](#starting-from-a-template) classes and disciplines.
 2. Hand changes move to the event, and are made on Preview (4 and 5).
 3. [Opening other events' formats and templates](#opening-other-formats) (7), with the format library, and trying two
    turnouts (6). Neither depends on the other.

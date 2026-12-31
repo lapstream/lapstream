@@ -9,7 +9,7 @@ const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { servedVirtualLaprf, settle, START } = require("./virtualLaprfFixture");
 const { createLaprfDriver } = require("../services/laprf/driver");
 const { readRaceLog } = require("../services/timing/raceLog");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // A race picked back up after race control stopped in the middle of it: the server crashed, or
 // Stop was clicked. A crash here is a source left as it was with its clock never moved again, and
@@ -33,7 +33,7 @@ const heats = () => query("SELECT id, raceLog, startedAt, finishedAt FROM heats 
 // where it was.
 function started(t, rules = TIMED) {
   noHeats();
-  raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], rules));
+  saveFormat(raceStore, event.id, handDrawnFormat(1, [PILOTS], rules));
   const first = scratchRaceControl(t, { raceStore, start: START });
   const on = ({ source, store, clock }) => ({ source, store, clock, status: () => source.raceControl(), later: (ms) => clock.runUntil(clock.now() + ms), command: (kind) => source.command({ kind }) });
   const race = on(first);
@@ -181,7 +181,7 @@ test("a race run on another timer, or no longer next in its session, isn't picke
   race.later(TONE_AFTER_MS + 40000);
   const raced = race.status().raceId;
   assert.notStrictEqual(race.after(1000, { timerKey: "laprf 10.0.0.5" }).status().raceId, raced);
-  raceStore.saveFormatVersion(event.id, handDrawnFormat(2, [PILOTS], TIMED));
+  saveFormat(raceStore, event.id, handDrawnFormat(2, [PILOTS], TIMED));
   const again = race.after(2000);
   assert.notStrictEqual(again.status().raceId, raced);
 });
@@ -198,7 +198,7 @@ test("a race log that can't be read doesn't stop race control: the race is stage
 
 test("a timer that went on timing while race control was down sends the passings it missed, each once and at its own time", async (t) => {
   noHeats();
-  raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], TIMED));
+  saveFormat(raceStore, event.id, handDrawnFormat(1, [PILOTS], TIMED));
   const { clock, pilots, address } = await servedVirtualLaprf(t);
   const later = async (ms, stepMs = 250) => {
     for (let done = 0; done < ms; done += stepMs) {

@@ -108,7 +108,8 @@ function RerouteNode({ selected, problems }) {
 // Every other kind of node shares this frame: a coloured header with a state badge, then its
 // rows. `selected` is the canvas's selection, which can be several nodes.
 function FormatNode({ data, selected }) {
-  const { node: n, view: v, pilotName, problems, bracketName } = data;
+  const { node: n, view: v, entered, pilotName, problems, bracketName } = data;
+  const several = n.type === "entrants" && entered.disciplines.length > 1;
   if (n.type === "reroute") return <RerouteNode selected={selected} problems={problems} />;
   const state = n.type === "rankingGroup" ? v.state : null;
   const badge = nodeBadge(n, v);
@@ -132,10 +133,17 @@ function FormatNode({ data, selected }) {
             {badge}
           </span>
         )}
-        {["entrants", "standings", "points", "pooled", "switch"].includes(n.type) && <Socket type="source" id="out" />}
+        {["entrants", "standings", "points", "pooled", "switch"].includes(n.type) && !several && <Socket type="source" id="out" />}
       </div>
       <div className="flex flex-col gap-0.5 py-1.5">
-        {n.type === "entrants" && <Row>{(n.pilots || []).length} pilots</Row>}
+        {n.type === "entrants" && <Row>{entered.pilotIds.length} pilots</Row>}
+        {several &&
+          entered.disciplines.map(({ key, name, pilotIds }) => (
+            <Row key={key} output={key} className="justify-between">
+              <span className="truncate">{name}</span>
+              <span className="font-mono text-muted-foreground">{pilotIds.length}</span>
+            </Row>
+          ))}
         {n.type === "entrants" &&
           Object.entries(v.classCounts || {}).map(([name, count]) => (
             <Row key={name} className="justify-between text-muted-foreground">
@@ -523,6 +531,7 @@ function Canvas({ view, pilotName, selectedNode, onSelectNode, selectedSession, 
               view: view.evaluation.nodes[n.id] || {},
               pilotName,
               problems: problems[n.id] || null,
+              entered: view.entered,
               bracketName: bracketNames[n.bracket] || null,
             },
             draggable: editing,
@@ -797,7 +806,7 @@ function Canvas({ view, pilotName, selectedNode, onSelectNode, selectedSession, 
           </Button>
         </div>
       )}
-      {menu && <AddMenu at={menu} onPick={add} onClose={() => setMenu(null)} />}
+      {menu && <AddMenu at={menu} hasEntrants={Object.values(view.graph.nodes).some((n) => n.type === "entrants")} onPick={add} onClose={() => setMenu(null)} />}
     </div>
   );
 }

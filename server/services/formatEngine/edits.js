@@ -48,7 +48,7 @@ const boardNames = (graph) => new Set(Object.values(graph.nodes).filter((n) => n
 // What a new node of each type starts as: the smallest thing that evaluates, for the operator
 // to fill in from the side panel.
 const NEW_NODE = {
-  entrants: () => ({ title: "Entrants", pilots: [] }),
+  entrants: () => ({ title: "Entrants" }),
   draw: () => ({ title: "Draw", seeding: "inorder", lineups: [{ key: "H1", label: "Heat 1", seats: 6 }], hand: {}, pins: {}, withdrawn: [] }),
   rankingGroup: (graph) => {
     const code = freeCode(graph);
@@ -92,8 +92,9 @@ function sessionFrame(graph, id) {
 }
 
 // How each end of a wire reads in a note: "Finals seeding (A Final)", or just the node when it
-// has only the one socket.
-function outLabel(n, key) {
+// has only the one socket. An Entrants node's are the event's `disciplines`, an only one of which has no name.
+function outLabel(n, key, disciplines) {
+  if (n.type === "entrants") return disciplines.find((discipline) => discipline.key === key)?.name;
   if (n.type === "classFilter") return key === "rest" ? "Other classes" : (n.classes || []).join(", ") || "Its classes";
   if (n.type === "draw") return key === "rest" ? "Not in a line-up" : (n.lineups.find((lu) => lu.key === key) || {}).label;
   if (n.type === "rankingGroup") return (n.outs.find((o) => o.key === key) || {}).label;
@@ -130,10 +131,16 @@ function joinFrame(graph, n, frame) {
   if (n.type === "rankingGroup" && frame.running && Array.isArray(frame.running.sequence)) frame.running.sequence = frame.running.sequence.concat([n.id]);
 }
 
+// Refuses another Entrants node: an event has one list of entrants, with an output for each discipline.
+function refuseSecondEntrants(graph) {
+  if (Object.values(graph.nodes).some((n) => n.type === "entrants")) throw new EditError("The format already has its Entrants node.", "ONE_ENTRANTS");
+}
+
 // A new node of `type` at (x, y), in a session frame if one is named.
 function addNode(graph, { type, x = 0, y = 0, session = null }) {
   if (!NEW_NODE[type]) throw new EditError(`There's no kind of node called "${type}".`, "UNKNOWN_TYPE");
   if (!Number.isFinite(x) || !Number.isFinite(y)) throw new EditError("A new node needs a place on the canvas.", "BAD_POSITION");
+  if (type === "entrants") refuseSecondEntrants(graph);
   const frame = session == null ? null : sessionFrame(graph, session);
   if (frame) needsInSession({ type });
   const fields = NEW_NODE[type](graph);
@@ -187,6 +194,7 @@ function duplicate(graph, { nodes: ids, dx = 40, dy = 40 }) {
   const loose = picked.find((n) => n.parent && !picked.some((p) => p.id === n.parent));
   if (loose) throw new EditError(`${nameOf(loose)} is part of ${nameOf(graph.nodes[loose.parent])}: duplicate the bracket, or ungroup it first.`, "PART_OF_GROUP");
   const originals = picked.filter((n) => !n.parent);
+  if (originals.some((n) => n.type === "entrants")) refuseSecondEntrants(graph);
   const taken = new Set(Object.keys(graph.nodes));
   const copyOf = {};
   originals.forEach((n) => {
@@ -247,22 +255,22 @@ function ungroup(graph, { node }) {
 // Wires an output into an input. A draw, board, reroute or qualifying ranking takes one wire, so
 // a new one replaces the old; a line-up or tier takes several. Sending one output to two
 // races is allowed here and flagged by the checks, so a rewire can pass through it.
-function connect(graph, { from, to }) {
+function connect(graph, { from, to }, { disciplines }) {
   const source = need(graph, from && from.node);
   const target = need(graph, to && to.node);
   if (source.id === target.id) throw new EditError("A node can't feed itself.", "SELF");
-  if (!outputKeys(source).includes(from.out)) throw new EditError(`${nameOf(source)} has no output "${from.out}".`, "UNKNOWN_SOCKET");
+  if (!outputKeys(source, disciplines).includes(from.out)) throw new EditError(`${nameOf(source)} has no output "${from.out}".`, "UNKNOWN_SOCKET");
   if (!inputKeys(target).includes(to.in)) throw new EditError(`${nameOf(target)} has no input "${to.in}".`, "UNKNOWN_SOCKET");
   target.ins = target.ins || {};
   const refs = target.ins[to.in] || [];
   if (refs.some((r) => r.node === source.id && r.out === from.out)) throw new EditError("Those two are already wired together.", "ALREADY_WIRED");
   const ref = { node: source.id, out: from.out };
   target.ins[to.in] = takesOneWire(target, to.in) ? [ref] : refs.concat([ref]);
-  return { note: `Wired ${end(source, outLabel(source, from.out))} into ${end(target, inLabel(target, to.in))}` };
+  return { note: `Wired ${end(source, outLabel(source, from.out, disciplines))} into ${end(target, inLabel(target, to.in))}` };
 }
 
 // Cuts one wire.
-function disconnect(graph, { from, to }) {
+function disconnect(graph, { from, to }, { disciplines }) {
   const source = need(graph, from && from.node);
   const target = need(graph, to && to.node);
   const refs = (target.ins || {})[to.in] || [];
@@ -270,13 +278,13 @@ function disconnect(graph, { from, to }) {
   if (kept.length === refs.length) throw new EditError("There's no such wire.", "NO_WIRE");
   if (kept.length) target.ins[to.in] = kept;
   else delete target.ins[to.in];
-  return { note: `Cut the wire from ${end(source, outLabel(source, from.out))} into ${end(target, inLabel(target, to.in))}` };
+  return { note: `Cut the wire from ${end(source, outLabel(source, from.out, disciplines))} into ${end(target, inLabel(target, to.in))}` };
 }
 
 // What each type lets the side panel change. Line-ups, outputs, tiers and rankings are changed in place,
 // one list at a time; their keys stay, because wires and hand edits name them.
 const SETTABLE = {
-  entrants: ["title", "pilots", "classes"],
+  entrants: ["title"],
   draw: ["title", "seeding", "enoughForAll", "fill", "lineups"],
   rankingGroup: ["title", "code", "stage", "rankingMode", "raceDistance", "scoringLaps", "repeats", "combine", "wins", "winNeedsDistance", "points", "rankByLineup", "lastLineupFirst", "judging", ...RACE_RULE_FIELDS, "lineups", "outs"],
   standings: ["title", "rule", "tiers"],
@@ -297,7 +305,6 @@ const ITEM_FIELDS = {
 };
 const FIELD_WORDS = {
   code: "code",
-  pilots: "who is entered",
   classes: "classes",
   seeding: "seeding",
   enoughForAll: "how many line-ups there are",
@@ -388,11 +395,6 @@ function updateNode(graph, { node, set }) {
       else n[field] = value.trim();
     } else n[field] = value;
   });
-  // A pilot who is no longer entered takes their class with them.
-  if (n.type === "entrants" && n.classes) {
-    const entered = new Set((n.pilots || []).map(String));
-    n.classes = Object.fromEntries(Object.entries(n.classes).filter(([p]) => entered.has(p)));
-  }
   // A new bracket brings its rule book's final and knockout places, unless the edit names them,
   // and is double elimination if that is all its rule book has.
   const def = n.type === "nodeGroup" && "bracket" in set ? bracketDefinition(n.bracket) : null;
@@ -556,14 +558,14 @@ function refuseInner(graph, edit) {
 }
 
 // Applies one edit to a copy of the graph. `context.sessionNames` maps frame ids to session
-// names for the note. Answers { graph, note } plus `nodeId`, `nodeIds` or `frameId` for what it added.
+// names for the note, and `context.disciplines` are the event's. Answers { graph, note } plus `nodeId`, `nodeIds` or `frameId` for what it added.
 function applyEdit(graph, edit, context = {}) {
   const fn = edit && Object.prototype.hasOwnProperty.call(EDITS, edit.op) ? EDITS[edit.op] : null;
   if (!fn) throw new EditError(`There's no edit called "${edit && edit.op}".`, "UNKNOWN_EDIT");
   const next = clone(graph);
   next.nodes = next.nodes || {};
   refuseInner(next, edit);
-  return { graph: next, ...fn(next, edit, context) };
+  return { graph: next, ...fn(next, edit, { disciplines: [{ key: "out", name: null }], ...context }) };
 }
 
 module.exports = { applyEdit, EditError };

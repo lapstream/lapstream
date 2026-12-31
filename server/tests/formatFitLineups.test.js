@@ -1,13 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { deal, dryRun, evaluateFormat } = require("../services/formatEngine");
+const { deal } = require("../services/formatEngine");
 const { applyEdit } = require("../services/formatEngine/edits");
-const { fitLineups } = require("../services/formatEngine/fitLineups");
 const { getPreset } = require("../services/formatEngine/presets");
 const { serializeEvaluation } = require("../services/formatEngine/serialize");
 const { validateGraph } = require("../services/formatEngine/validate");
-const { championship, formatsOf } = require("./formatFixture");
+const { championship, dryRun, enteredOf, evaluateFormat, fitLineups, formatsOf } = require("./formatFixture");
 
 // A draw that makes enough line-ups for everyone (`enoughForAll`), and how a draw fills them
 // (`fill`). See docs/design/lineups-that-fit.md.
@@ -27,11 +26,8 @@ function formatFor(preset, count) {
 }
 
 function enter(graph, count) {
-  const next = JSON.parse(JSON.stringify(graph));
-  const { entrants } = next.nodes;
-  entrants.pilots = entered(count);
-  entrants.classes = Object.fromEntries(entrants.pilots.filter((id) => id % 3 === 0).map((id) => [id, "Spec"]));
-  return next;
+  const pilotIds = entered(count);
+  return { ...graph, entered: enteredOf(pilotIds, Object.fromEntries(pilotIds.filter((id) => id % 3 === 0).map((id) => [id, "Spec"]))) };
 }
 
 const sizes = (ev, id) => ev.info[id].lus.map((l) => l.seats.length);

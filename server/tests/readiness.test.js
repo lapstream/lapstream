@@ -1,12 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { createReadiness, ago } = require("../services/readiness");
+const { enteredOf } = require("./formatFixture");
 
 const NOW = Date.parse("2026-11-23T15:00:00Z");
 const MINUTE = 60000;
 
 // A format of one group entering `pilots`, with `checks` as the engine would give them.
-const formatWith = (pilots, checks = []) => ({ graph: { nodes: { e: { type: "entrants", pilots }, g: { type: "rankingGroup" } } }, checks });
+const formatWith = (pilots, checks = []) => ({ graph: { nodes: { e: { type: "entrants" }, g: { type: "rankingGroup" } } }, state: { entered: enteredOf(pilots) }, checks });
 
 // The readiness summary over stand-in services: an event with nothing set up, the source stopped,
 // no voice listening. Each `over` key replaces one fact.
@@ -92,7 +93,7 @@ test("with no event active, it says whether there are any: a new install has non
 });
 
 test("the format counts its checks' problems and warnings, and the pilots it enters", () => {
-  const passing = summaryOf({ evaluation: formatWith([1, 2, 3, 2], [{ level: "ok" }, { level: "info" }]) });
+  const passing = summaryOf({ evaluation: formatWith([1, 2, 3], [{ level: "ok" }, { level: "info" }]) });
   assert.deepStrictEqual(line(passing, "format"), ["ok", "Passes its checks"]);
   assert.deepStrictEqual(line(passing, "pilots"), ["ok", "3 entered"]);
   assert.strictEqual(passing.ready.find((l) => l.key === "pilots").page, "pilots");

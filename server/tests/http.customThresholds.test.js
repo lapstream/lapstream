@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 const { bootServer, makePilots, testEvent } = require("./testHarness");
 
 const server = bootServer();
@@ -20,7 +20,7 @@ let pilots;
 
 test("a threshold sent is listed in the profile, by the pilot's name and how far from the default it is", async () => {
   pilots = (await makePilots(server, ["Cee", "Ace", "Bee"])).map(({ id }) => id);
-  raceStore.saveFormatVersion(event.id, handDrawnFormat(raceStore.listSessions(event.id)[0].id, [pilots], { rankingMode: "race_result", raceDistance: 3 }));
+  saveFormat(raceStore, event.id, handDrawnFormat(raceStore.listSessions(event.id)[0].id, [pilots], { rankingMode: "race_result", raceDistance: 3 }));
   await run(true);
   assert.deepStrictEqual(await list(), { pilots: [], alike: null, approximateOn: [] });
   assert.strictEqual((await send(pilots[0], 640)).status, 200);

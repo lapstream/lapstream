@@ -8,7 +8,7 @@ const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { virtualInProcess, VIRTUAL_SETUP } = require("../services/timing/timers");
 const { FPVGATE_SHAPE, LAPRF_SHAPE, MEASURE_MS, blankSetup, levelsOf } = require("../services/timing/timerSetup");
 const { readRaceLog } = require("../services/timing/raceLog");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // The timer's setup through race control's source (docs/design/race-control.md, "The timer's
 // setup"): each timer slot's default threshold and background start every race; a save sends the
@@ -95,7 +95,7 @@ test("with nothing staged, the backgrounds are measured over a few seconds and s
 });
 
 test("a race staged starts at each timer slot's default threshold, with its background", () => {
-  raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 2, countdown: "beeps", channelsMhz: [5658, 5769] }));
+  saveFormat(raceStore, event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 2, countdown: "beeps", channelsMhz: [5658, 5769] }));
   source.command({ kind: "stage" });
   assert.strictEqual(status().state, "staged");
   assert.deepStrictEqual(status().race.seats.map(({ timerSlot, background }) => [timerSlot, background]), [

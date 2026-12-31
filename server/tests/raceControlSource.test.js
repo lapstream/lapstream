@@ -8,7 +8,7 @@ const { run, query, raceStore } = scratchStore("race-control-source-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
 const { readNdjson } = require("../services/timing/raceLog");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // Race control as the source, end to end on the real store and database: the running order's
 // next race staged on its group's channels, flown by the virtual LapRF, recorded while it runs,
@@ -20,7 +20,8 @@ run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, 
 const PILOTS = [301, 302, 303];
 PILOTS.forEach((id) => run("INSERT INTO pilots (id, name, code, nickname) VALUES (@id, @name, @code, @nickname)", { id, name: `Pilot ${id}`, code: `P${id}`, nickname: `Nick${id}` }));
 // One line-up of three, run twice to 3 laps and scored on points, counted down by beeps.
-raceStore.saveFormatVersion(
+saveFormat(
+  raceStore,
   event.id,
   handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 3, repeats: 2, combine: "points", points: [3, 2, 1], countdown: "beeps", channelsMhz: [5658, 5732, 5843, 5917] })
 );

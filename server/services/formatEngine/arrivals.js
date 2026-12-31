@@ -11,7 +11,7 @@ const sum = (list) => list.reduce((total, n) => total + n, 0);
 function arrivalsReader(graph, ev) {
   const { nodes } = graph;
   const stillToCome = stillToComeReader(nodes, (n) => ev.info[n.id]);
-  const classOf = Object.assign({}, ...Object.values(nodes).filter((n) => n.type === "entrants").map((n) => n.classes || {}));
+  const { classOf } = ev.entered;
   // Kept per output: a bracket's races are reached by many paths.
   const keep = (read) => {
     const kept = new Map();
@@ -23,9 +23,10 @@ function arrivalsReader(graph, ev) {
   };
 
   // Everyone who could come out of an output, whatever the results.
-  const who = keep(({ node, out }) => {
+  const who = keep((ref) => {
+    const { node, out } = ref;
     const n = nodes[node];
-    if (n.type === "entrants") return new Set((n.pilots || []).map(String));
+    if (n.type === "entrants") return new Set(ev.out(ref).items.map((it) => it.p));
     const pilots = [...new Set(wiresInto(nodes, n).flatMap((ref) => [...who(ref)]))];
     if (n.type !== "classFilter") return new Set(pilots);
     return new Set(pilots.filter((p) => (n.classes || []).includes(classOf[p]) === (out === "match")));
@@ -45,7 +46,7 @@ function arrivalsReader(graph, ev) {
   }
 
   const most = keep((ref) => {
-    if (!countUnknown([...stillToCome(ref.node)])) return ev.out(ref).items.length;
+    if (!countUnknown([...stillToCome(ref)])) return ev.out(ref).items.length;
     return Math.min(who(ref).size, sent(nodes[ref.node], ref.out));
   });
   return most;

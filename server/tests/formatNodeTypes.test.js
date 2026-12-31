@@ -1,12 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { evaluateFormat } = require("../services/formatEngine");
 const { applyEdit } = require("../services/formatEngine/edits");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
 const { serializeEvaluation } = require("../services/formatEngine/serialize");
-const { boardFormat } = require("./formatFixture");
+const { boardFormat, enteredOf, evaluateFormat } = require("./formatFixture");
 const { buildBoards } = require("../services/boards");
 
 // The node types of step 5 of the format graph (docs/design/format-graph.md): combined
@@ -37,8 +36,9 @@ function twoRaces(extra = {}) {
   });
   return {
     version: 1,
+    entered: enteredOf([1, 2, 3, 4, 5, 6]),
     nodes: {
-      entrants: { id: "entrants", type: "entrants", title: "Entrants", pilots: [1, 2, 3, 4, 5, 6], ins: {} },
+      entrants: { id: "entrants", type: "entrants", title: "Entrants", ins: {} },
       draw: {
         id: "draw",
         type: "draw",
@@ -317,7 +317,7 @@ function classGraph(extra = {}) {
   delete graph.nodes.race2;
   graph.frames[0].nodes = ["race1"];
   graph.frames[0].running.sequence = ["race1"];
-  graph.nodes.entrants.classes = { 2: "Junior", 5: "Junior", 1: "Open" };
+  graph.entered = enteredOf([1, 2, 3, 4, 5, 6], { 2: "Junior", 5: "Junior", 1: "Open" });
   graph.sink = "result";
   return graph;
 }
@@ -346,10 +346,11 @@ test("class filter: a seat still waiting for its pilot waits at the filter, and 
 // The class graph with each side of its filter dealt into a final: Juniors by a draw, and
 // everyone else by a bracket's first races.
 function classFinals() {
-  const { nodes, frames } = classGraph();
+  const { nodes, frames, entered } = classGraph();
   const final = { ...nodes.race1, id: "final", title: "Junior Final", code: "J", ins: { lu0: [ref("seeding", "H1")] } };
   const graph = {
     version: 1,
+    entered,
     nodes: { ...nodes, final, seeding: { ...nodes.draw, id: "seeding", ins: { in: [ref("filter", "match")] } } },
     frames: [{ ...frames[0], nodes: ["race1", "final"], running: { order: "linear", sequence: ["race1", "final"] } }],
     sink: "result",
@@ -399,16 +400,8 @@ test("class filter: a class result after the event result is a view, not pilots 
   assert.deepStrictEqual(checks.filter((c) => c.level === "bad"), []);
 });
 
-test("class filter: classes belong to entered pilots, and a filter is checked for its classes", () => {
+test("class filter: a filter is checked for its classes", () => {
   let graph = classGraph();
-  // Taking pilot 5 out of the entrants takes their class too.
-  graph = applyEdit(graph, { op: "updateNode", node: "entrants", set: { pilots: [1, 2, 3, 4, 6] } }).graph;
-  assert.deepStrictEqual(graph.nodes.entrants.classes, { 1: "Open", 2: "Junior" });
-  graph.nodes.entrants.classes = { 9: "Junior" };
-  assert.match(validateGraph(graph, { sessionIds: [1] }).join(" "), /gives a class to a pilot who isn't entered/);
-  graph.nodes.entrants.classes = { 2: "" };
-  assert.match(validateGraph(graph, { sessionIds: [1] }).join(" "), /malformed classes/);
-  graph.nodes.entrants.classes = { 2: "Junior" };
   graph.nodes.filter.classes = ["Junior", "Junior"];
   assert.match(validateGraph(graph, { sessionIds: [1] }).join(" "), /needs a list of class names/);
 
@@ -428,7 +421,7 @@ test("class filter: classes belong to entered pilots, and a filter is checked fo
 test("a list setting that isn't a list is reported, not thrown", () => {
   const graph = {
     nodes: {
-      entrants: { id: "entrants", type: "entrants", pilots: [1, 2], ins: {} },
+      entrants: { id: "entrants", type: "entrants", ins: {} },
       draw: { id: "draw", type: "draw", seeding: "inorder", lineups: "H1", ins: { in: [{ node: "entrants", out: "out" }] } },
       q: { id: "q", type: "rankingGroup", rankingMode: "consecutive", combine: "best", repeats: 1, points: [], lineups: [{ seats: 2 }], outs: { key: "x" }, ins: { lu0: [{ node: "draw", out: "H1" }] } },
     },

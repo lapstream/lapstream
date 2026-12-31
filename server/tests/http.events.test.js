@@ -241,16 +241,19 @@ test("a duplicated event has the original's setup, format and files, and none of
   raceStore.updateSession(first.id, { name: "Qualifying" });
   const finals = raceStore.createSession(id, { name: "Finals" });
   const graph = {
-    nodes: { entrants: { type: "entrants", pilots: [7, 8] } },
+    nodes: { entrants: { type: "entrants" } },
     wires: [],
     frames: [
       { id: "q", sessionId: first.id },
       { id: "f", sessionId: finals.id },
     ],
   };
+  const pilots = ["Copied one", "Copied two"].map((name) => raceStore.createPilot({ name, nickname: name }).id);
+  const entered = { pilotIds: pilots, disciplines: [{ key: "out", name: "Tinywhoop", pilotIds: pilots }, { key: "d2", name: "5-inch", pilotIds: [pilots[1]] }], classes: ["Pro", "Sport"], classOf: { [pilots[0]]: "Pro" } };
+  raceStore.saveEntered(id, entered);
   raceStore.saveFormatVersion(id, graph, { note: "first" });
   raceStore.saveFormatVersion(id, graph, { note: "second" });
-  raceStore.lockLineup(id, "entrants", 0, [7, 8].map((pilotId) => ({ pilotId, frequencyMhz: 5658 + pilotId })), "hand");
+  raceStore.lockLineup(id, "entrants", 0, pilots.map((pilotId) => ({ pilotId, frequencyMhz: 5658 + pilotId })), "hand");
   await request(server).post(`/api/events/${id}/penalty-types`).send({ name: "Cut a gate", kind: "laps", amount: 1 });
   await request(server).put(`/api/events/${id}/track`).send(tracedTrack(LOOP, [{ id: "a", at: [0.1, 0.5] }], { aspect: 1.5 }));
   await request(server).post(`/api/events/${id}/track/layout`).send({ imageData: PNG, aspect: 1.5 });
@@ -277,7 +280,8 @@ test("a duplicated event has the original's setup, format and files, and none of
   );
   const format = raceStore.getFormat(copy.id);
   assert.strictEqual(format.version, 1, "the current format, not its history");
-  assert.deepStrictEqual(format.graph.nodes, graph.nodes, "entrants and all");
+  assert.deepStrictEqual(format.graph.nodes, graph.nodes);
+  assert.deepStrictEqual(raceStore.getEntered(copy.id), entered);
   assert.deepStrictEqual(
     format.graph.frames.map((frame) => frame.sessionId),
     sessions.map((session) => session.id),

@@ -5,7 +5,7 @@ const { scratchStore, testEvent } = require("./testHarness");
 
 const { run, raceStore } = scratchStore("race-control-restage-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 const { raceFromLog } = require("../services/timing/raceFromLog");
 const { readNdjson } = require("../services/timing/raceLog");
 
@@ -20,8 +20,8 @@ const PILOTS = [401, 402];
 PILOTS.forEach((id) => run("INSERT INTO pilots (id, name, code, nickname) VALUES (@id, @name, @code, @nickname)", { id, name: `Pilot ${id}`, code: `P${id}`, nickname: `Nick${id}` }));
 // Practice: best 3 consecutive laps, open-ended, on the event's channels, minimum lap and countdown.
 const PRACTICE = { rankingMode: "consecutive", raceDistance: null, scoringLaps: 3, repeats: 3 };
-const saveFormat = (rules) => raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { ...PRACTICE, ...rules }));
-saveFormat({});
+const useRules = (rules) => saveFormat(raceStore, event.id, handDrawnFormat(1, [PILOTS], { ...PRACTICE, ...rules }));
+useRules({});
 
 const START = Date.parse("2026-11-22T16:40:00Z");
 const { source, clock, logDir } = scratchRaceControl(test, { raceStore, start: START });
@@ -33,7 +33,7 @@ test("a time limit set after a race was staged reaches it before its start", () 
   const staged = status().raceId;
   assert.strictEqual(status().race.rules.timeLimitMs, null);
   later(1000);
-  saveFormat({ timeLimitSeconds: 120 });
+  useRules({ timeLimitSeconds: 120 });
   source.databaseChanged();
   assert.strictEqual(status().state, "staged");
   assert.strictEqual(status().race.rules.timeLimitMs, 120000);
@@ -43,7 +43,7 @@ test("a time limit set after a race was staged reaches it before its start", () 
 test("a change that doesn't alter the race leaves it staged as it was", () => {
   const staged = status().raceId;
   later(1000);
-  saveFormat({ timeLimitSeconds: 120 });
+  useRules({ timeLimitSeconds: 120 });
   source.databaseChanged();
   assert.strictEqual(status().raceId, staged);
 });
@@ -58,11 +58,11 @@ test("the event's channels, minimum lap and countdown reach the staged race and 
   raceStore.updateEvent(event.id, { channelsMhz: [5732, 5843] });
   assert.deepStrictEqual(after(), [5732, 5843]);
 
-  saveFormat({ timeLimitSeconds: 120, countdown: "random" });
+  useRules({ timeLimitSeconds: 120, countdown: "random" });
   source.databaseChanged();
   assert.strictEqual(status().race.countdown, "random");
 
-  saveFormat({ timeLimitSeconds: 120 });
+  useRules({ timeLimitSeconds: 120 });
   source.databaseChanged();
   assert.strictEqual(status().race.countdown, "beeps", "its own taken off, it has the event's again");
 });
@@ -75,7 +75,7 @@ test("a race being re-run keeps the rules it was staged with", () => {
   source.command({ kind: "end" });
   source.command({ kind: "re-run" });
   const staged = status().raceId;
-  saveFormat({ timeLimitSeconds: 60 });
+  useRules({ timeLimitSeconds: 60 });
   source.databaseChanged();
   assert.deepStrictEqual([status().state, status().raceId, status().race.rules.timeLimitMs], ["staged", staged, 120000]);
 });

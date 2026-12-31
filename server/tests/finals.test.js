@@ -9,7 +9,7 @@ const { championship, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun } = re
 
 const graph = championship({ entrants: DRAWN_ENTRANTS, qualifyingSessionId: 1, finalsSessionId: 2, hand: DRAWN_HEATS });
 const STOPPED = { qualifying: { round: 1, mode: "round" } };
-const inputs = (runs, movementSlot) => ({ graph, state: { runs, locks: {}, acks: {}, stops: STOPPED, pinned: null, unslotted: [], seed: 0 }, movementSlot });
+const inputs = (runs, movementSlot) => ({ graph, state: { entered: graph.entered, runs, locks: {}, acks: {}, stops: STOPPED, pinned: null, unslotted: [], seed: 0 }, movementSlot });
 
 test("a final is a group whose whole result is a block of the event's places; the first decides the event", () => {
   const tiers = (g, id) => finalTiers(g, id)?.map((at) => at.tier) ?? null;

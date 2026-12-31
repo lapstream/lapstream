@@ -7,7 +7,7 @@ const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
 const { customThresholdsOf, keptFrom, thresholdFor } = require("../services/timing/customThresholds");
 const { FPVGATE_SHAPE, LAPRF_SHAPE, levelsOf } = require("../services/timing/timerSetup");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // Custom thresholds (docs/design/race-control.md, "Custom thresholds"): what one comes to on each type of timer, and a race
 // flown with them, from the threshold sent to the race read back from its log.
@@ -45,7 +45,7 @@ run("DELETE FROM sessions");
 run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Finals', 1, 1)", { eventId: event.id });
 const [WEAK, OTHER] = [701, 702];
 [WEAK, OTHER].forEach((id) => run("INSERT INTO pilots (id, name, code, nickname) VALUES (@id, @name, @code, @nickname)", { id, name: `Pilot ${id}`, code: `P${id}`, nickname: `Nick${id}` }));
-raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [[WEAK, OTHER]], { rankingMode: "race_result", raceDistance: 2, repeats: 3, countdown: "beeps", channelsMhz: [5658, 5843] }));
+saveFormat(raceStore, event.id, handDrawnFormat(1, [[WEAK, OTHER]], { rankingMode: "race_result", raceDistance: 2, repeats: 3, countdown: "beeps", channelsMhz: [5658, 5843] }));
 
 test("one sent mid-race counts from then, is there at the next race's staging, and is in the race's log", () => {
   const { source, clock, logDir, customs } = scratchRaceControl(test, { raceStore, start: Date.parse("2026-12-31T10:00:00Z") });

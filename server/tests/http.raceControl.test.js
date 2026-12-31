@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const http = require("http");
 const request = require("supertest");
 const { bootServer } = require("./testHarness");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 const { realClock } = require("../services/clock");
 const { LAPRF_SHAPE, blankSetup, keptByEvent } = require("../services/timing/timerSetup");
 const { PARKED_MHZ } = require("../services/laprf/driver");
@@ -46,7 +46,7 @@ test("race control's buttons", async () => {
   const sessionId = raceStore.listSessions(eventId)[0].id;
   const pilots = [];
   for (const nick of ["Ace", "Bee"]) pilots.push((await request(server).post("/api/pilots").send({ name: `RC ${nick}`, nickname: `RC-${nick}` })).body.data.id);
-  raceStore.saveFormatVersion(eventId, handDrawnFormat(sessionId, [pilots], { rankingMode: "race_result", raceDistance: 3 }));
+  saveFormat(raceStore, eventId, handDrawnFormat(sessionId, [pilots], { rankingMode: "race_result", raceDistance: 3 }));
 
   await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control", raceControlTimers: [{ type: "virtual" }] });
   const staged = await request(server).get("/api/race-control");

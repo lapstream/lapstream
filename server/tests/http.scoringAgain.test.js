@@ -5,7 +5,7 @@ const path = require("path");
 const request = require("supertest");
 const { bootServer } = require("./testHarness");
 const { flownRace } = require("./flownRaceFixture");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
@@ -16,7 +16,7 @@ test("a new minimum lap names the group whose flown race it changes, which is th
   const eventId = (await request(server).post("/api/events").send({ name: "Scored again" })).body.data.id;
   const sessionId = raceStore.listSessions(eventId)[0].id;
   const pilotId = (await request(server).post("/api/pilots").send({ name: "Fast Pilot", nickname: "Fast" })).body.data.id;
-  raceStore.saveFormatVersion(eventId, handDrawnFormat(sessionId, [[pilotId]], { timeLimitSeconds: 60 }));
+  saveFormat(raceStore, eventId, handDrawnFormat(sessionId, [[pilotId]], { timeLimitSeconds: 60 }));
   const logDir = path.join(path.dirname(process.env.DB_PATH), "race-logs");
   fs.mkdirSync(logDir, { recursive: true });
   const rules = { laps: null, timeLimitMs: 60000, windowMs: 30000, minLapMs: 10000 };

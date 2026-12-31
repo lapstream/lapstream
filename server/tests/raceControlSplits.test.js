@@ -11,7 +11,7 @@ const { calledAlways } = require("../services/timing/timerIdentity");
 const { FPVGATE_SHAPE, LAPRF_SHAPE, MEASURE_MS, NAETIME_SHAPE, blankSetup } = require("../services/timing/timerSetup");
 const { linesOf, readRaceLog } = require("../services/timing/raceLog");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // Race control with split timers (docs/design/split-timing.md): they divide its laps into sectors and
 // change nothing else of a race, whatever becomes of them.
@@ -39,7 +39,7 @@ const withFirst = (fields) => [{ ...SPLITS[0], ...fields }, SPLITS[1]];
 // Race control with `splits`, its first race staged and the transmitters on.
 function staged(splits, options = {}) {
   query("SELECT id FROM heats").forEach(({ id }) => raceStore.deleteHeat(id));
-  raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: LAPS, repeats: 2, countdown: "beeps", channelsMhz: CHANNELS }));
+  saveFormat(raceStore, event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: LAPS, repeats: 2, countdown: "beeps", channelsMhz: CHANNELS }));
   const made = scratchRaceControl(test, { raceStore, start: START, splits, ...options });
   const race = driven(made);
   race.source.start();

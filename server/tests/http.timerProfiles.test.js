@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
 const { bootServer, makePilots, testEvent } = require("./testHarness");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
@@ -29,7 +29,7 @@ const named = async (name) => (await profiles()).find((profile) => profile.name 
 test("there is one profile to start with, and a new one is a copy of it that the event then uses", async () => {
   assert.deepStrictEqual((await profiles()).map(({ name, inUse, otherEvents }) => [name, inUse, otherEvents]), [["Default", true, []]]);
   const pilots = (await makePilots(server, ["Ace", "Bee"])).map(({ id }) => id);
-  raceStore.saveFormatVersion(event.id, handDrawnFormat(raceStore.listSessions(event.id)[0].id, [pilots], { rankingMode: "race_result", raceDistance: 3, countdown: "beeps" }));
+  saveFormat(raceStore, event.id, handDrawnFormat(raceStore.listSessions(event.id)[0].id, [pilots], { rankingMode: "race_result", raceDistance: 3, countdown: "beeps" }));
   await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control", raceControlTimers: [{ type: "virtual" }] });
   await setLevel(900, false);
 

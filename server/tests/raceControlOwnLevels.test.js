@@ -9,7 +9,7 @@ const { virtualInProcess } = require("../services/timing/timers");
 const { NAETIME_SHAPE, blankSetup } = require("../services/timing/timerSetup");
 const { readRaceLog } = require("../services/timing/raceLog");
 const { raceFromLog, statusOf } = require("../services/timing/raceFromLog");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // Race control on a timer that can set its own levels, on NaeTime's setup with the virtual LapRF
 // standing in for the timer: while the timer sets them race control sends none and shows the timer's,
@@ -20,7 +20,7 @@ run("DELETE FROM sessions");
 run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Heats', 1, 1)", { eventId: event.id });
 const PILOTS = [501, 502];
 PILOTS.forEach((id) => run("INSERT INTO pilots (id, name, code, nickname) VALUES (@id, @name, @code, @nickname)", { id, name: `Pilot ${id}`, code: `P${id}`, nickname: `Nick${id}` }));
-raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 1, repeats: 2, combine: "points", points: [2, 1], countdown: "beeps", channelsMhz: [5658, 5769] }));
+saveFormat(raceStore, event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 1, repeats: 2, combine: "points", points: [2, 1], countdown: "beeps", channelsMhz: [5658, 5769] }));
 
 const [ENTER] = NAETIME_SHAPE.timerSlotFields;
 // What race control sends about levels, and the driver's own way of handing up a line. The virtual

@@ -10,8 +10,7 @@
         "type": "entrants",
         "title": "Entrants",
         "x": 0,
-        "y": 40,
-        "pilots": []
+        "y": 40
       },
       "practice-draw": {
         "ins": {

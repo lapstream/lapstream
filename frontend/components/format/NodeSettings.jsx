@@ -10,25 +10,26 @@ import PilotPicker from "./PilotPicker";
 import Section from "./Section";
 import { choices, COMBINES, RULES, TEAM_SCORING } from "./words";
 
-// Who is racing. Pilots are ticked in a picker and saved together, so entering a field of 30
-// is one version, not 30. Pilots already entered keep their order; new ones join at the end.
-function EntrantsSettings({ n, pilots, onEdit }) {
+// Who is racing, ticked in a picker and saved together. Pilots already entered keep their order; new ones join at the
+// end, in every discipline.
+function EntrantsSettings({ entered, pilots, onEntrants }) {
   const [draft, setDraft] = useState(null);
   const names = new Map(pilots.map((p) => [p.id, p.nickname || p.name]));
   if (!draft) {
     return (
       <>
-        <p className="text-sm">{n.pilots.length} pilots entered.</p>
-        <Button className="self-start" onClick={() => setDraft(new Set(n.pilots))}>
+        <p className="text-sm">{entered.pilotIds.length} pilots entered.</p>
+        <Button className="self-start" onClick={() => setDraft(new Set(entered.pilotIds))}>
           Change entrants
         </Button>
       </>
     );
   }
   const save = async () => {
-    const kept = n.pilots.filter((id) => draft.has(id));
-    const added = [...draft].filter((id) => !n.pilots.includes(id)).sort((a, b) => String(names.get(a)).localeCompare(String(names.get(b))));
-    if (await onEdit({ op: "updateNode", node: n.id, set: { pilots: kept.concat(added) } })) setDraft(null);
+    const remove = entered.pilotIds.filter((id) => !draft.has(id));
+    const added = [...draft].filter((id) => !entered.pilotIds.includes(id)).sort((a, b) => String(names.get(a)).localeCompare(String(names.get(b))));
+    const disciplines = entered.disciplines.map(({ key }) => key);
+    if (await onEntrants({ remove, enter: added.map((pilotId) => ({ pilotId, disciplines })) })) setDraft(null);
   };
   return (
     <>
@@ -43,10 +44,10 @@ function EntrantsSettings({ n, pilots, onEdit }) {
   );
 }
 
-// Each entrant's class at this event, typed beside their name and saved together, so classing a
-// field of 30 is one version. A blank class is none. Classes already used are offered as the
-// box is typed in.
-function ClassesSettings({ n, view, pilotName, onEdit }) {
+// Each entrant's class at this event, typed beside their name and saved together. A blank class is none. Classes already
+// used are offered as the box is typed in.
+function ClassesSettings({ n, view, pilotName, onEntrants }) {
+  const { pilotIds, classOf } = view.entered;
   const [draft, setDraft] = useState(null);
   const counts = view.evaluation.nodes[n.id]?.classCounts || {};
   const listId = `classes-${n.id}`;
@@ -55,7 +56,7 @@ function ClassesSettings({ n, view, pilotName, onEdit }) {
     return (
       <>
         <p className="text-sm">{summary ? `Classes: ${summary}.` : "No pilot has a class."}</p>
-        <Button className="self-start" onClick={() => setDraft({ ...(n.classes || {}) })}>
+        <Button className="self-start" onClick={() => setDraft({ ...classOf })}>
           Change classes
         </Button>
       </>
@@ -63,12 +64,8 @@ function ClassesSettings({ n, view, pilotName, onEdit }) {
   }
   const used = [...new Set(Object.values(draft).map((c) => c.trim()).filter(Boolean))].sort();
   const save = async () => {
-    const classes = Object.fromEntries(
-      Object.entries(draft)
-        .map(([p, c]) => [p, c.trim()])
-        .filter(([, c]) => c)
-    );
-    if (await onEdit({ op: "updateNode", node: n.id, set: { classes } })) setDraft(null);
+    const change = pilotIds.map((pilotId) => ({ pilotId, class: draft[pilotId]?.trim() || null })).filter((entry) => entry.class !== (classOf[entry.pilotId] ?? null));
+    if (await onEntrants({ change })) setDraft(null);
   };
   return (
     <>
@@ -78,7 +75,7 @@ function ClassesSettings({ n, view, pilotName, onEdit }) {
         ))}
       </datalist>
       <div className="flex max-h-80 flex-col gap-1 overflow-y-auto pr-1">
-        {(n.pilots || []).map((id) => (
+        {pilotIds.map((id) => (
           <label key={id} className="grid grid-cols-[minmax(0,1fr)_120px] items-center gap-2 text-sm">
             <span className="truncate">{pilotName(id)}</span>
             <input
@@ -232,7 +229,7 @@ const FOLDING = { rankingGroup: GroupSettings, draw: DrawSettings, nodeGroup: Br
 
 // The settings of the node selected on the canvas, as the server will take them. Each change
 // is sent on its own and comes back as a new version; a refusal is the server's toast.
-export default function NodeSettings({ n, view, pilots, pilotName, onEdit }) {
+export default function NodeSettings({ n, view, pilots, pilotName, onEdit, onEntrants }) {
   const set = (fields) => onEdit({ op: "updateNode", node: n.id, set: fields });
   if (n.type === "reroute") return null;
   const Folding = FOLDING[n.type];
@@ -253,8 +250,8 @@ export default function NodeSettings({ n, view, pilots, pilotName, onEdit }) {
           <TextInput label="Name for overlays" value={n.name} mono onCommit={(name) => set({ name })} />
         </Field>
       )}
-      {n.type === "entrants" && <EntrantsSettings n={n} pilots={pilots} onEdit={onEdit} />}
-      {n.type === "entrants" && <ClassesSettings n={n} view={view} pilotName={pilotName} onEdit={onEdit} />}
+      {n.type === "entrants" && <EntrantsSettings entered={view.entered} pilots={pilots} onEntrants={onEntrants} />}
+      {n.type === "entrants" && <ClassesSettings n={n} view={view} pilotName={pilotName} onEntrants={onEntrants} />}
       {n.type === "classFilter" && <ClassFilterSettings n={n} view={view} set={set} />}
       {n.type === "standings" && <StandingsSettings n={n} view={view} set={set} onEdit={onEdit} />}
       {n.type === "points" && <PointsSettings n={n} onEdit={onEdit} />}

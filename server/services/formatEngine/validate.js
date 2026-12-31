@@ -39,10 +39,11 @@ const takesOneWire = (n, inKey) => SINGLE_INPUT.has(n.type) || inKey === "qualif
 // A node's list setting, or none when it is missing or malformed: checkNode says which.
 const listOf = (v) => (Array.isArray(v) ? v : []);
 
-// The output keys a node offers, which is what a wire may name.
-function outputKeys(n) {
+// The output keys a node offers, which is what a wire may name. An Entrants node's are the event's `disciplines`.
+function outputKeys(n, disciplines) {
   switch (n.type) {
     case "entrants":
+      return disciplines.map(({ key }) => key);
     case "reroute":
     case "standings":
     case "points":
@@ -106,20 +107,9 @@ function checkName(n, { where, errors }) {
 // what is wrong, naming the node by `where`. Pilot ids are the database's integers. A type with
 // nothing of its own to check has no entry.
 const CHECKS = {
-  entrants(n, { where, errors, pilotIds }) {
-    if (!pilotList(n.pilots)) errors.push(`${where} needs a list of pilot ids.`);
-    else {
-      if (duplicates(n.pilots).length) errors.push(`${where} lists a pilot twice.`);
-      const unknown = pilotIds ? n.pilots.filter((id) => !pilotIds.has(id)) : [];
-      if (unknown.length) errors.push(`${where} names pilots that don't exist: ${unknown.join(", ")}.`);
-    }
-    // A class is a name per entered pilot; one for a pilot who isn't entered is left over.
-    if (n.classes != null) {
-      const entered = new Set((Array.isArray(n.pilots) ? n.pilots : []).map(String));
-      if (!isMap(n.classes) || Object.entries(n.classes).some(([p, name]) => !PIN_KEY.test(p) || typeof name !== "string" || !name.trim())) {
-        errors.push(`${where} has malformed classes.`);
-      } else if (Object.keys(n.classes).some((p) => !entered.has(p))) errors.push(`${where} gives a class to a pilot who isn't entered.`);
-    }
+  // Who is entered belongs to the event, so a format naming anyone was made before that.
+  entrants(n, { where, errors }) {
+    if ("pilots" in n || "classes" in n) errors.push(`${where} names pilots, which belong to the event and not to its format.`);
   },
 
   classFilter(n, { where, errors }) {
@@ -261,23 +251,22 @@ const CHECKS = {
 };
 
 // The settings a node must have to evaluate: somewhere it can sit, then what its type needs.
-function checkNode(n, where, errors, pilotIds, nodes) {
+function checkNode(n, where, errors, nodes) {
   if (n.parent != null && (!nodes || !Object.prototype.hasOwnProperty.call(nodes, n.parent) || nodes[n.parent].type !== "nodeGroup")) {
     errors.push(`${where} is inside a group that doesn't exist.`);
   }
   if (INNER_ONLY.has(n.type) && n.parent == null) errors.push(`${where} only belongs inside a node group.`);
-  if (CHECKS[n.type]) CHECKS[n.type](n, { where, errors, pilotIds, nodes });
+  if (CHECKS[n.type]) CHECKS[n.type](n, { where, errors, nodes });
 }
 
 // Problems that would stop a format evaluating as intended; empty when it is sound.
-// `sessionIds` are the event's sessions. `pilotIds`, when given, are the pilots that exist.
-function validateGraph(graph, { sessionIds = [], pilotIds = null } = {}) {
+// `sessionIds` are the event's sessions and `disciplines` its disciplines.
+function validateGraph(graph, { sessionIds = [], disciplines = [{ key: "out" }] } = {}) {
   if (!graph || typeof graph !== "object" || !graph.nodes || typeof graph.nodes !== "object" || Array.isArray(graph.nodes)) {
     return ["The format has no nodes."];
   }
   const errors = [];
   const nodes = graph.nodes;
-  const known = pilotIds ? new Set(pilotIds) : null;
   Object.entries(nodes).forEach(([key, n]) => {
     const where = `Node "${key}"`;
     if (!n || typeof n !== "object") {
@@ -290,7 +279,7 @@ function validateGraph(graph, { sessionIds = [], pilotIds = null } = {}) {
       errors.push(`${where} has an unknown type "${n.type}".`);
       return;
     }
-    checkNode(n, where, errors, known, nodes);
+    checkNode(n, where, errors, nodes);
     const allowed = inputKeys(n);
     Object.entries(n.ins || {}).forEach(([inKey, refs]) => {
       if (!allowed.includes(inKey)) errors.push(`${where} has an input "${inKey}" it doesn't take.`);
@@ -302,12 +291,13 @@ function validateGraph(graph, { sessionIds = [], pilotIds = null } = {}) {
       refs.forEach((r) => {
         const source = r && nodes[r.node];
         if (!source) errors.push(`${where} is wired to a node that doesn't exist.`);
-        else if (!outputKeys(source).includes(r.out)) errors.push(`${where} is wired to "${r.out}", which ${source.title || source.id} doesn't have.`);
+        else if (!outputKeys(source, disciplines).includes(r.out)) errors.push(`${where} is wired to "${r.out}", which ${source.title || source.id} doesn't have.`);
         // A wire crosses a group's edge only through its Group Input and Group Output.
         else if ((source.parent || null) !== (n.parent || null)) errors.push(`${where} is wired across the edge of a node group.`);
       });
     });
   });
+  if (Object.values(nodes).filter((n) => n?.type === "entrants").length > 1) errors.push("A format has one Entrants node, with an output for each discipline.");
   const frameIds = [];
   const sessionOf = new Map();
   (graph.frames || []).forEach((f) => {

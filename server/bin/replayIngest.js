@@ -29,7 +29,7 @@ const { spawnSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { handDrawnFormat } = require("../tests/formatFixture");
+const { handDrawnFormat, saveFormat } = require("../tests/formatFixture");
 
 const MODES = ["ndjson", "file", "url"];
 // Differ between any two runs: SQLite's own clock and the scratch file paths.
@@ -130,7 +130,7 @@ function seedEvent(raceStore, frames, headsUpLaps = null) {
     lineups.set(ids.join(","), ids);
   });
   const rules = headsUpLaps ? { rankingMode: "race_result", raceDistance: headsUpLaps } : {};
-  raceStore.saveFormatVersion(event.id, handDrawnFormat(session.id, [...lineups.values()], rules));
+  saveFormat(raceStore, event.id, handDrawnFormat(session.id, [...lineups.values()], rules));
 }
 
 // Copies an event's database to `target`, with its write-ahead log when it has one, which holds
@@ -237,6 +237,7 @@ async function replay(frames, mode, { capturePath = null, dbFile = null, headsUp
 // all entered.
 function seedPresetEvent(raceStore, preset) {
   const { getPreset } = require("../services/formatEngine/presets");
+  const { createEntrantsService } = require("../services/entrants");
   const { createFormatService } = require("../services/formatService");
   const format = getPreset(preset);
   if (!format) throw new Error(`There's no built-in format called "${preset}"`);
@@ -245,7 +246,9 @@ function seedPresetEvent(raceStore, preset) {
   const event = raceStore.createEvent({ name: format.name, isActive: true });
   raceStore.setActiveEvent(event.id);
   const entrants = [...Array(seats).keys()].map((i) => raceStore.createPilot({ name: `Pilot ${i + 1}`, nickname: `Pilot ${i + 1}` }).id);
-  createFormatService({ raceStore }).createFromTemplate(event.id, { preset, params: { entrants } });
+  const formatService = createFormatService({ raceStore });
+  createEntrantsService({ raceStore, formatService }).change(event.id, { enter: entrants.map((pilotId) => ({ pilotId })) });
+  formatService.createFromTemplate(event.id, { preset });
 }
 
 // Runs the mock source through each session of the active event's format in turn, as an operator

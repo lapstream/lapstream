@@ -5,7 +5,7 @@ const { scratchStore } = require("./testHarness");
 const { raceStore } = scratchStore("adapter-manager-");
 const createAdapterManager = require("../services/adapterManager");
 const { createStore } = require("../services/normalizedStore");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // A race for the mock to run: an event whose format draws one line-up of two pilots.
 function seedRace() {
@@ -14,7 +14,7 @@ function seedRace() {
   const session = raceStore.createSession(event.id, { name: "Qualifying" });
   raceStore.setActiveSession(session.id);
   const pilots = ["Alpha", "Bravo"].map((nickname) => raceStore.createPilot({ name: nickname, nickname }).id);
-  raceStore.saveFormatVersion(event.id, handDrawnFormat(session.id, [pilots]));
+  saveFormat(raceStore, event.id, handDrawnFormat(session.id, [pilots]));
 }
 
 function createMocks() {

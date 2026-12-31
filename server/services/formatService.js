@@ -35,15 +35,11 @@ const MAX_FIELD = 256;
 // A session's race types: a team race is a relay, each row of the feed a team (judgingService.js).
 const RACE_TYPES = ["individual", "team"];
 
-// A copy of a format with its pilots left out: no entrants or classes, and no hand draws or
-// hand edits, since those name pilots. A hand draw becomes a random one.
+// A copy of a format with its pilots left out: no hand draws or hand edits, since those name
+// pilots. A hand draw becomes a random one.
 function withoutPilots(graph) {
   const bare = clone(graph);
   Object.values(bare.nodes).forEach((n) => {
-    if (n.type === "entrants") {
-      n.pilots = [];
-      delete n.classes;
-    }
     if (n.type !== "draw") return;
     if (n.seeding === "hand") n.seeding = "random";
     n.hand = {};
@@ -59,22 +55,23 @@ function standInsFor(field) {
   return Array.from({ length: field }, (_, i) => ({ pilotId: -(i + 1), name: `Pilot ${i + 1}` }));
 }
 
-// A format with `standIns` as its entrants and nothing else of the event's pilots. Only a
-// format with one Entrants node: nothing says how a field would split between several.
-function withStandIns(graph, standIns) {
-  const bare = withoutPilots(graph);
-  const entrants = Object.values(bare.nodes).filter((n) => n.type === "entrants");
-  if (entrants.length !== 1) {
-    throw new FormatError(`Stand-ins need a format with one Entrants node; this one has ${entrants.length}.`, 400, "BAD_DRY_RUN");
-  }
-  entrants[0].pilots = standIns.map((s) => s.pilotId);
-  return bare;
+// `standIns` as those entered in an event with these disciplines, each of them in every one, as nothing says how a field
+// would split between them. None has a class.
+function enteringStandIns({ disciplines }, standIns) {
+  const pilotIds = standIns.map((s) => s.pilotId);
+  return { pilotIds, disciplines: disciplines.map((d) => ({ ...d, pilotIds })), classes: [], classOf: {} };
 }
+
+// The wires out of a format's Entrants node.
+const entrantsWires = (graph) => {
+  const id = Object.values(graph.nodes).find((n) => n.type === "entrants")?.id;
+  return Object.values(graph.nodes).flatMap((n) => Object.values(n.ins || {}).flat()).filter((ref) => ref.node === id);
+};
 
 // What the admin API does with a format: save it safely, build it from a template, and the
 // live controls on it. Reading the race record into the engine is raceStore/formats.js.
 function createFormatService({ raceStore }) {
-  // What the admin page reads: the graph, its version, its evaluation and its sessions.
+  // What the admin page reads: the graph, its version, who is entered, its evaluation and its sessions.
   function view(eventId) {
     const result = raceStore.evaluateEventFormat(eventId);
     return result && viewOf(eventId, result);
@@ -94,6 +91,7 @@ function createFormatService({ raceStore }) {
       savedAt: result.format.createdAt,
       ownTiming: readTiming(raceStore.getEventTiming(eventId)).source === "race-control",
       graph: result.graph,
+      entered: result.state.entered,
       evaluation: serializeEvaluation(result.graph, result),
       sessions: sessionsView(eventId, result),
       brackets: Object.entries(BRACKET_NAMES),
@@ -149,9 +147,10 @@ function createFormatService({ raceStore }) {
     const then = params.then || null;
     if (then && !["round", "end"].includes(then)) throw new FormatError('A dry run carries on to the "round" or the "end".', 400, "BAD_DRY_RUN");
     const standIns = field ? standInsFor(field) : [];
-    const graph = field ? fitLineups(withStandIns(result.graph, standIns)).graph : result.graph;
+    const entered = field ? enteringStandIns(result.state.entered, standIns) : result.state.entered;
+    const graph = field ? fitLineups(withoutPilots(result.graph), { entered }).graph : result.graph;
     const start = field
-      ? { runs: {}, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: result.state.seed, teamOf: {}, scoringLaps: result.state.scoringLaps, eventRules: result.state.eventRules }
+      ? { entered, runs: {}, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: result.state.seed, teamOf: {}, scoringLaps: result.state.scoringLaps, eventRules: result.state.eventRules }
       : result.state;
     const formats = {};
     Object.values(graph.nodes)
@@ -253,8 +252,8 @@ function createFormatService({ raceStore }) {
   // shifted.
   function saveGraph(eventId, wanted, { baseVersion = null, note = null, moveLocks = null } = {}) {
     const sessionIds = raceStore.listSessions(eventId).map((s) => s.id);
-    const pilotIds = raceStore.listPilots().map((p) => p.id);
-    const errors = validateGraph(wanted, { sessionIds, pilotIds });
+    const { disciplines } = raceStore.getEntered(eventId);
+    const errors = validateGraph(wanted, { sessionIds, disciplines });
     if (errors.length) throw new FormatError(errors.join(" "), 400, "INVALID_FORMAT");
     const { graph, notes } = fitLineups(wanted, raceStore.evaluateEventFormat(eventId, wanted).state);
     const after = raceStore.evaluateEventFormat(eventId, graph);
@@ -279,6 +278,24 @@ function createFormatService({ raceStore }) {
     if (moveLocks) moveLocks();
     raceStore.pruneLineupLocks(eventId, graph);
     return version;
+  }
+
+  // Makes `entered` who is entered in the event (raceStore/entrants.js), its draws making line-ups enough for them. That
+  // isn't a change to the format, so it is no new version. Refused where it would change a line-up that has raced.
+  function saveEntered(eventId, entered) {
+    const before = raceStore.evaluateEventFormat(eventId);
+    if (!before) {
+      raceStore.saveEntered(eventId, entered);
+      return;
+    }
+    const { graph } = fitLineups(before.graph, { ...before.state, entered });
+    const changed = racedLineupChanged(eventId, before, raceStore.evaluateEventFormat(eventId, graph, entered), graph);
+    if (changed) throw new FormatError(`That would change ${changed}, which has already raced.`, 422, "RACED");
+    raceStore.keptTogether(() => {
+      raceStore.saveEntered(eventId, entered);
+      raceStore.rewriteFormat(eventId, graph);
+      raceStore.pruneLineupLocks(eventId, graph);
+    });
   }
 
   // Goes back to an earlier version by saving it again, so the step back is in the history too.
@@ -394,7 +411,7 @@ function createFormatService({ raceStore }) {
     }
     let result;
     try {
-      result = applyEdit(graph, request, { sessionNames });
+      result = applyEdit(graph, request, { sessionNames, disciplines: raceStore.getEntered(eventId).disciplines });
     } catch (error) {
       if (error instanceof EditError) throw new FormatError(error.message, error.code === "NOT_FOUND" ? 404 : 400, error.code);
       throw error;
@@ -419,11 +436,36 @@ function createFormatService({ raceStore }) {
     if (raceStore.moveFormatNodes(eventId, rounded) == null) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
   }
 
-  // Builds a format from a built-in one (`preset`, its key) or a saved template (`templateId`),
-  // with `params.entrants` entered: a list of pilot ids, or "raced" for everyone who has raced
-  // at the event. A session the format needs is found by name, else an empty default one
+  // Wires a template to the event's disciplines. One for a single discipline goes to the event's first. One that names
+  // several goes to those of the same names, and any the event doesn't have are added to it, the first of them in place of an
+  // only one that has no name yet.
+  function ontoDisciplines(eventId, { disciplines: named, ...graph }) {
+    const entered = raceStore.getEntered(eventId);
+    const keys = new Map();
+    (named || []).forEach(({ key, name }) => {
+      let ours = entered.disciplines.find((d) => d.name?.toLowerCase() === name.toLowerCase());
+      if (!ours && entered.disciplines[0].name === null) [ours] = entered.disciplines;
+      if (!ours) {
+        const taken = new Set(entered.disciplines.map((d) => d.key));
+        let i = 2;
+        while (taken.has(`d${i}`)) i++;
+        ours = { key: `d${i}`, pilotIds: [] };
+        entered.disciplines.push(ours);
+      }
+      ours.name = ours.name || name;
+      keys.set(key, ours.key);
+    });
+    if (named) raceStore.saveEntered(eventId, entered);
+    entrantsWires(graph).forEach((ref) => {
+      ref.out = keys.get(ref.out) ?? entered.disciplines[0].key;
+    });
+    return graph;
+  }
+
+  // Builds a format from a built-in one (`preset`, its key) or a saved template (`templateId`), for
+  // whoever is entered. A session the format needs is found by name, else an empty default one
   // ("Session 1", made with every new event) is renamed, else one is created.
-  function createFromTemplate(eventId, { preset = null, templateId = null, params = {} } = {}, baseVersion = null) {
+  function createFromTemplate(eventId, { preset = null, templateId = null } = {}, baseVersion = null) {
     const saved = templateId != null ? raceStore.getFormatTemplate(Number(templateId)) : null;
     if (templateId != null && !saved) throw new FormatError("That template doesn't exist.", 404, "NOT_FOUND");
     const builtIn = preset != null ? getPreset(String(preset)) : null;
@@ -441,20 +483,14 @@ function createFormatService({ raceStore }) {
       taken.add(sessionId);
       return sessionId;
     };
-    const entrants = params.entrants === "raced" ? raceStore.listRacedPilotIds(eventId) : params.entrants || [];
-    const graph = clone((saved || builtIn).graph);
-    Object.values(graph.nodes)
-      .filter((n) => n.type === "entrants")
-      .forEach((n, i) => {
-        n.pilots = i === 0 ? [...entrants] : [];
-      });
+    const graph = ontoDisciplines(eventId, clone((saved || builtIn).graph));
     graph.frames = (graph.frames || []).map(({ label, ...frame }) => ({ ...frame, sessionId: sessionFor(label || frame.id) }));
     // Fitted before saving, so the note doesn't call a new format's first line-ups a change.
-    return saveGraph(eventId, fitLineups(graph).graph, { baseVersion, note: saved ? `Built from the template ${saved.name}` : `Built from ${builtIn.name}` });
+    return saveGraph(eventId, fitLineups(graph, { entered: raceStore.getEntered(eventId) }).graph, { baseVersion, note: saved ? `Built from the template ${saved.name}` : `Built from ${builtIn.name}` });
   }
 
-  // A format made into a template: no pilots or their classes, no hand draw or hand edits, and
-  // each session frame keeps its session's name as `label` in place of the session, so any
+  // A format made into a template: no hand draw or hand edits, the names of its disciplines where it is for more than
+  // one, and each session frame keeps its session's name as `label` in place of the session, so any
   // event can use it.
   function templateOf(eventId, graph) {
     const sessions = raceStore.listSessions(eventId);
@@ -464,6 +500,9 @@ function createFormatService({ raceStore }) {
       return { ...frame, label: session ? session.name : frame.label || frame.id, sessionId: null };
     });
     delete template.seed;
+    const wired = new Set(entrantsWires(graph).map((ref) => ref.out));
+    const disciplines = raceStore.getEntered(eventId).disciplines.filter(({ key }) => wired.has(key));
+    if (disciplines.length > 1) template.disciplines = disciplines.map(({ key, name }) => ({ key, name }));
     return template;
   }
 
@@ -871,6 +910,7 @@ function createFormatService({ raceStore }) {
     view,
     dryRunView,
     saveGraph,
+    saveEntered,
     restoreVersion,
     editStructure,
     moveNodes,

@@ -33,6 +33,13 @@ async function call(method, path, body = {}) {
   return request(server)[method](path).send(body);
 }
 
+// Enters `pilotIds` in an event and builds its format from a template.
+async function buildFrom(eventId, pilotIds, template) {
+  const res = await call("patch", `/api/events/${eventId}/entrants`, { enter: pilotIds.map((pilotId) => ({ pilotId })) });
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  return call("post", `/api/events/${eventId}/format/template`, template);
+}
+
 async function buildChampionship(name, codePrefix) {
   const eventId = await createEvent(name);
   const pilots = await createPilots(codePrefix, 12);
@@ -92,10 +99,10 @@ test("a built-in format builds with its sessions, the entrants and a running ord
 
   const eventId = await createEvent("Format Preset Event");
   const pilots = await createPilots("PRE", 12);
-  const res = await call("post", `/api/events/${eventId}/format/template`, { preset: "tiered-finals", params: { entrants: pilots } });
+  const res = await buildFrom(eventId, pilots, { preset: "tiered-finals" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   const view = res.body.data;
-  assert.strictEqual(view.graph.nodes.entrants.pilots.length, 12);
+  assert.deepStrictEqual(view.entered.pilotIds, pilots);
   // The event's own first session is renamed rather than left empty beside the new ones.
   assert.deepStrictEqual(raceStore.listSessions(eventId).map((s) => s.name), ["Qualifying", "Finals"]);
   assert.strictEqual(view.evaluation.nodes.finals.state, "waiting");
@@ -115,7 +122,7 @@ test("a built-in format builds with its sessions, the entrants and a running ord
 test("the practice seats its pilots in the order entered and runs its one heat again and again", async () => {
   const eventId = await createEvent("Practice Event");
   const pilots = await createPilots("PRA", 2);
-  const res = await call("post", `/api/events/${eventId}/format/template`, { preset: "practice", params: { entrants: pilots } });
+  const res = await buildFrom(eventId, pilots, { preset: "practice" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.deepStrictEqual(idsIn(res.body.data, "practice"), pilots);
   assert.deepStrictEqual(seatsOf(res.body.data, "practice").map((s) => s.frequencyMhz), [5658, 5695], "seat n on the group's nth channel");
@@ -326,7 +333,7 @@ test("a bracket's final can't drop to one race once a second has run", async () 
   const eventId = await createEvent("Format Bracket Final Event");
   const pilots = await createPilots("BFR", 16);
   const base = `/api/events/${eventId}/format`;
-  const built = await call("post", `${base}/template`, { preset: "multigp", params: { entrants: pilots } });
+  const built = await buildFrom(eventId, pilots, { preset: "multigp" });
   assert.strictEqual(built.status, 200, JSON.stringify(built.body));
   const finalSlot = built.body.data.evaluation.runningOrder.slots.find((s) => s.group === "bracket.final");
   assert.ok(finalSlot, "first to two wins, so the final has a race to fill");
@@ -489,11 +496,11 @@ test("a hand edit leaves a flagged line-up for the operator to settle", async ()
   assert.deepStrictEqual(idsIn(res.body.data, "final-A"), pilots.slice(0, 6));
 });
 
-test("a pilot the format names can't be deleted from under it", async () => {
+test("a pilot entered in an event can't be deleted from under it", async () => {
   const { pilots } = await buildChampionship("Format Delete Event", "DEL");
   const res = await call("delete", `/api/pilots/${pilots[0]}`);
   assert.strictEqual(res.status, 400);
-  assert.match(res.body.error.message, /entrant in an event's format/);
+  assert.match(res.body.error.message, /entered in Format Delete Event/);
 });
 
 test("the view carries the feed-gap warning, and it can be cleared", async () => {
@@ -648,7 +655,7 @@ test("a dry run plays the format forward without saving anything", async () => {
 async function buildFitted(name, prefix, count) {
   const eventId = await createEvent(name);
   const pilots = await createPilots(prefix, count);
-  let res = await call("post", `/api/events/${eventId}/format/template`, { preset: "one-final", params: { entrants: pilots } });
+  let res = await buildFrom(eventId, pilots, { preset: "one-final" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   for (const node of ["qualifying-draw", "finals-seeding"]) {
     res = await call("post", `/api/events/${eventId}/format/edits`, { op: "updateNode", node, set: { enoughForAll: true } });
@@ -657,24 +664,24 @@ async function buildFitted(name, prefix, count) {
   return { eventId, pilots, view: res.body.data };
 }
 
-test("line-ups made for everyone follow who is entered until one is locked, and say so in the history", async () => {
+test("line-ups made for everyone follow who is entered until one is locked, with no new version of the format", async () => {
   const { eventId, pilots, view } = await buildFitted("Format Fitted Event", "FIT", 13);
   const lineupsOf = (data) => ["qualifying", "finals"].map((id) => data.graph.nodes[id].lineups.length);
-  const enter = async (ids) => {
-    const res = await call("post", `/api/events/${eventId}/format/edits`, { op: "updateNode", node: "entrants", set: { pilots: ids } });
+  const entrants = async (body) => {
+    const res = await call("patch", `/api/events/${eventId}/entrants`, body);
     assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-    return res.body.data;
+    return (await call("get", `/api/events/${eventId}/format`)).body.data;
   };
   assert.deepStrictEqual(lineupsOf(view), [3, 3]);
-  const twelve = await enter(pilots.slice(0, 12));
+  const twelve = await entrants({ remove: [pilots[12]] });
   assert.deepStrictEqual(lineupsOf(twelve), [2, 2]);
-  assert.match(twelve.note, /who is entered.*Qualifying draw now has 2 line-ups.*Finals seeding now has 2 line-ups/);
+  assert.strictEqual(twelve.version, view.version);
 
   const dry = await call("get", `/api/events/${eventId}/format/dry-run?field=20&then=end&rounds=1`);
   assert.deepStrictEqual([lineupsOf(dry.body.data), dry.body.data.dryRun.done], [[4, 4], true]);
 
   lockLineups(eventId, "qualifying");
-  const late = await enter(pilots);
+  const late = await entrants({ enter: [{ pilotId: pilots[12] }] });
   assert.deepStrictEqual(lineupsOf(late), [2, 2], "the 13th has no heat, so doesn't reach the finals");
   assert.strictEqual(late.evaluation.nodes["qualifying-draw"].lineupsStay, true);
 
@@ -696,25 +703,24 @@ test("a dry run with a field size plays the format from the start with stand-ins
   const path = `/api/events/${eventId}/format/dry-run`;
   const res = await call("get", `${path}?field=8&then=end&rounds=1`);
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-  const { dryRun, graph } = res.body.data;
+  const { dryRun, entered, graph } = res.body.data;
   assert.deepStrictEqual([dryRun.field, dryRun.done], [8, true]);
   assert.deepStrictEqual(dryRun.standIns.slice(0, 2), [{ pilotId: -1, name: "Pilot 1" }, { pilotId: -2, name: "Pilot 2" }]);
-  assert.deepStrictEqual(graph.nodes.entrants.pilots, [-1, -2, -3, -4, -5, -6, -7, -8]);
+  assert.deepStrictEqual(entered.pilotIds, [-1, -2, -3, -4, -5, -6, -7, -8]);
   assert.deepStrictEqual(graph.nodes["qualifying-draw"].withdrawn, [], "a hand edit names a real pilot");
   const flown = new Set(Object.values(dryRun.results).flatMap((entries) => entries.map((e) => e.pilotId)));
   assert.deepStrictEqual([...flown].sort((a, b) => b - a), [-1, -2, -3, -4, -5, -6, -7, -8]);
 
   const real = (await call("get", `/api/events/${eventId}/format`)).body.data;
-  assert.deepStrictEqual(real.graph.nodes.entrants.pilots, pilots);
+  assert.deepStrictEqual(real.entered.pilotIds, pilots);
   assert.deepStrictEqual(real.graph.nodes["qualifying-draw"].withdrawn, [pilots[0]]);
   assert.strictEqual((await call("get", `${path}?field=0`)).body.error.code, "BAD_DRY_RUN");
   assert.strictEqual((await call("get", `${path}?field=257`)).body.error.code, "BAD_DRY_RUN");
 });
 
-test("a format saved as a template carries no pilots, classes or sessions, and builds another event's format", async () => {
+test("a format saved as a template carries no hand edits or sessions, and builds another event's format", async () => {
   const { eventId, pilots } = await buildChampionship("Format Template Source", "TSR");
   await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lineups`, { action: "withdraw", pilotId: pilots[0] });
-  await call("post", `/api/events/${eventId}/format/edits`, { op: "updateNode", node: "entrants", set: { classes: { [pilots[1]]: "Junior" } } });
   await call("post", `/api/events/${eventId}/format/edits`, { op: "updateNode", node: "final-A", set: { points: [12, 9, 7, 5, 3, 1] } });
 
   let res = await call("post", "/api/format-templates", { eventId, name: "Two finals" });
@@ -746,18 +752,16 @@ test("a format saved as a template carries no pilots, classes or sessions, and b
   await call("delete", `/api/format-templates/${spare}`);
 
   const stored = raceStore.getFormatTemplate(saved.id).graph;
-  assert.deepStrictEqual(stored.nodes.entrants.pilots, []);
-  assert.strictEqual(stored.nodes.entrants.classes, undefined);
   assert.deepStrictEqual(stored.nodes["finals-seeding"].withdrawn, []);
   assert.deepStrictEqual(stored.frames.map((f) => [f.label, f.sessionId]), [["Qualifying", null], ["Finals", null]]);
 
   const other = await createEvent("Format Template Target");
   const entrants = await createPilots("TTG", 12);
-  res = await call("post", `/api/events/${other}/format/template`, { templateId: saved.id, params: { entrants } });
+  res = await buildFrom(other, entrants, { templateId: saved.id });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   const built = res.body.data;
   assert.strictEqual(built.note, "Built from the template Two finals");
-  assert.deepStrictEqual(built.graph.nodes.entrants.pilots, entrants);
+  assert.deepStrictEqual(built.entered.pilotIds, entrants);
   assert.deepStrictEqual(built.graph.nodes["final-A"].points, [12, 9, 7, 5, 3, 1]);
   assert.deepStrictEqual(built.sessions.map((s) => s.name), ["Qualifying", "Finals"]);
   assert.ok(built.graph.frames.every((f) => !("label" in f) && Number.isInteger(f.sessionId)));

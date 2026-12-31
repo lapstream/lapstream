@@ -43,7 +43,7 @@ few node types. A new format is a new graph; code changes only for a new kind of
 
 | Node | Job | Settings |
 |---|---|---|
-| Entrants | The event's pilots | The only place pilots are named, so templates stay pilot-free |
+| Entrants | Where whoever is entered in the event comes in; a format has one | None: who is entered, and their disciplines and class, are the event's ([`../ideas/entrants.md`](../ideas/entrants.md)). One output per discipline |
 | Draw | Deals a ranking into line-ups | Seeding: by hand, in order, snake, bracket seeding, random. For in order and random, whether line-ups fill from the top or evenly. Its line-ups are a list, or enough for everyone who arrives. One output per line-up, plus "Not in a line-up" |
 | Ranking Group | Holds its line-ups, owns the rules and results | Scoring, distance, repeats (how many rounds: N, until stopped, or until someone has won N; a round is one pass of its heats), how rounds combine (points, best result, single race, wins), whether its line-ups are ranked all together or one after another (`rankByLineup`) and whether the last flies first (`lastLineupFirst`), tie break, output cuts ("top 2 / rest"), stage name, judging mode (off, advisory, judged; see [`judging-penalties.md`](judging-penalties.md)); how race control runs its races when our own timing does (a channel for each seat, time limit, time to finish a lap, minimum lap, countdown; [`race-control.md`](race-control.md)); a race can run only if needed (`runsIf`) |
 | Standings | Stacks rankings into places, top tier first | Knockout places, for elimination tiers: tied, by qualifying ranking, or by race position then qualifying ranking |
@@ -53,7 +53,7 @@ few node types. A new format is a new graph; code changes only for a new kind of
 | Combined points | Adds up points across several rankings | Each ranking has its own points scale. Ties go to countback (more 1sts, then more 2nds...), then the better place in the latest row; pilots level on all of it share a place |
 | Pooled ranking | Ranks the races of several ranking groups as one group would: their races pooled, combined by its own rule, on the scoring the groups share | Rounds combine by best round or points (with a scale); a ranking per group, which must be a ranking group's ranking. Its places are named by the first group's code. The checks flag groups scored differently, whose times don't compare. A race in a group pooled into one counts towards it, so the live board shows the pooled ranking |
 | Team standings | Ranks teams from a ranking of pilots, and publishes them as a team board | Name for overlays; scoring: lowest sum of places, or points per place on a scale; how many of a team's best pilots count. A team short of that many ranks below the full teams when scored on places |
-| Class filter | Splits a ranking by class, keeping its order | The classes that pass; the rest go on. A pilot's class is set per event, on the Entrants node |
+| Class filter | Splits a ranking by class, keeping its order | The classes that pass; the rest go on. A pilot's class is the event's |
 | Frame | A labelled box; a session frame holds the running order and start/stop | Label, colour |
 | Reroute | A point to tidy a long wire | -- |
 
@@ -279,7 +279,7 @@ Later, as they are needed: combined points across events, and team relays (below
   row at a time, as Preview shows them; that is deliberate. It uses the real entrants,
   or, given a field size, that many stand-ins ("Pilot 1"...) in the format as a template would
   have it, from the start.
-- **A template leaves the event behind** (`format_templates`, migration 42): its entrants, hand
+- **A template leaves the event behind** (`format_templates`, migration 42): its hand
   draws (a hand draw becomes a random one), hand edits and sessions, which a frame keeps by name.
   The built-in formats are templates of the same shape kept as files (below).
 - **A whole bracket doesn't read once streamed:** names truncate, and a 64 doesn't fit even one
@@ -289,8 +289,10 @@ Later, as they are needed: combined points across events, and team relays (below
   places, or points per place on a scale. Team membership is the pilot's team (`pilots.teamId`),
   read when the format is evaluated, never copied into the graph. Team standings publish
   `derived.teamBoards`.
-- **A class belongs to the event entry,** set on the Entrants node, so a pilot can be Open at one
-  event and Spec at another. A template leaves it behind with the pilots.
+- **Who is entered belongs to the event** (`event_entrants`, migration 100), with their disciplines and class, so going
+  back a version of the format changes nobody's entry, and entering a pilot is no new version: `saveEntered`
+  (`formatService.js`) rewrites the current one where its draws make line-ups for everyone. A pilot can be Open at one event
+  and Spec at another. The engine is given them as `state.entered`.
 - **A Combined points ranking reads places in the order its pilots arrive,** except that places a
   Standings node shared stay shared.
 - **A class filter can only split pilots it knows:** a seat still waiting for its pilot
@@ -338,7 +340,7 @@ Things to know before running one:
   twice in a row. With one final there is nothing to interleave; fewer runs, or a break in
   the running order, are the operator's call.
 - **Heads-up knockout: seeded in entry order**, with no qualifying to rank the field. The Format
-  page sends the entrants sorted by name, so built from there the seeding is alphabetical. To
+  page enters the pilots sorted by name, so built from there the seeding is alphabetical. To
   seed it on merit, put a qualifying in front of the bracket.
 - **Class split: warns until classes are set.** "No entrant is in Spec" and its Spec finals
   getting no pilots are the checks saying no pilot has a class yet; give pilots theirs on the
@@ -378,7 +380,7 @@ round numbers still match (heat identity is round + heat number), TODO.md.
 
 ## Open
 
-- **Entrants, classes and hand changes leave the graph** for the event: agreed, not built, in
+- **Hand changes to line-ups leave the graph** for the event, as the entrants have: agreed, not built, in
   [`../ideas/entrants.md`](../ideas/entrants.md).
 - **Where a withdrawn pilot places.** The mock-up puts them below the lowest final, in ranking
   order. This needs confirming.

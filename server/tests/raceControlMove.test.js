@@ -8,7 +8,7 @@ const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { VIRTUAL_SETUP } = require("../services/timing/timers");
 const { readNdjson } = require("../services/timing/raceLog");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // Moving a pilot to a spare timer slot (docs/design/race-control.md, "Moving a pilot to a spare
 // timer slot"): one set aside on the Timing page is skipped at staging, seat n taking the nth timer
@@ -21,7 +21,7 @@ run("DELETE FROM sessions");
 run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Heats', 1, 1)", { eventId: event.id });
 const PILOTS = [501, 502, 503];
 PILOTS.forEach((id) => run("INSERT INTO pilots (id, name, code, nickname) VALUES (@id, @name, @code, @nickname)", { id, name: `Pilot ${id}`, code: `P${id}`, nickname: `Nick${id}` }));
-raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 3, repeats: 2, countdown: "beeps", channelsMhz: [5658, 5732, 5843] }));
+saveFormat(raceStore, event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 3, repeats: 2, countdown: "beeps", channelsMhz: [5658, 5732, 5843] }));
 
 raceStore.updateEvent(event.id, { checkPads: true });
 

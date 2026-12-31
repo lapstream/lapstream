@@ -34,8 +34,8 @@ const SECTIONS = [
 
 // The Add menu (Shift+A, or right-click the canvas): a list of node types at `at`, a point in
 // the canvas box, moved up or left if it would run off the box. Picking one hands its type to
-// `onPick`; Escape or a click elsewhere closes it.
-export default function AddMenu({ at, onPick, onClose }) {
+// `onPick`; Escape or a click elsewhere closes it. A format has only the one Entrants node, so with `hasEntrants` it isn't offered.
+export default function AddMenu({ at, hasEntrants, onPick, onClose }) {
   const box = useRef(null);
   const [place, setPlace] = useState({ left: at.left, top: at.top });
   useLayoutEffect(() => {
@@ -63,7 +63,7 @@ export default function AddMenu({ at, onPick, onClose }) {
         <span className="font-semibold">Add</span>
         <kbd className="rounded bg-[#2a2c31] px-1 font-mono text-[13px] text-muted-foreground">Shift A</kbd>
       </div>
-      {SECTIONS.map(([section, items]) => (
+      {SECTIONS.filter(([section]) => section !== "Input" || !hasEntrants).map(([section, items]) => (
         <div key={section}>
           <div className="px-1.5 pb-0.5 pt-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-faint-foreground">{section}</div>
           {items.map(([type, label, hint]) => (

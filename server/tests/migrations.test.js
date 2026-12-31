@@ -1427,3 +1427,61 @@ test("migration 97 makes one timer of the same address at two events, and keeps 
 
   tmp.done(db);
 });
+
+// Migration 100: who is entered, with their disciplines and class, leaves the format for the event.
+test("migration 100 moves the entrants to the event, each Entrants node a discipline of its own", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(99);
+  [1, 2, 3, 4].forEach((id) => seed.prepare("INSERT INTO pilots (id, name) VALUES (?, ?)").run(id, `Pilot ${id}`));
+  [991, 992, 993].forEach((id) => seed.prepare("INSERT INTO events (id, name) VALUES (?, ?)").run(id, `Event ${id}`));
+  const entrants = (id, title, pilots, classes) => ({ id, type: "entrants", title, pilots, ...(classes ? { classes } : {}), ins: {} });
+  const draw = (id, ...from) => ({ id, type: "draw", ins: { in: from.map((node) => ({ node, out: "out" })) } });
+  const graphOf = (...nodes) => JSON.stringify({ nodes: Object.fromEntries(nodes.map((n) => [n.id, n])), frames: [] });
+  const saveVersion = (eventId, version, ...nodes) => seed.prepare("INSERT INTO format_versions (eventId, version, graph) VALUES (?, ?, ?)").run(eventId, version, graphOf(...nodes));
+  // One Entrants node, naming a pilot since deleted, and a class nobody is in yet.
+  const filter = { id: "f", type: "classFilter", classes: ["Pro", "Sport"], ins: {} };
+  saveVersion(991, 1, entrants("before", "Entrants", [4]), draw("d", "before"));
+  saveVersion(991, 2, entrants("e", "Entrants", [3, 999, 1], { 3: "Pro" }), draw("d", "e"), filter);
+  // Two, with a pilot in both, whose class differs, and an earlier version with a third.
+  const whoops = entrants("w", "Tinywhoop", [1, 2], { 1: "Pro", 2: "Sport" });
+  const five = entrants("v", "5-inch", [4, 1], { 1: "Sport" });
+  saveVersion(992, 1, whoops, five, entrants("gone", "Wings", [3]), draw("d", "w"), draw("dv", "v"), draw("dg", "gone"));
+  saveVersion(992, 2, whoops, five, draw("d", "w"), draw("dv", "v"));
+  const saveTemplate = (name, ...nodes) => seed.prepare("INSERT INTO format_templates (name, graph) VALUES (?, ?)").run(name, graphOf(...nodes));
+  saveTemplate("One", entrants("e", "Entrants", []), draw("d", "e"));
+  saveTemplate("Two", entrants("w", "Heats", []), entrants("v", "Heats", []), draw("d", "w"), draw("dv", "v"));
+  seed.close();
+
+  const db = tmp.at(100);
+  const rows = (sql, ...values) => db.prepare(sql).raw().all(...values);
+  const disciplinesOf = (id) =>
+    rows("SELECT id, key, name FROM event_disciplines WHERE eventId = ? ORDER BY position", id).map(([disciplineId, key, name]) => [
+      key,
+      name,
+      rows("SELECT pilotId FROM entrant_disciplines WHERE disciplineId = ? ORDER BY position", disciplineId).flat(),
+    ]);
+  const entrantsOf = (id) => rows("SELECT e.pilotId, c.name FROM event_entrants e LEFT JOIN event_classes c ON c.id = e.classId WHERE e.eventId = ? ORDER BY e.position", id);
+  const classesOf = (id) => rows("SELECT name FROM event_classes WHERE eventId = ? ORDER BY position", id).flat();
+  assert.deepStrictEqual(disciplinesOf(991), [["out", null, [3, 1]]]);
+  assert.deepStrictEqual(entrantsOf(991), [[3, "Pro"], [1, null]]);
+  assert.deepStrictEqual(classesOf(991), ["Pro", "Sport"]);
+  assert.deepStrictEqual(disciplinesOf(992), [["out", "Tinywhoop", [1, 2]], ["d2", "5-inch", [4, 1]]]);
+  assert.deepStrictEqual(entrantsOf(992), [[1, "Sport"], [2, "Sport"], [4, null]], "the later node's class, as the engine had it");
+  assert.deepStrictEqual([disciplinesOf(993), entrantsOf(993), classesOf(993)], [[["out", null, []]], [], []], "an event with no format yet");
+
+  const versionOf = (eventId, version) => JSON.parse(db.prepare("SELECT graph FROM format_versions WHERE eventId = ? AND version = ?").get(eventId, version).graph).nodes;
+  const wired = (nodes, id) => nodes[id].ins.in ?? null;
+  assert.deepStrictEqual(versionOf(991, 2).e, { id: "e", type: "entrants", title: "Entrants", ins: {} });
+  assert.deepStrictEqual(wired(versionOf(991, 1), "d"), [{ node: "before", out: "out" }], "an earlier version's own node");
+  const earlier = versionOf(992, 1);
+  assert.deepStrictEqual(Object.keys(earlier), ["w", "d", "dv", "dg"]);
+  assert.strictEqual(earlier.w.title, "Entrants");
+  assert.deepStrictEqual(["d", "dv", "dg"].map((id) => wired(earlier, id)), [[{ node: "w", out: "out" }], [{ node: "w", out: "d2" }], null], "nothing says who Wings were");
+  assert.deepStrictEqual(wired(versionOf(992, 2), "dv"), [{ node: "w", out: "d2" }]);
+
+  const templateOf = (name) => JSON.parse(db.prepare("SELECT graph FROM format_templates WHERE name = ?").get(name).graph);
+  assert.strictEqual("disciplines" in templateOf("One"), false);
+  assert.deepStrictEqual(templateOf("Two").disciplines, [{ key: "out", name: "Heats" }, { key: "d2", name: "Heats 2" }]);
+  assert.deepStrictEqual(wired(templateOf("Two").nodes, "dv"), [{ node: "w", out: "d2" }]);
+  tmp.done(db);
+});

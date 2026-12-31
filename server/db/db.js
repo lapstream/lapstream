@@ -6,6 +6,7 @@ const { withControlPoints } = require("./controlPoints");
 const { upgradeDatabase } = require("./upgrade");
 const { CALLED, withYourTimers } = require("./yourTimers");
 const { withProfile } = require("./timerProfiles");
+const { enteredIn, withoutEntrants } = require("./entrants");
 const { STARTER_LOOK } = require("../shared/looks.mjs");
 
 let dbInstance = null;
@@ -3128,6 +3129,77 @@ const MIGRATIONS = [
           PRIMARY KEY (profileId, pilotId)
         );
       `);
+    },
+  },
+  {
+    version: 100,
+    // Who is entered, their disciplines and their class belong to the event and not to its format
+    // (docs/ideas/entrants.md). A discipline's `key` is its output on the format's Entrants node, and every event has at
+    // least one; an only one needs no name. An event with no classes is Open to everyone. The order pilots were
+    // entered in is kept for the event, and again for each discipline, which a format can seed from.
+    up(db) {
+      db.exec(`
+        CREATE TABLE event_disciplines (
+          id       INTEGER PRIMARY KEY AUTOINCREMENT,
+          eventId  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+          key      TEXT NOT NULL,
+          name     TEXT,
+          position INTEGER NOT NULL,
+          UNIQUE (eventId, key)
+        );
+        CREATE TABLE event_classes (
+          id       INTEGER PRIMARY KEY AUTOINCREMENT,
+          eventId  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+          name     TEXT NOT NULL,
+          position INTEGER NOT NULL,
+          UNIQUE (eventId, name)
+        );
+        CREATE TABLE event_entrants (
+          eventId  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+          pilotId  INTEGER NOT NULL REFERENCES pilots(id) ON DELETE CASCADE,
+          position INTEGER NOT NULL,
+          classId  INTEGER REFERENCES event_classes(id) ON DELETE SET NULL,
+          PRIMARY KEY (eventId, pilotId)
+        );
+        CREATE TABLE entrant_disciplines (
+          eventId      INTEGER NOT NULL,
+          pilotId      INTEGER NOT NULL,
+          disciplineId INTEGER NOT NULL REFERENCES event_disciplines(id) ON DELETE CASCADE,
+          position     INTEGER NOT NULL,
+          PRIMARY KEY (disciplineId, pilotId),
+          FOREIGN KEY (eventId, pilotId) REFERENCES event_entrants(eventId, pilotId) ON DELETE CASCADE
+        );
+      `);
+      const addDiscipline = db.prepare("INSERT INTO event_disciplines (eventId, key, name, position) VALUES (?, ?, ?, ?)");
+      const addClass = db.prepare("INSERT INTO event_classes (eventId, name, position) VALUES (?, ?, ?)");
+      const addEntrant = db.prepare("INSERT INTO event_entrants (eventId, pilotId, position, classId) SELECT ?, id, ?, ? FROM pilots WHERE id = ?");
+      const addToDiscipline = db.prepare(
+        "INSERT INTO entrant_disciplines (eventId, pilotId, disciplineId, position) SELECT eventId, pilotId, ?, ? FROM event_entrants WHERE eventId = ? AND pilotId = ?"
+      );
+      const versions = db.prepare("SELECT id, graph FROM format_versions WHERE eventId = ? ORDER BY version DESC");
+      const saveVersion = db.prepare("UPDATE format_versions SET graph = ? WHERE id = ?");
+      db.prepare("SELECT id FROM events").all().forEach(({ id: eventId }) => {
+        const saved = versions.all(eventId).map((row) => ({ id: row.id, graph: JSON.parse(row.graph) }));
+        const { disciplines, classOf, classes } = enteredIn(saved[0]?.graph ?? {});
+        const classIds = new Map(classes.map((name, i) => [name, addClass.run(eventId, name, i + 1).lastInsertRowid]));
+        [...new Set(disciplines.flatMap(({ pilotIds }) => pilotIds))].forEach((pilotId, i) => addEntrant.run(eventId, i + 1, classIds.get(classOf[pilotId]) ?? null, pilotId));
+        disciplines.forEach(({ key, name, pilotIds }, i) => {
+          const disciplineId = addDiscipline.run(eventId, key, name, i + 1).lastInsertRowid;
+          pilotIds.forEach((pilotId, at) => addToDiscipline.run(disciplineId, at + 1, eventId, pilotId));
+        });
+        saved.forEach(({ id, graph }) => {
+          withoutEntrants(graph, disciplines);
+          saveVersion.run(JSON.stringify(graph), id);
+        });
+      });
+      const saveTemplate = db.prepare("UPDATE format_templates SET graph = ? WHERE id = ?");
+      db.prepare("SELECT id, graph FROM format_templates").all().forEach((row) => {
+        const graph = JSON.parse(row.graph);
+        const { disciplines } = enteredIn(graph);
+        withoutEntrants(graph, disciplines);
+        if (disciplines.length > 1) graph.disciplines = disciplines.map(({ key, name }) => ({ key, name }));
+        saveTemplate.run(JSON.stringify(graph), row.id);
+      });
     },
   },
 ];

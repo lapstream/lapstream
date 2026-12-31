@@ -1,10 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { evaluate, dryRun } = require("../services/formatEngine");
 const { getPreset } = require("../services/formatEngine/presets");
 const { seedingOf, seededInto } = require("../services/seeding");
-const { championship } = require("./formatFixture");
+const { championship, dryRun, enteredOf, evaluate } = require("./formatFixture");
 
 // `derived.seeding`: where each ranking seeds its pilots, which commentary's run-down reads
 // when qualifying completes. Played out with the dry run's made-up results.
@@ -42,7 +41,7 @@ test("complete qualifying names each final's pilots in ranking order, and the si
 
 test("qualifying seeds a bracket by naming its first races, and a bracket race seeding the next is not seeding", () => {
   const fai = JSON.parse(JSON.stringify(getPreset("fai").graph));
-  fai.nodes.entrants.pilots = [...Array(32).keys()].map((i) => i + 1);
+  fai.entered = enteredOf([...Array(32).keys()].map((i) => i + 1));
   fai.frames[0].sessionId = 1;
   fai.frames[1].sessionId = 2;
 
@@ -68,7 +67,7 @@ const sizes = (groups) => groups.map(({ code, pilotIds }) => `${code} ${pilotIds
 // Preset `id` with `pilots` entered and each part a session.
 function preset(id, pilots) {
   const graph = JSON.parse(JSON.stringify(getPreset(id).graph));
-  graph.nodes.entrants.pilots = [...Array(pilots).keys()].map((i) => i + 1);
+  graph.entered = enteredOf([...Array(pilots).keys()].map((i) => i + 1));
   graph.frames.forEach((frame, i) => (frame.sessionId = i + 1));
   return graph;
 }
@@ -128,8 +127,8 @@ test("races that mix the ranking, and a bracket, give no groups", () => {
 
 test("each class's finals group its own board, and the board of every class has no groups", () => {
   const graph = preset("class-split", 16);
-  const { entrants } = graph.nodes;
-  entrants.classes = Object.fromEntries(entrants.pilots.filter((id) => id % 2).map((id) => [id, "Spec"]));
+  const { pilotIds } = graph.entered;
+  graph.entered = enteredOf(pilotIds, Object.fromEntries(pilotIds.filter((id) => id % 2).map((id) => [id, "Spec"])));
   const ev = played(graph, 4);
   const ranking = ev.info.qualifying.ranking.map((row) => row.p);
   assert.deepStrictEqual(seededInto(graph, ev, "qualifying", ranking), []);

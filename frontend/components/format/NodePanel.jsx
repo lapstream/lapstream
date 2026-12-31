@@ -253,7 +253,7 @@ function InsideBracket({ n, group, chart, editing, onBracketSettings, onUngroup,
 // (`lineups`, the same block as on Preview), so they are edited the same way. While
 // the canvas is being edited, its settings come first and it can be removed from here too. A
 // node inside a bracket changes only through the bracket, so it has neither, and says so.
-export default function NodePanel({ nodeId, view, pilotName, pilots, lineups, onSelectRace, editing, onEdit, onRemove, onDuplicate, onOpenGroup, onBracketSettings, onUngroup, busy }) {
+export default function NodePanel({ nodeId, view, pilotName, pilots, lineups, onSelectRace, editing, onEdit, onEntrants, onRemove, onDuplicate, onOpenGroup, onBracketSettings, onUngroup, busy }) {
   const n = view.graph.nodes[nodeId];
   if (!n) return <p className="text-sm text-muted-foreground">That node is no longer in the format.</p>;
   const v = view.evaluation.nodes[nodeId] || {};
@@ -285,10 +285,10 @@ export default function NodePanel({ nodeId, view, pilotName, pilots, lineups, on
       )}
       {/* While editing, the folded settings say this. */}
       {n.type === "rankingGroup" && !(editing && !group) && <p className="text-sm text-muted-foreground">{rulesText(n)}</p>}
-      {editing && !group && <NodeSettings key={n.id} n={n} view={view} pilots={pilots} pilotName={pilotName} onEdit={onEdit} />}
+      {editing && !group && <NodeSettings key={n.id} n={n} view={view} pilots={pilots} pilotName={pilotName} onEdit={onEdit} onEntrants={onEntrants} />}
       {n.type === "entrants" && (
         <p className="text-sm">
-          {(n.pilots || []).length} pilots: {(n.pilots || []).map(pilotName).join(", ")}.
+          {view.entered.pilotIds.length} pilots: {view.entered.pilotIds.map(pilotName).join(", ")}.
         </p>
       )}
       {n.type === "draw" && <div className="-mx-3 -mb-3">{lineups}</div>}
@@ -343,9 +343,12 @@ export default function NodePanel({ nodeId, view, pilotName, pilots, lineups, on
           <Button tone="danger" disabled={busy} onClick={onRemove}>
             Remove {n.title || "node"}
           </Button>
-          <Button disabled={busy} onClick={onDuplicate} title="Copy it, wired to what feeds it (Shift+D on the canvas)">
-            Duplicate
-          </Button>
+          {/* A format has only the one Entrants node. */}
+          {n.type !== "entrants" && (
+            <Button disabled={busy} onClick={onDuplicate} title="Copy it, wired to what feeds it (Shift+D on the canvas)">
+              Duplicate
+            </Button>
+          )}
           {n.type === "nodeGroup" && <UngroupButton title={n.title} busy={busy} onUngroup={onUngroup} />}
         </div>
       )}

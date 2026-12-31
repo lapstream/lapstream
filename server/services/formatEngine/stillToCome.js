@@ -12,9 +12,9 @@ function wiresInto(nodes, n) {
   return Object.values((from && from.ins) || {}).flatMap((refs) => refs || []);
 }
 
-// The reason a node itself holds pilots back, or null.
-function heldAt(n, info) {
-  if (n.type === "entrants" && !(n.pilots || []).length) return "entrants";
+// The reason a node itself holds pilots back from its output `out`, or null.
+function heldAt(n, info, out) {
+  if (n.type === "entrants" && !info.outs[out]?.items.length) return "entrants";
   if (info.held) return "class";
   if (n.seeding === "hand" && info.outs.rest.items.some((it) => !it.withdrawn)) return "placing";
   return null;
@@ -29,25 +29,28 @@ function reasonsOfGroup(n, { status, lus, runs }) {
   return [...lus.flatMap((l) => l.toCome), ...(short ? ["race"] : [])];
 }
 
-// A reader of one evaluation, whose `node(n)` evaluates a node: `stillToCome(id)` is the set of
-// reasons more pilots could come out of a node. "class", some wait at a class filter to be split;
-// "placing", some are still to be placed in a draw by hand; "entrants", nobody is entered yet;
+// A reader of one evaluation, whose `node(n)` evaluates a node: `stillToCome(ref)` is the set of
+// reasons more pilots could come out of an output. "class", some wait at a class filter to be split;
+// "placing", some are still to be placed in a draw by hand; "entrants", nobody is entered in
+// that discipline yet;
 // "race", a ranking has only some of its pilots so far. Empty when the number is settled, though
 // who they are may not be.
 function stillToComeReader(nodes, node) {
   const found = {};
-  return function stillToCome(id) {
-    if (found[id]) return found[id];
-    found[id] = new Set(); // A loop back to here adds nothing.
+  return function stillToCome({ node: id, out }) {
     const n = nodes[id];
+    // Only an Entrants node's outputs differ, each being a discipline.
+    const key = n?.type === "entrants" ? `${id}|${out}` : id;
+    if (found[key]) return found[key];
+    found[key] = new Set(); // A loop back to here adds nothing.
     const info = n && node(n);
-    if (!info || info.loop) return found[id];
-    if (n.type === "rankingGroup") found[id] = new Set(reasonsOfGroup(n, info));
+    if (!info || info.loop) return found[key];
+    if (n.type === "rankingGroup") found[key] = new Set(reasonsOfGroup(n, info));
     else {
-      const held = heldAt(n, info);
-      found[id] = new Set([...(held ? [held] : []), ...wiresInto(nodes, n).flatMap((ref) => [...stillToCome(ref.node)])]);
+      const held = heldAt(n, info, out);
+      found[key] = new Set([...(held ? [held] : []), ...wiresInto(nodes, n).flatMap((ref) => [...stillToCome(ref)])]);
     }
-    return found[id];
+    return found[key];
   };
 }
 

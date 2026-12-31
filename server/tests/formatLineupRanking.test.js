@@ -1,13 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { evaluateFormat, dryRun } = require("../services/formatEngine");
 const { applyEdit } = require("../services/formatEngine/edits");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { serializeEvaluation } = require("../services/formatEngine/serialize");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
 const { buildBoards, raceBoard, roundBoard } = require("../services/boards");
 const { finalDecided } = require("../services/finals");
-const { boardFormat, formatsOf, raceRun } = require("./formatFixture");
+const { boardFormat, dryRun, enteredOf, evaluateFormat, formatsOf, raceRun } = require("./formatFixture");
 
 // A group that ranks its line-ups one after another (`rankByLineup`) and flies the last first
 // (`lastLineupFirst`): three finals of four held in one group, from the entrants in ranking order.
@@ -19,8 +18,9 @@ function finalsInOneGroup(pilots, finals = {}) {
   return {
     version: 1,
     sink: "result",
+    entered: enteredOf([...Array(pilots).keys()].map((i) => i + 1)),
     nodes: {
-      entrants: { id: "entrants", type: "entrants", title: "Entrants", pilots: [...Array(pilots).keys()].map((i) => i + 1), ins: {} },
+      entrants: { id: "entrants", type: "entrants", title: "Entrants", ins: {} },
       seeding: {
         id: "seeding",
         type: "draw",

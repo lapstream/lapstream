@@ -275,8 +275,9 @@ function unassignedCheck(unslotted) {
   return { level: "warn", code: "unassigned", heatId: first.heatId, text: `${what}: put ${one ? "it" : "each"} in the race it was, on Race control.` };
 }
 
-function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {}, raceRules }) {
+function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {}, raceRules }) {
   const nodes = graph.nodes;
+  const entrantCount = ev.entered.pilotIds.length;
   const checks = [];
   const consumers = {};
   Object.values(nodes).forEach((n) => {
@@ -361,7 +362,7 @@ function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = 
       if (!(n.classes || []).length) {
         checks.push({ level: "warn", code: "no-class", node: n.id, text: `${n.title} has no class ticked, so every pilot leaves by Other classes.` });
       } else {
-        const given = new Set(Object.values(nodes).filter((e) => e.type === "entrants").flatMap((e) => Object.values(e.classes || {})));
+        const given = new Set(Object.values(ev.entered.classOf));
         n.classes
           .filter((c) => !given.has(c))
           .forEach((c) => checks.push({ level: "warn", code: "no-class", node: n.id, text: `${n.title}: no entrant is in ${c}.` }));

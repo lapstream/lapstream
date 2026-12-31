@@ -6,7 +6,7 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { scratchStore } = require("./testHarness");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // The replay harness (bin/replayIngest.js). With `--db` it replays into the active event of a
 // copy of the database given, commentary and all, and never writes to the database it copied:
@@ -20,7 +20,7 @@ const session = raceStore.createSession(event.id, { name: "Qualifying" });
 raceStore.setActiveSession(session.id);
 const acePilot = raceStore.createPilot({ name: "Ace", nickname: "Ace" });
 // Ace's heat fills a slot, so it is ranked and its result announced: a race in no slot has neither.
-raceStore.saveFormatVersion(event.id, handDrawnFormat(session.id, [[acePilot.id]]));
+saveFormat(raceStore, event.id, handDrawnFormat(session.id, [[acePilot.id]]));
 
 const SCRIPT = path.join(__dirname, "..", "bin", "replayIngest.js");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "replay-test-"));

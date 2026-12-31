@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { scratchStore, testEvent } = require("./testHarness");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // A typed-in race (`source = 'manual'`): a result typed in by hand, as when the feed missed the
 // race. In its slot it counts in the format and the event's figures. One migration 79 put in its
@@ -16,7 +16,7 @@ run("DELETE FROM sessions");
 run(`INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Quals', 1, 1)`, { eventId: event.id });
 run("INSERT INTO pilots (id, name, code) VALUES (1, 'Ada', 'ADA'), (2, 'Bo', 'BO'), (3, 'Cy', 'CY'), (4, 'Di', 'DI')");
 // Two line-ups, raced round after round: group:1:0, group:1:1, group:2:0...
-raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [[1, 2], [3, 4]]));
+saveFormat(raceStore, event.id, handDrawnFormat(1, [[1, 2], [3, 4]]));
 
 // A finished timed race with a lap each for `pilots`, in `slotKey`.
 function feedRace(id, pilots, slotKey) {
@@ -58,7 +58,6 @@ test("a typed-in race counts in the format and the event", () => {
   assert.deepStrictEqual(run2.entries.map((e) => [String(e.pilotId), e.laps]), [["1", 2], ["2", 2]]);
   assert.strictEqual(result.order.slots.find((s) => s.id === "group:2:0").state, "done");
   assert.strictEqual(raceStore.getStandings(event.id).totalsByPilot["1"].laps, 3, "its laps count with the timed race's");
-  assert.deepStrictEqual(raceStore.listRacedPilotIds(event.id), [1, 2]);
 });
 
 test("a typed-in race migration 79 put in its slot leaves what runs next where it was", () => {

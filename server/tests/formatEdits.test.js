@@ -1,9 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { evaluateFormat, dryRun } = require("../services/formatEngine");
 const { getPreset } = require("../services/formatEngine/presets");
-const { championship: buildChampionship, formatsOf } = require("./formatFixture");
+const { championship: buildChampionship, dryRun, enteredOf, evaluateFormat, formatsOf } = require("./formatFixture");
 const { applyEdit, EditError } = require("../services/formatEngine/edits");
 const { validateGraph } = require("../services/formatEngine/validate");
 
@@ -173,7 +172,7 @@ test("a line-up added to qualifying into one final is the B Final, in the draw a
   const { title, lineups } = graph.nodes.finals;
   assert.deepStrictEqual([title, lineups.map((lu) => [lu.code, lu.label])], ["Finals", [["A", "A Final"], ["B", "B Final"], ["C", "C Final"]]]);
 
-  graph.nodes.entrants.pilots = [...Array(13).keys()].map((i) => i + 1);
+  graph.entered = enteredOf([...Array(13).keys()].map((i) => i + 1));
   graph.frames.forEach((f, i) => (f.sessionId = i + 1));
   const { state } = dryRun(graph, {}, { formats: formatsOf(graph), then: "end" });
   const { order, checks } = evaluateFormat(graph, state);
@@ -298,7 +297,7 @@ test("checks: a group in no session, a node with nothing wired in, no event resu
   let checks = evaluateFormat(graph, {}).checks;
   assert.strictEqual(checks.find((c) => c.code === "conservation").text, "No Standings node is the event result yet, so nobody gets a place.");
 
-  ({ graph } = applyEdit(championship(), { op: "updateNode", node: "entrants", set: { pilots: [] } }));
+  graph = { ...championship(), entered: enteredOf([]) };
   checks = evaluateFormat(graph, {}).checks;
   assert.deepStrictEqual(
     [checks.find((c) => c.code === "conservation").level, checks.find((c) => c.code === "conservation").text],

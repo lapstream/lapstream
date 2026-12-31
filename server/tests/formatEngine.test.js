@@ -1,8 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { evaluateFormat, runningOrder, rankRuns, deal, bracketOrder, slotForRace, dryRun } = require("../services/formatEngine");
-const { championship: buildChampionship, DRAWN_ENTRANTS: ENTRANTS, DRAWN_HEATS: HAND } = require("./formatFixture");
+const { runningOrder, rankRuns, deal, bracketOrder, slotForRace } = require("../services/formatEngine");
+const { championship: buildChampionship, DRAWN_ENTRANTS: ENTRANTS, DRAWN_HEATS: HAND, dryRun, enteredOf, evaluateFormat } = require("./formatFixture");
 const { mulberry32 } = require("../services/formatEngine/deal");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
@@ -384,7 +384,7 @@ test("checks: an unwired output, a fork, too many pilots and a loop are all caug
 
 test("validateGraph accepts the template and names what is wrong with a broken graph", () => {
   const graph = championship();
-  assert.deepStrictEqual(validateGraph(graph, { sessionIds: [1, 2], pilotIds: ENTRANTS }), []);
+  assert.deepStrictEqual(validateGraph(graph, { sessionIds: [1, 2] }), []);
 
   const broken = JSON.parse(JSON.stringify(graph));
   broken.nodes["final-A"].ins.lu0 = [{ node: "finals-seeding", out: "Z" }];
@@ -392,7 +392,9 @@ test("validateGraph accepts the template and names what is wrong with a broken g
   broken.nodes["bad:id"] = { id: "bad:id", type: "board", name: "x", ins: {} };
   broken.nodes["finals-seeding"].pins = { 8: "E" };
   broken.nodes["finals-seeding"].withdrawn = ["2"];
-  const errors = validateGraph(broken, { sessionIds: [1], pilotIds: ENTRANTS.slice(1) });
+  broken.nodes.entrants.pilots = [1];
+  broken.nodes.again = { id: "again", type: "entrants", ins: {} };
+  const errors = validateGraph(broken, { sessionIds: [1] });
   const text = errors.join("\n");
   assert.match(text, /malformed hand edits/);
   assert.match(text, /malformed withdrawn list/);
@@ -400,7 +402,8 @@ test("validateGraph accepts the template and names what is wrong with a broken g
   assert.match(text, /mixes open rounds with a set number of repeats/);
   assert.match(text, /ids may only use letters/);
   assert.match(text, /names a session this event doesn't have/);
-  assert.match(text, /names pilots that don't exist: 1\./);
+  assert.match(text, /names pilots, which belong to the event/);
+  assert.match(text, /has one Entrants node/);
 });
 
 test("a group not scored on its race result may limit the laps flown, but not below the laps it counts", () => {
@@ -409,7 +412,7 @@ test("a group not scored on its race result may limit the laps flown, but not be
   const withDistance = (raceDistance, scoringLaps) => {
     const changed = JSON.parse(JSON.stringify(graph));
     Object.assign(changed.nodes[id], { raceDistance, scoringLaps });
-    return validateGraph(changed, { sessionIds: [1, 2], pilotIds: ENTRANTS });
+    return validateGraph(changed, { sessionIds: [1, 2] });
   };
   assert.deepStrictEqual(withDistance(null, 3), [], "no limit: as many as the time allows");
   assert.deepStrictEqual(withDistance(5, 3), [], "fastest 3 from at most 5 flown");
@@ -434,8 +437,9 @@ function knockoutPlaces(rule, qualifying = [{ node: "entrants", out: "out" }]) {
     ins: { lu0: [{ node: "seed", out: key }] },
   });
   const graph = {
+    entered: enteredOf([1, 2, 3, 4, 5, 6, 7, 8]),
     nodes: {
-      entrants: { id: "entrants", type: "entrants", pilots: [1, 2, 3, 4, 5, 6, 7, 8] },
+      entrants: { id: "entrants", type: "entrants" },
       seed: { id: "seed", type: "draw", seeding: "inorder", lineups: [{ key: "A", seats: 4 }, { key: "B", seats: 4 }], ins: { in: [{ node: "entrants", out: "out" }] } },
       r1: race("r1", "A"),
       r2: race("r2", "B"),
@@ -465,8 +469,9 @@ test("knockout places: tied, by qualifying ranking, or by race position then qua
 // A final of four run until someone has won twice, in a session of its own.
 function winsFinal(extra = {}) {
   return {
+    entered: enteredOf([1, 2, 3, 4]),
     nodes: {
-      entrants: { id: "entrants", type: "entrants", pilots: [1, 2, 3, 4] },
+      entrants: { id: "entrants", type: "entrants" },
       seat: { id: "seat", type: "draw", seeding: "inorder", lineups: [{ key: "F", seats: 4 }], ins: { in: [{ node: "entrants", out: "out" }] } },
       final: {
         id: "final",
@@ -555,8 +560,9 @@ function grandFinal() {
     ...extra,
   });
   return {
+    entered: enteredOf([1, 2]),
     nodes: {
-      entrants: { id: "entrants", type: "entrants", pilots: [1, 2] },
+      entrants: { id: "entrants", type: "entrants" },
       seat: { id: "seat", type: "draw", seeding: "inorder", lineups: [{ key: "W", seats: 1 }, { key: "L", seats: 1 }], ins: { in: [{ node: "entrants", out: "out" }] } },
       gf: race("gf"),
       gf2: race("gf2", { runsIf: { winnerOf: "gf", cameFrom: { node: "seat", out: "L" } } }),

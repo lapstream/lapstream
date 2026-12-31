@@ -109,7 +109,7 @@ module.exports = function createFormatRouter(deps) {
   router.post(
     "/api/events/:eventId/format/template",
     write((eventId, body) => {
-      formatService.createFromTemplate(eventId, { preset: body.preset ?? null, templateId: body.templateId ?? null, params: body.params || {} }, body.baseVersion ?? null);
+      formatService.createFromTemplate(eventId, { preset: body.preset ?? null, templateId: body.templateId ?? null }, body.baseVersion ?? null);
     })
   );
 

@@ -164,7 +164,7 @@ function serializeEvaluation(graph, { ev, order, raceRules, channels, checks }) 
     // How many entrants each class has, for the canvas and the filter's settings.
     if (n.type === "entrants") {
       view.classCounts = {};
-      Object.values(n.classes || {}).forEach((name) => {
+      Object.values(ev.entered.classOf).forEach((name) => {
         view.classCounts[name] = (view.classCounts[name] || 0) + 1;
       });
     }

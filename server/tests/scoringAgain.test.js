@@ -9,7 +9,7 @@ const { run, query, raceStore } = scratchStore("scoring-again-");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
 const { createScoringAgain } = require("../services/timing/scoringAgain");
 const { flownRace } = require("./flownRaceFixture");
-const { handDrawnFormat } = require("./formatFixture");
+const { handDrawnFormat, saveFormat } = require("./formatFixture");
 
 // Scoring flown races again (docs/design/scoring-again.md): qualifying is flown with a 10-second
 // minimum lap, which throws away every other pass of a pilot lapping in 9.5, and is put right.
@@ -33,7 +33,7 @@ const PASSES = { [FAST]: everySeconds(2, 9.5), [STEADY]: everySeconds(3, 12), [S
 const fly = (round, options = {}) => flownRace({ raceStore, logDir, sessionId: 1, round, rules: TEN_SECONDS, passes: PASSES, ...options });
 
 const format = handDrawnFormat(1, [[FAST, STEADY, SLOW]], { rankingMode: "consecutive", scoringLaps: 3, timeLimitSeconds: 60, windowSeconds: 0, minLapSeconds: 10 });
-raceStore.saveFormatVersion(event.id, format);
+saveFormat(raceStore, event.id, format);
 const setRules = (rules) => {
   const { graph } = raceStore.getFormat(event.id);
   Object.assign(graph.nodes.group, rules);

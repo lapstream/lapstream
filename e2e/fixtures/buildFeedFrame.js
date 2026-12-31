@@ -22,8 +22,7 @@ const {
 } = require("../../server/services/raceDeltas");
 const { FIXTURE_LOGO, FIXTURE_SPONSORS } = require("./logos");
 const { buildBoards } = require("../../server/services/boards");
-const { dryRun } = require("../../server/services/formatEngine");
-const { boardFormat, bracketGraph, championship } = require("../../server/tests/formatFixture");
+const { boardFormat, bracketGraph, championship, dryRun } = require("../../server/tests/formatFixture");
 const { courseLine } = require("../../server/shared/trackLine.mjs");
 const { shippedPhrasebook } = require("../../server/services/commentary/phrases");
 

@@ -1,3 +1,4 @@
+const { NOBODY } = require("../formatEngine");
 const { fitLineups } = require("../formatEngine/fitLineups");
 const { NEW_EVENT_RULES, sharedRuleErrors } = require("../formatEngine/raceRules");
 const { withoutBackgrounds } = require("../timing/timerSetup");
@@ -221,6 +222,8 @@ module.exports = (ctx) => {
       isActive: true,
     });
 
+    ctx.store.saveEntered(res.lastInsertRowid, NOBODY);
+
     return getEvent(res.lastInsertRowid);
   });
 
@@ -276,7 +279,7 @@ module.exports = (ctx) => {
   });
 
   // A copy of event `id`, to set up another like it: "<name> (copy)", not active,
-  // with its settings, timing, penalty list, sessions, format with its entrants, track map, the lights' look and
+  // with its settings, timing, penalty list, sessions, entrants, format, track map, the lights' look and
   // which gate each is on, logo and sponsors; its timers' backgrounds are measured again, as the copy may be
   // somewhere else. Nothing it recorded comes: races, results, line-up locks, flags, recordings, commentary nor
   // pilot aliases. Its files (overlay CSS, track layout image, logo and sponsors'
@@ -299,11 +302,13 @@ module.exports = (ctx) => {
         idx === 0 ? ctx.store.updateSession(made.id, { name: sessionName, raceType }).id : ctx.store.createSession(copy.id, { name: sessionName, orderNumber: idx + 1, raceType }).id,
       ])
     );
+    const entered = ctx.store.getEntered(id);
+    ctx.store.saveEntered(copy.id, entered);
     const format = ctx.store.getFormat(id);
     if (format) {
       const copied = { ...format.graph, frames: (format.graph.frames || []).map((frame) => ({ ...frame, sessionId: frame.sessionId == null ? null : sessionIds.get(Number(frame.sessionId)) })) };
       // The original's may have been kept from changing by a race the copy doesn't have.
-      const { graph } = fitLineups(copied);
+      const { graph } = fitLineups(copied, { entered });
       ctx.store.saveFormatVersion(copy.id, graph, { note: `Copied from ${name}` });
     }
 

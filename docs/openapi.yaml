@@ -1554,8 +1554,8 @@ paths:
       summary: Duplicate event
       description: >
         A new event, "<name> (copy)" and not active, set up like this one: its settings, penalty
-        list, timing (its timers' backgrounds left out, as they are the venue's), sessions, current
-        format with its entrants, track map and layout image, lights' look, and overlay CSS. Nothing the event recorded is copied (races, results, line-up locks, judging flags,
+        list, timing (its timers' backgrounds left out, as they are the venue's), sessions,
+        entrants, current format, track map and layout image, lights' look, and overlay CSS. Nothing the event recorded is copied (races, results, line-up locks, judging flags,
         recordings, commentary, pilot aliases), nor its published results URL.
       parameters:
         - name: id
@@ -2013,6 +2013,43 @@ paths:
 
 
 
+  /api/events/{eventId}/entrants:
+    get:
+      summary: Who is entered in the event
+      description: >-
+        The event's disciplines (at least one; an only one's name is null) and classes (none while
+        the event is Open to everyone), and its entrants in the order they were entered, each with
+        the disciplines they fly in, by key, and their class.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      responses:
+        "200": { $ref: "#/components/responses/Entrants" }
+        "404": { description: No such event (NOT_FOUND) }
+    patch:
+      summary: Enter pilots, change them or take them out
+      description: >-
+        All at once or not at all, and no new version of the format, whose draws that make line-ups
+        for everyone make them for the new list. A pilot already entered is left as they are by
+        `enter`. `disciplines` may be left out of `enter` where the event has only one. A class
+        nobody has any more goes.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enter: { type: array, items: { $ref: "#/components/schemas/EntrantChange" } }
+                change: { type: array, items: { $ref: "#/components/schemas/EntrantChange" } }
+                remove: { type: array, items: { type: integer }, description: Pilot ids. }
+      responses:
+        "200": { $ref: "#/components/responses/Entrants" }
+        "400": { description: "A pilot or discipline that doesn't exist, or one not entered (BAD_ENTRANTS)" }
+        "404": { description: No such event (NOT_FOUND) }
+        "409": { description: "It would move locked results (RESULTS_LOCKED)" }
+        "422": { description: "It would change a line-up that has raced (RACED)" }
   /api/events/{eventId}/format:
     get:
       summary: The event's format graph and its evaluation
@@ -2064,8 +2101,8 @@ paths:
         haven't been stopped stop after `rounds` rounds, or the round they have reached. The
         answer is the page's view of where that leaves the format, plus `dryRun`.
         With `field`, it plays the format as a saved template would be (no hand draws or hand
-        edits), from the start, with that many stand-in pilots entered in place of the event's:
-        ids -1 to -field, named "Pilot 1" onwards. Only for a format with one Entrants node.
+        edits), from the start, with that many stand-in pilots entered in place of the event's, in
+        every discipline: ids -1 to -field, named "Pilot 1" onwards.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
         - { name: races, in: query, schema: { type: integer, minimum: 0, default: 0 } }
@@ -2086,7 +2123,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FormatViewResponse" }
-        "400": { description: "A parameter is out of range, or stand-ins were asked of a format with more or fewer than one Entrants node (BAD_DRY_RUN)" }
+        "400": { description: A parameter is out of range (BAD_DRY_RUN) }
   /api/events/{eventId}/format/versions:
     get:
       summary: The format's version history, newest first
@@ -2139,9 +2176,10 @@ paths:
         `preset` builds from a built-in format (/api/format-presets), `templateId` from a
         saved template (/api/format-templates); either is a fixed graph, reshaped in the
         editor afterwards. Sessions it needs are found by name, or an empty default session
-        is renamed, or they are created. `entrants` is a list of pilot ids, or "raced" for
-        everyone who has raced at the event. 404 for an unknown preset or template, 400 when
-        neither is given.
+        is renamed, or they are created. It is built for whoever is entered
+        (`/api/events/{eventId}/entrants`). A template for several disciplines goes to the event's
+        of the same names, and any the event doesn't have are added to it. 404 for an unknown
+        preset or template, 400 when neither is given.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
       requestBody:
@@ -2153,15 +2191,6 @@ paths:
               properties:
                 preset: { type: string, description: "A built-in format's key, e.g. tiered-finals." }
                 templateId: { type: integer, description: "A saved template, in place of preset." }
-                params:
-                  type: object
-                  properties:
-                    entrants:
-                      oneOf:
-                        - type: array
-                          items: { type: integer }
-                        - type: string
-                          enum: [raced]
                 baseVersion: { type: integer, nullable: true }
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
@@ -2186,9 +2215,7 @@ paths:
         `ungroup` { node } unpacks a node group into ordinary nodes that keep their ids;
         `connect` / `disconnect` { from: { node, out }, to: { node, in } } make or cut a wire
         (a draw, board or reroute takes one wire, so connecting replaces it);
-        `updateNode` { node, set } changes settings: title on any node, plus pilots and
-        classes (entrants; classes maps a pilot id to their class at this event, and a pilot
-        taken out of the entrants loses theirs), seeding, enoughForAll (it makes the line-ups it takes to seat everyone who arrives), fill ("top" or "even", for seeding "inorder" and "random") and lineups (draw), code, stage, rankingMode,
+        `updateNode` { node, set } changes settings: title on any node, plus seeding, enoughForAll (it makes the line-ups it takes to seat everyone who arrives), fill ("top" or "even", for seeding "inorder" and "random") and lineups (draw), code, stage, rankingMode,
         raceDistance, scoringLaps, repeats (a number, "open", or "untilWon" with combine "wins"),
         combine, wins, winNeedsDistance, points, rankByLineup (its line-ups are ranked one after another,
         not all together), lastLineupFirst (which flies first in a round), lineups and outs (ranking group), rule
@@ -2658,7 +2685,7 @@ paths:
       summary: Save an event's current format as a template
       description: >-
         The template keeps the nodes, wires, rules and layout, and drops what belongs to the
-        event: the entrants, hand draws and hand edits (a hand draw becomes a random draw),
+        event: hand draws and hand edits (a hand draw becomes a random draw),
         and the sessions, of which each frame keeps the name as `label`. Names are unique,
         ignoring case (400 DUPLICATE), unless `replace` overwrites the template of that name.
       requestBody:
@@ -3809,6 +3836,26 @@ components:
                   lights: { type: array, items: { $ref: "#/components/schemas/Light" } }
                   moment: { $ref: "#/components/schemas/LookMoment" }
               error: { $ref: "#/components/schemas/ErrorInfo" }
+    Entrants:
+      description: Who is entered
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  disciplines:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key: { type: string }
+                        name: { type: string, nullable: true }
+                  classes: { type: array, items: { type: string } }
+                  entrants: { type: array, items: { $ref: "#/components/schemas/EntrantChange" } }
+              error: { $ref: "#/components/schemas/ErrorInfo" }
     FormatView:
       description: The format and its evaluation after the change
       content:
@@ -4394,7 +4441,14 @@ components:
           type: object
           description: >-
             nodes, frames and sink; see docs/design/format-graph.md. Pilot ids are integers,
-            except as the keys of a hand edit's `pins`, which JSON makes strings.
+            except as the keys of a hand edit's `pins`, which JSON makes strings. An Entrants node
+            has an output for each discipline, by its key.
+        entered:
+          type: object
+          description: >-
+            Who is entered in the event, or the stand-ins of a dry run with a field: pilotIds, in the
+            order they were entered; disciplines, each { key, name, pilotIds }; classes, their names;
+            and classOf, pilot id to class.
         evaluation:
           type: object
           properties:
@@ -4573,6 +4627,13 @@ components:
               name: { type: string }
               color: { type: string, nullable: true }
               logoExt: { type: string, nullable: true }
+    EntrantChange:
+      type: object
+      required: [pilotId]
+      properties:
+        pilotId: { type: integer }
+        disciplines: { type: array, items: { type: string }, description: "Keys of the event's disciplines, one or more." }
+        class: { type: string, nullable: true }
     FormatNode:
       type: object
       description: What the server worked out for one node. Which fields appear depends on `type`.

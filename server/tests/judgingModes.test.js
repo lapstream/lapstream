@@ -22,7 +22,7 @@ test("a group's judging mode is advisory, judged or none", () => {
 
 test("a bracket's races are judged as the bracket is", () => {
   const empty = {
-    nodes: { entrants: { id: "entrants", type: "entrants", pilots: [...Array(16).keys()].map((i) => i + 1), ins: {} } },
+    nodes: { entrants: { id: "entrants", type: "entrants", ins: {} } },
     frames: [{ id: "bracket", sessionId: 1, nodes: [], running: { order: "linear", sequence: [] } }],
   };
   const graph = [

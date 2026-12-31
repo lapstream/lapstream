@@ -1,5 +1,25 @@
-const { evaluateFormat } = require("../services/formatEngine");
+const engine = require("../services/formatEngine");
+const fitting = require("../services/formatEngine/fitLineups");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
+
+// The formats these tests build carry who is entered with them, as `entered`, for want of an event to enter pilots in.
+// These are the engine's own functions, given it as the event's state would.
+const enteredWith = (graph, state) => (graph.entered ? { ...state, entered: graph.entered } : state);
+const evaluateFormat = (graph, state = {}) => engine.evaluateFormat(graph, enteredWith(graph, state));
+const evaluate = (graph, state = {}) => engine.evaluate(graph, enteredWith(graph, state));
+const dryRun = (graph, state = {}, options = {}) => engine.dryRun(graph, enteredWith(graph, state), options);
+const fitLineups = (graph, state = {}) => fitting.fitLineups(graph, enteredWith(graph, state));
+
+// Those entered in an event with one discipline: `pilotIds`, and each one's class where they have one.
+function enteredOf(pilotIds, classOf = {}) {
+  return { pilotIds, disciplines: [{ key: "out", name: null, pilotIds }], classes: [...new Set(Object.values(classOf))], classOf };
+}
+
+// Saves a format these tests built as the event's, and enters its pilots.
+function saveFormat(raceStore, eventId, { entered, ...graph }) {
+  if (entered) raceStore.saveEntered(eventId, entered);
+  return raceStore.saveFormatVersion(eventId, graph);
+}
 
 // A format of one ranking group, run by one session: the least a race needs to count towards
 // a board and be scored on rules of its own. `rules` override the group's, a qualifying
@@ -51,8 +71,9 @@ function handDrawnFormat(sessionId, lineups, rules = {}) {
   const seated = (key, i) => ({ label: `Line-up ${i + 1}`, seats: lineups[i].length });
   return {
     version: 1,
+    entered: enteredOf([...new Set(lineups.flat())]),
     nodes: {
-      entrants: { id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 0, pilots: [...new Set(lineups.flat())], ins: {} },
+      entrants: { id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 0, ins: {} },
       draw: {
         id: "draw",
         type: "draw",
@@ -101,7 +122,7 @@ function championship({
   const heatKeys = [...Array(heats).keys()].map((i) => `H${i + 1}`);
   const finalIds = names.map((name) => `final-${name}`);
 
-  add({ id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 110, pilots: [...entrants] });
+  add({ id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 110 });
   add({
     id: "qualifying-draw",
     type: "draw",
@@ -185,6 +206,7 @@ function championship({
 
   return {
     version: 1,
+    entered: enteredOf([...entrants]),
     nodes,
     sink: "event-result",
     frames: [
@@ -223,12 +245,14 @@ const raceRun = (order, seq) => ({
 });
 
 // The championship as `eventId`'s format, in sessions named Qualifying (the event's own first
-// session, renamed) and Finals, for a test to save through the format's save route.
+// session, renamed) and Finals, for a test to save through the format's save route, its pilots entered.
 function championshipFor(raceStore, eventId, params = {}) {
   const [first] = raceStore.listSessions(eventId);
   const qualifyingSessionId = first ? raceStore.updateSession(first.id, { name: "Qualifying" }).id : raceStore.createSession(eventId, { name: "Qualifying" }).id;
   const finalsSessionId = raceStore.createSession(eventId, { name: "Finals" }).id;
-  return championship({ ...params, qualifyingSessionId, finalsSessionId });
+  const { entered, ...graph } = championship({ ...params, qualifyingSessionId, finalsSessionId });
+  raceStore.saveEntered(eventId, entered);
+  return graph;
 }
 
 // A format of one bracket node group in one session, built by the engine's own edits: `pilotIds`
@@ -236,7 +260,8 @@ function championshipFor(raceStore, eventId, params = {}) {
 function bracketGraph(pilotIds, settings, sessionId = 1) {
   const { applyEdit } = require("../services/formatEngine/edits");
   const empty = {
-    nodes: { entrants: { id: "entrants", type: "entrants", title: "Entrants", pilots: pilotIds, ins: {}, x: 0, y: 0 } },
+    entered: enteredOf(pilotIds),
+    nodes: { entrants: { id: "entrants", type: "entrants", title: "Entrants", ins: {}, x: 0, y: 0 } },
     frames: [{ id: "bracket", sessionId, nodes: [], running: { order: "linear", sequence: [] } }],
   };
   return [
@@ -255,6 +280,6 @@ const formatsOf = (graph) =>
   );
 
 // The format, its state and its running order, as raceStore.getBoardInputs hands them to the boards.
-const boardFormat = (graph, state) => ({ graph, state, slots: evaluateFormat(graph, state).order.slots });
+const boardFormat = (graph, state) => ({ graph, state: enteredWith(graph, state), slots: evaluateFormat(graph, state).order.slots });
 
-module.exports = { boardFormat, formatsOf, bracketGraph, oneGroupFormat, handDrawnFormat, formatWithRaces, championship, championshipFor, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun };
+module.exports = { evaluateFormat, evaluate, dryRun, fitLineups, enteredOf, saveFormat, boardFormat, formatsOf, bracketGraph, oneGroupFormat, handDrawnFormat, formatWithRaces, championship, championshipFor, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun };

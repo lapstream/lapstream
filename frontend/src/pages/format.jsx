@@ -98,6 +98,7 @@ function FormatEditor({ layout }) {
   if (!event) return <p className="p-4 text-sm text-muted-foreground">There's no active event. Choose one on the Events page.</p>;
 
   const base = `/api/events/${event.id}/format`;
+  const entrantsPath = `/api/events/${event.id}/entrants`;
   if (!live) {
     return (
       <TemplateForm
@@ -106,7 +107,14 @@ function FormatEditor({ layout }) {
         presets={presets}
         templates={templates}
         busy={busy}
-        onBuild={(source, entrants) => act(() => api.post(`${base}/template`, { ...source, params: { entrants } }), "Format built")}
+        onBuild={(source, picked) =>
+          act(async () => {
+            const { disciplines, entrants } = await api.get(entrantsPath);
+            const remove = entrants.map((entrant) => entrant.pilotId).filter((id) => !picked.includes(id));
+            await api.patch(entrantsPath, { remove, enter: picked.map((pilotId) => ({ pilotId, disciplines: disciplines.map(({ key }) => key) })) });
+            return api.post(`${base}/template`, source);
+          }, "Format built")
+        }
       />
     );
   }
@@ -153,6 +161,11 @@ function FormatEditor({ layout }) {
   const editStructure = (edit, { quiet = false } = {}) =>
     actInTurn((baseVersion) => api.post(`${base}/edits`, { ...edit, baseVersion }), (data) => (quiet ? null : data?.note));
   const editSetting = (edit) => editStructure(edit, { quiet: true });
+  const changeEntrants = (body) =>
+    actInTurn(async () => {
+      await api.patch(entrantsPath, body);
+      return api.get(base);
+    });
   const moveNodes = (positions) => actInTurn(() => api.put(`${base}/layout`, { positions }));
   const showNode = (id) => {
     setLayout("canvas");
@@ -292,6 +305,7 @@ function FormatEditor({ layout }) {
               onSelectRace={(id) => setSelected({ kind: "race", id })}
               editing={editing}
               onEdit={editSetting}
+              onEntrants={changeEntrants}
               onRemove={() => editStructure({ op: "removeNode", node: selectedNode.id }).then((data) => data && setSelected(null))}
               onDuplicate={() => {
                 setLayout("canvas");
