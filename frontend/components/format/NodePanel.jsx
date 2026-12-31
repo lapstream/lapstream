@@ -5,6 +5,7 @@ import { SlotChip } from "./SlotChip";
 import { Button, buttonClass } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 import NodeSettings from "./NodeSettings";
+import Ranked from "./Ranked";
 import { nodeBadge, racedText, rulesText, seconds, teamRuleText } from "./words";
 
 const TYPE_NAMES = {
@@ -44,7 +45,7 @@ function PlaceList({ seats, pilotName }) {
 }
 
 // A ranking group's races (each opens in the race panel) and its ranking.
-function GroupDetail({ n, v, slots, pilotName, onSelectRace }) {
+function GroupDetail({ n, v, slots, ranks, onSelectRace }) {
   return (
     <>
       {slots.length > 0 && (
@@ -57,48 +58,56 @@ function GroupDetail({ n, v, slots, pilotName, onSelectRace }) {
           </div>
         </div>
       )}
-      <RankingTable combine={n.combine} ranking={v.ranking} pilotName={pilotName} />
+      <RankingTable combine={n.combine} ranking={v.ranking} ranks={ranks} />
     </>
   );
 }
 
+// What a pilot is ranked on in a ranking whose rounds combine this way.
+function figureIn(combine, r) {
+  if (combine === "wins") return `${r.wins} won · ${r.positionSum}`;
+  if (combine === "points") return `${r.points} pts`;
+  if (combine === "position") return seconds(r.timeMs || null);
+  return combine === "best" ? seconds(r.bestMs) : null;
+}
+
 // A ranking with each pilot's figure for how its rounds combine: a group's, or a Pooled ranking's. Under
 // the name of each line-up when a group ranks them one after another.
-function RankingTable({ combine, ranking, pilotName }) {
+function RankingTable({ combine, ranking, ranks }) {
+  const { pilotName } = ranks;
   return (
-    <div className="rounded-md bg-muted">
-      <h3 className="px-3 py-1.5 text-sm font-semibold">Ranking</h3>
-      {ranking?.length ? (
-        <table className="w-full text-sm">
-          <tbody>
-            {/* The server sends the ranking in order, so a row's place is its number. */}
-            {ranking.map((r, i) => (
-              <Fragment key={r.pilotId}>
-                {r.lineup && r.lineup !== ranking[i - 1]?.lineup && (
+    <Ranked ranks={ranks} figureOf={(pilotId) => figureIn(combine, ranking.find((r) => r.pilotId === pilotId))}>
+      <div className="rounded-md bg-muted">
+        <h3 className="px-3 py-1.5 text-sm font-semibold">Ranking</h3>
+        {ranking?.length ? (
+          <table className="w-full text-sm">
+            <tbody>
+              {/* The server sends the ranking in order, so a row's place is its number. */}
+              {ranking.map((r, i) => (
+                <Fragment key={r.pilotId}>
+                  {r.lineup && r.lineup !== ranking[i - 1]?.lineup && (
+                    <tr>
+                      <th colSpan={3} scope="colgroup" className="px-3 pt-1.5 text-left text-[13px] font-semibold text-muted-foreground">
+                        {r.lineup}
+                      </th>
+                    </tr>
+                  )}
                   <tr>
-                    <th colSpan={3} scope="colgroup" className="px-3 pt-1.5 text-left text-[13px] font-semibold text-muted-foreground">
-                      {r.lineup}
-                    </th>
+                    <td className="w-8 py-0.5 pl-3 text-right font-mono text-[13px] text-faint-foreground">{i + 1}</td>
+                    <td className="px-2 py-0.5">{pilotName(r.pilotId)}</td>
+                    <td className="py-0.5 pr-3 text-right font-mono text-[13px] text-muted-foreground">
+                      {figureIn(combine, r)}
+                    </td>
                   </tr>
-                )}
-                <tr>
-                  <td className="w-8 py-0.5 pl-3 text-right font-mono text-[13px] text-faint-foreground">{i + 1}</td>
-                  <td className="px-2 py-0.5">{pilotName(r.pilotId)}</td>
-                  <td className="py-0.5 pr-3 text-right font-mono text-[13px] text-muted-foreground">
-                    {combine === "wins" && `${r.wins} won · ${r.positionSum}`}
-                    {combine === "points" && `${r.points} pts`}
-                    {combine === "position" && seconds(r.timeMs || null)}
-                    {combine === "best" && seconds(r.bestMs)}
-                  </td>
-                </tr>
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p className="px-3 py-2 text-sm text-muted-foreground">No results yet.</p>
-      )}
-    </div>
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="px-3 py-2 text-sm text-muted-foreground">No results yet.</p>
+        )}
+      </div>
+    </Ranked>
   );
 }
 
@@ -107,14 +116,14 @@ const count = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 const POOLED_STATES = { none: "Not started", prov: "Provisional", final: "Final" };
 
 // A Pooled ranking: how far its groups have got, which groups it pools, and the ranking.
-function PooledDetail({ n, v, view, pilotName }) {
+function PooledDetail({ n, v, view, ranks }) {
   const sources = (v.sources || []).map((id) => view.graph.nodes[id]?.title || id);
   return (
     <>
       <p className="text-sm">
         {POOLED_STATES[v.status] || v.status} · {sources.length ? `the races of ${sources.join(" and ")}` : "no groups wired in yet"}
       </p>
-      <RankingTable combine={n.combine} ranking={v.ranking} pilotName={pilotName} />
+      <RankingTable combine={n.combine} ranking={v.ranking} ranks={ranks} />
     </>
   );
 }
@@ -298,12 +307,15 @@ function DrawDetail({ n, v, onShowLineups }) {
 // the canvas is being edited, its settings come first and it can be removed from here too. A
 // node inside a bracket changes only through the bracket, so it has neither, and says so.
 export default function NodePanel({ nodeId, view, pilotName, onShowLineups, onSelectRace, editing, onEdit, onRemove, onDuplicate, onStart, onOpenGroup, onBracketSettings, onUngroup, busy }) {
+  // The category whose places are shown, kept from one node to the next.
+  const [category, setCategory] = useState("");
   const n = view.graph.nodes[nodeId];
   if (!n) return <p className="text-sm text-muted-foreground">That node is no longer in the format.</p>;
   const v = view.evaluation.nodes[nodeId] || {};
   const group = n.parent ? view.graph.nodes[n.parent] : null;
   const bracketNames = Object.fromEntries(view.brackets || []);
   const bracketName = bracketNames[n.bracket];
+  const ranks = { nodeId, categories: view.categories, picked: category, onPick: setCategory, pilotName };
   return (
     <div className="flex flex-col gap-3">
       <div>
@@ -337,19 +349,26 @@ export default function NodePanel({ nodeId, view, pilotName, onShowLineups, onSe
           n={n}
           v={v}
           slots={view.evaluation.runningOrder.slots.filter((s) => s.group === n.id)}
-          pilotName={pilotName}
+          ranks={ranks}
           onSelectRace={onSelectRace}
         />
       )}
-      {n.type === "standings" &&
-        (v.tiers || []).map((tier) => (
-          <div key={tier.label}>
-            <h3 className="mb-1 text-sm font-semibold">{tier.label}</h3>
-            <PlaceList seats={tier.seats} pilotName={pilotName} />
-          </div>
-        ))}
-      {n.type === "points" && <PointsDetail v={v} pilotName={pilotName} />}
-      {n.type === "pooled" && <PooledDetail n={n} v={v} view={view} pilotName={pilotName} />}
+      {n.type === "standings" && (
+        <Ranked ranks={ranks}>
+          {(v.tiers || []).map((tier) => (
+            <div key={tier.label}>
+              <h3 className="mb-1 text-sm font-semibold">{tier.label}</h3>
+              <PlaceList seats={tier.seats} pilotName={pilotName} />
+            </div>
+          ))}
+        </Ranked>
+      )}
+      {n.type === "points" && (
+        <Ranked ranks={ranks}>
+          <PointsDetail v={v} pilotName={pilotName} />
+        </Ranked>
+      )}
+      {n.type === "pooled" && <PooledDetail n={n} v={v} view={view} ranks={ranks} />}
       {n.type === "teamStandings" && <TeamDetail n={n} v={v} view={view} pilotName={pilotName} />}
       {n.type === "classFilter" && (
         <>
@@ -375,7 +394,9 @@ export default function NodePanel({ nodeId, view, pilotName, onShowLineups, onSe
           <p className="text-sm text-muted-foreground">
             Overlays show this as <span className="font-mono text-link">{n.name}</span>.
           </p>
-          <PlaceList seats={v.board?.seats || []} pilotName={pilotName} />
+          <Ranked ranks={ranks}>
+            <PlaceList seats={v.board?.seats || []} pilotName={pilotName} />
+          </Ranked>
         </>
       )}
       {editing && !group && (

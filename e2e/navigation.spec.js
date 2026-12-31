@@ -37,7 +37,7 @@ test("the pages run in the order an event is set up and run, with the reference 
   await roster.click();
   await expect(page).toHaveURL(/\/roster$/);
   const views = page.getByRole("navigation", { name: "Roster" });
-  await expect(views.getByRole("link")).toHaveText(["Pilots", "Teams", /^Aliases\s*2$/]);
+  await expect(views.getByRole("link")).toHaveText(["Pilots", "Teams", /^Aliases\s*2$/, "Categories"]);
   await expect(views.getByLabel("2 feed names to match")).toBeVisible();
   await shoot(page, "navigation/roster");
 

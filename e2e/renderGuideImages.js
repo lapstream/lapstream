@@ -335,7 +335,7 @@ function tieredFinalsView(pilots) {
   });
   const { graph: fitted } = fitLineups(graph);
   const evaluation = serializeEvaluation(fitted, evaluateFormat(fitted, { runs: {} }));
-  return { eventId: EVENT.id, version: 1, note: "", savedAt: null, graph: fitted, entered: graph.entered, evaluation, sessions, brackets: Object.entries(BRACKET_NAMES), ironmanBrackets: IRONMAN_BRACKETS, singleBrackets: SINGLE_BRACKETS, teams: [], madeUpPilots: pilots.map((pilot) => ({ pilotId: pilot.id, name: pilot.name })) };
+  return { eventId: EVENT.id, version: 1, note: "", savedAt: null, graph: fitted, entered: graph.entered, evaluation, sessions, brackets: Object.entries(BRACKET_NAMES), ironmanBrackets: IRONMAN_BRACKETS, singleBrackets: SINGLE_BRACKETS, teams: [], categories: [], madeUpPilots: pilots.map((pilot) => ({ pilotId: pilot.id, name: pilot.name })) };
 }
 
 Object.assign(PICTURES, {

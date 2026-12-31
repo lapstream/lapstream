@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { getBoolParam } from "@/lib/overlayParams";
 import { shortCode } from "@/lib/pilotName";
 import { useRace } from "./RaceDataProvider";
-import { boardLabel, buildDrivers, selectBoard } from "./eventBoardData";
+import { boardLabel, boardTitle, buildDrivers, selectBoard } from "./eventBoardData";
 
 // The form chart: every pilot placed by where they stand against how repeatable they are.
 //
@@ -249,7 +249,7 @@ export default function FormChartWidget({
     <div className={`overlay-widget overlay-widget--form-chart ${className}`.trim()}>
       <div className="form-chart">
         <div className="overlay-board-header">
-          <div className="overlay-board-header__title">Form chart</div>
+          <div className="overlay-board-header__title">{boardTitle("Form chart", normalized)}</div>
           {detail && <div className="overlay-board-header__detail">{detail}</div>}
         </div>
 

@@ -46,15 +46,17 @@
    A full-canvas board's title and detail line, right-aligned in the brand band, clear of
    the title block. Anchored to the band's top, not centred, so the title doesn't move
    when the number of lines under it changes (`--board-header-top`). No surface: boards sit
-   over photographs. A header spanning the whole canvas sets its own `padding-right`. */
+   over photographs. A title of two lines (a long category name) makes it taller, so what is
+   under it moves down. A header spanning the whole canvas sets its own `padding-right`. */
 .overlay-board-header {
   flex: 0 0 auto;
-  height: var(--brand-height);
+  min-height: var(--brand-height);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   justify-content: flex-start;
   padding-top: var(--board-header-top);
+  padding-bottom: 8px;
   gap: 4px;
   text-align: right;
   padding-left: calc(var(--scene-title-reserve) + var(--brand-inset) + var(--brand-gap));

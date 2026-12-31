@@ -3,6 +3,7 @@ import { columnsParam } from "@/lib/figureColumns";
 import { inputClass } from "../../ui/input";
 import {
   BoardSelect,
+  CategorySelect,
   ColumnsPicker,
   OrderingSelect,
   OverlayConfigurator,
@@ -25,6 +26,7 @@ const DEFAULTS = {
   // Pilots per group on a board with no finals to group by. Six is a full gate.
   group: 6,
   board: "",
+  category: "",
 };
 
 const TOGGLES = [
@@ -37,7 +39,7 @@ const TOGGLES = [
 ];
 
 // The leaderboard's options: event standings as a table, on a board the format names.
-export default function LeaderboardConfigurator({ open, onClose, boards }) {
+export default function LeaderboardConfigurator({ open, onClose, boards, categories }) {
   const [opts, set] = useOverlayOptions(DEFAULTS);
   const params = baseParams(opts);
   if (!opts.color) params.set("color", "0");
@@ -50,6 +52,7 @@ export default function LeaderboardConfigurator({ open, onClose, boards }) {
   if (opts.pilotName !== DEFAULT_PILOT_NAME_MODE) params.set("name", opts.pilotName);
   if (Number(opts.group) !== 6) params.set("group", String(opts.group));
   if (opts.board) params.set("board", opts.board);
+  if (opts.category) params.set("category", opts.category);
 
   return (
     <OverlayConfigurator
@@ -63,6 +66,7 @@ export default function LeaderboardConfigurator({ open, onClose, boards }) {
       params={params}
     >
       <BoardSelect value={opts.board} boards={boards} onChange={(value) => set("board", value)} />
+      <CategorySelect value={opts.category} categories={categories} onChange={(value) => set("category", value)} />
       <ColumnsPicker
         figures={LEADERBOARD_FIGURES}
         max={LEADERBOARD_MAX_COLUMNS}

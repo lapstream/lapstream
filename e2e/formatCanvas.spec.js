@@ -57,6 +57,7 @@ async function answer(page, extra = [], also = {}) {
     brackets: Object.entries(BRACKET_NAMES),
     ironmanBrackets: IRONMAN_BRACKETS,
     singleBrackets: SINGLE_BRACKETS,
+    categories: [],
     teams: [],
     ...extra,
   });
@@ -617,4 +618,20 @@ test("a link to a node's section, as the race bar's countdown has, unfolds it", 
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(setting(page, "Countdown")).toBeVisible();
   await expect(setting(page, "Race distance")).toHaveCount(0);
+});
+
+test("a ranking can be read for one category, with each pilot's place in it all, and the choice stays for the next node", async ({ page }) => {
+  const held = await answer(page);
+  const place = (pilotId, at, overall) => ({ pilotId, place: at, tied: false, overall });
+  const categories = [{ id: 7, name: "Club Members", places: { board: [place(4, 1, 2), place(9, 2, 5)] } }];
+  await page.route("**/api/events/1/format", (route) => route.fulfill({ json: { data: held.view({ categories }), error: null } }));
+  await openCanvas(page, { edit: false });
+  await nodeOf(page, "board").click();
+  const pilots = page.getByRole("combobox", { name: "Pilots", exact: true });
+  await pilots.selectOption("Club Members");
+  await expect(page.getByRole("table", { name: "Club Members" }).locator("tbody tr")).toHaveText([/1.*Pilot 4.*2/, /2.*Pilot 9.*5/]);
+  await shoot(page, "format-category");
+  await nodeOf(page, "group-a").click();
+  await expect(pilots).toHaveValue("7");
+  await expect(page.getByText("Nobody in Club Members is in it.")).toBeVisible();
 });

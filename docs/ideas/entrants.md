@@ -1,12 +1,12 @@
 # Entrants belong to the event
 
-**Status:** steps 1 and 2 are built ([the order](#the-order-to-build-it)): entrants are stored with the
+**Status:** steps 1 to 4 are built ([the order](#the-order-to-build-it)): entrants are stored with the
 event and entered on the Events page, with or without a format, before racing starts or after, and the event's disciplines
 and classes are set there too. An event can have several results, and a
 template's disciplines and classes are matched to the event's. Changes made to line-ups by hand are the event's as well, and
 are made on Preview, with an Undo.
-The rest is agreed but for [how sessions take turns](#taking-turns), which needs a design of its own before it is built,
-last.
+Any event's format, a template or a built-in one can be opened, and pilots can have a usual class and categories. What is
+left is [how sessions take turns](#taking-turns), which needs a design of its own before it is built.
 
 ## The problem
 
@@ -157,17 +157,17 @@ the user is asked only about the rest:
 
 ### Categories
 
-**A category is something true about a pilot,** such as Club Members or Over 40. It isn't a competition and
-nobody enters it. A pilot has as many as apply, ticked on their edit page from one list that the user names. It is for:
+**A category is a label on a pilot,** such as Club Members or Over 40, for finding pilots and for giving a group a
+leaderboard of its own. It isn't a competition and nobody enters it. A pilot has as many as apply. The user names them, on
+the Roster's Categories tab or in a pilot's details, and ticks the pilots in each. It is for:
 
-- **splitting up the results,** into leaderboards and graphs of its pilots alone, such as the club members' places in
-  a result
+- **splitting up the results,** into leaderboards and graphs of its pilots alone, on the Format page and on overlays, such
+  as the hosting club's own leaderboard on the stream. Places and gaps are worked out among those pilots
 - **entering a whole group at once,** such as everyone in Club Members
 
-It is only ever a yes or a no. Lapstream doesn't store a date of birth for Over 40, and categories are read only by
-someone signed in as an admin, as they can be personal, unless the organiser publishes a leaderboard of one. How a pilot
-did, such as the top qualifiers, is neither a category nor a class: it is a result, and a ranking's outputs already send
-the top places one way and the rest another.
+It is only ever a yes or a no, so Lapstream doesn't store a date of birth for Over 40. How a pilot did, such as the top
+qualifiers, is neither a category nor a class: it is a result, and a ranking's outputs already send the top places one way
+and the rest another.
 
 ## Opening other formats
 
@@ -261,6 +261,8 @@ racing is the same, and it can be reorganised for the next event.
   everyone down every wire. The second is a screen hardly anyone would see.
 - **A full history of hand changes,** to go back to any point in. It would be a second history beside the format's, with
   nothing to say which to use.
+- **Keeping categories private until the organiser allows each on overlays.** Picking one for an overlay is already a
+  choice to show it, and a second question would be in the way each time. The leaderboard's names are on the stream anyway.
 - **One idea for all three groupings.** A pilot can fly in several disciplines but has one class, and a category never
   changes who races whom.
 - **Having no active event.** It was wanted only as a way to reach templates, which 7 gives.
@@ -300,5 +302,7 @@ racing is the same, and it can be reorganised for the next event.
    4. The two turnouts. **Built** ([`format-graph.md`](../design/format-graph.md), "A format can be tried at two turnouts").
 4. Usual classes, then [categories](#categories). Nothing else waits for them. Usual classes are **built** (`giveUsualClasses` in
    `server/services/entrantGroups.js`, migration 105): matched by name, whatever the capitals, and never in place of a class already given
-   in the event. What Undo puts back comes back as it was, without them.
+   in the event. What Undo puts back comes back as it was, without them. Categories are **built** (`services/categoryBoards.js`,
+   migration 106). An overlay asks for one's leaderboards by `?category=`, an id that is never used again, so an address in OBS
+   can't come to mean another ([`overlays.md`](../overlays.md)).
 5. Sessions [taking turns](#taking-turns), once designed. Nothing else waits for it.

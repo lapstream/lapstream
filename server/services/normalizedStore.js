@@ -63,6 +63,7 @@ const defaultState = {
     boards: {},
     brackets: [],
     teamBoards: {},
+    categories: [],
     seeding: [],
     // The commentary log's latest lines, newest first (services/commentary).
     commentary: { lines: [] },

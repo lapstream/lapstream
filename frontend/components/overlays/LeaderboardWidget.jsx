@@ -6,7 +6,7 @@ import { identityStyle } from "@/lib/overlayColor";
 import { orderEntriesByFrequencyOrder } from "@/lib/overlayUtils";
 import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, PLACEHOLDER_NAME, resolvePilotNameMode } from "@/lib/pilotName";
 import { useRace } from "./RaceDataProvider";
-import { asAtText, boardLabel, boardParamsToProps, buildDrivers, buildPilotIndex, placesChip, selectBoard } from "./eventBoardData";
+import { asAtText, boardLabel, boardParamsToProps, boardTitle, buildDrivers, buildPilotIndex, placesChip, selectBoard } from "./eventBoardData";
 
 // Leaderboard rows from a board: the tower's rows (see buildDrivers), with the team and the
 // video channel the table also shows. Already in board order.
@@ -215,7 +215,7 @@ export default function LeaderboardWidget({
             holds the top-left of every scene. Two blocks at opposite ends read as one
             header; a title under the logo reads as a collision. */}
         <div className="overlay-board-header">
-          <div className="overlay-board-header__title">Leaderboard</div>
+          <div className="overlay-board-header__title">{boardTitle("Leaderboard", normalized)}</div>
           {asAt ? (
             <div className="overlay-board-header__detail">{asAt}</div>
           ) : (

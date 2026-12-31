@@ -1,5 +1,6 @@
 "use strict";
 
+const { categoryPlaces } = require("./categoryBoards");
 const { dryRun, evaluateFormat } = require("./formatEngine");
 const { MAX_RACES } = require("./formatEngine/dryRun");
 const { serializeEvaluation } = require("./formatEngine/serialize");
@@ -20,11 +21,14 @@ const USUAL_ROUNDS = 3;
 
 // The part of the page's view that any evaluation has. `brackets` are the brackets a node group can be built as, for its
 // settings (`ironmanBrackets` the ones that offer Ironman, `singleBrackets` the ones that can be single elimination),
-// `teams` the entrants' teams, for team standings to name, and `madeUpPilots` the names of those of them who aren't real.
+// `teams` the entrants' teams, for team standings to name, `categories` each category's places in the rankings (none where
+// nobody real is entered), and `madeUpPilots` the names of those entered who aren't real.
 function evaluatedView(raceStore, result) {
   const { version, note, createdAt } = result.format;
   const { entered, teamOf } = result.state;
   const teamIds = [...new Set(Object.values(teamOf || {}))];
+  const evaluation = serializeEvaluation(result.graph, result);
+  const isReal = entered.pilotIds.some((id) => id > 0);
   return {
     version,
     note,
@@ -32,7 +36,8 @@ function evaluatedView(raceStore, result) {
     graph: result.graph,
     entered,
     madeUpPilots: namesOfMadeUp(entered.pilotIds),
-    evaluation: serializeEvaluation(result.graph, result),
+    evaluation,
+    categories: isReal ? categoryPlaces(raceStore.listCategories(), evaluation.nodes) : [],
     brackets: Object.entries(BRACKET_NAMES),
     ironmanBrackets: IRONMAN_BRACKETS,
     singleBrackets: SINGLE_BRACKETS,

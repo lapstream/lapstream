@@ -2021,6 +2021,58 @@ paths:
         are what to offer for a pilot's `usualClass`.
       responses:
         "200": { description: The names }
+  /api/categories:
+    get:
+      summary: The categories of pilots
+      description: Labels such as Club Members, in the order they were made, each with who is in it.
+      responses:
+        "200": { $ref: "#/components/responses/Categories" }
+    post:
+      summary: Add a category
+      description: >-
+        `pilotIds` puts pilots in it from the start. `id` puts back a removed one, with the id that overlays' addresses
+        still name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, description: "Unlike any other category's, whatever the capitals" }
+                pilotIds: { type: array, items: { type: integer } }
+                id: { type: integer }
+      responses:
+        "200": { $ref: "#/components/responses/Categories" }
+        "400": { description: No name, or one that is taken }
+        "404": { description: No such pilot (NOT_FOUND) }
+  /api/categories/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      summary: Rename a category, or put pilots in it and take them out
+      description: All at once or not at all.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                add: { type: array, description: Ids of pilots to put in it, items: { type: integer } }
+                remove: { type: array, description: Ids of pilots to take out, items: { type: integer } }
+      responses:
+        "200": { $ref: "#/components/responses/Categories" }
+        "400": { description: An empty name, or one that is taken }
+        "404": { description: No such category or pilot (NOT_FOUND) }
+    delete:
+      summary: Remove a category
+      description: Its pilots stay. An overlay whose address names it shows nobody.
+      responses:
+        "200": { $ref: "#/components/responses/Categories" }
+        "404": { description: No such category (NOT_FOUND) }
   /api/events/{eventId}/entrants:
     get:
       summary: Who is entered in the event
@@ -4132,6 +4184,22 @@ components:
                   lights: { type: array, items: { $ref: "#/components/schemas/Light" } }
                   moment: { $ref: "#/components/schemas/LookMoment" }
               error: { $ref: "#/components/schemas/ErrorInfo" }
+    Categories:
+      description: Every category as they now are
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    name: { type: string }
+                    pilotIds: { type: array, items: { type: integer } }
+              error: { $ref: "#/components/schemas/ErrorInfo" }
     Entrants:
       description: Who is entered
       content:
@@ -4747,6 +4815,13 @@ components:
             Who is entered in the event, or the made-up pilots of a template or a dry run with a field: pilotIds, in the
             order they were entered; disciplines, each { key, name, pilotIds }; classes, their names;
             and classOf, pilot id to class.
+        categories:
+          type: array
+          description: >-
+            Each category's places in the rankings, worked out among its pilots alone: { id, name, places }, where places
+            has a list for each node that ranks, by its id, of { pilotId, place, tied, overall }, overall being their place
+            in it all. Empty where everyone entered is made up.
+          items: { type: object }
         madeUpPilots:
           type: array
           description: The made-up pilots among those entered, with their names, as they are in no list of pilots.
@@ -5765,6 +5840,10 @@ components:
         nickname: { type: string }
         spokenName: { type: string, description: "Say it as (see Pilot); empty clears it" }
         usualClass: { type: string, description: "The class they usually fly in (see Pilot); empty clears it" }
+        categories:
+          type: array
+          description: Every category they are in, by id, or by name to make a new one. Left out, they stay as they are.
+          items: { oneOf: [{ type: integer }, { type: string }] }
         code: { type: string }
         teamId: { type: integer }
       required: [name]
@@ -5776,6 +5855,10 @@ components:
         nickname: { type: string }
         spokenName: { type: string, description: "Say it as (see Pilot); empty clears it" }
         usualClass: { type: string, description: "The class they usually fly in (see Pilot); empty clears it" }
+        categories:
+          type: array
+          description: Every category they are in, by id, or by name to make a new one. Left out, they stay as they are.
+          items: { oneOf: [{ type: integer }, { type: string }] }
         code: { type: string }
         teamId: { type: integer }
 

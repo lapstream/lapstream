@@ -50,7 +50,7 @@ Dashboard · Events · Roster (2) · Format · Track · Timing · Race control �
 
 - **In the order an event is set up, then run.** A first version put the race-day pages first and Events near
   the end, which read as backwards to someone setting up.
-- **Roster** holds the three reference lists, Pilots, Teams and Aliases, as tabs heading one surface. It carries the
+- **Roster** holds the reference lists, Pilots, Teams, Aliases and Categories, as tabs heading one surface. It carries the
   count of feed names waiting to be matched, so a new one from another timing system isn't missed. Pilots and
   teams are tiles, as headshots let a pilot be spotted by face. They become a table when a tile needs more fields
   than it can show at a glance.

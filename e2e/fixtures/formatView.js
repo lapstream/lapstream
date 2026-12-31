@@ -12,6 +12,7 @@ const formatView = (parts = {}) => ({
   graph: { nodes: {}, frames: [] },
   sessions: [],
   entered: enteredWith([]),
+  categories: [],
   madeUpPilots: [],
   brackets: [],
   slotRaces: {},

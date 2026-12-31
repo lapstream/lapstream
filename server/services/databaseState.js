@@ -34,6 +34,9 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
         brackets,
         teamBoards,
         seeding,
+        // Names alone, for the overlays' options. Who is in one stays off the feed but for the leaderboards asked for
+        // (categoryBoards.js).
+        categories: raceStore.listCategories().map(({ id, name }) => ({ id, name })),
         // Records too: they are the same database figures the board is built from, and a
         // "fastest lap of the event" that sat blank between heats and before the day's
         // first race would be blank for most of the time it is wanted. Standings are the

@@ -7,7 +7,7 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 
 const format = (key, name) => ({ key, name, description: `${name} for everyone.`, sessions: ["Finals"], disciplines: 1 });
 // What a format's picture is drawn from: nothing in it here.
-const EMPTY = { graph: { nodes: {}, frames: [] }, sessions: [], entered: { pilotIds: [] }, madeUpPilots: [], brackets: [], evaluation: { checks: [], runningOrder: { slots: [], repeats: [] }, nodes: {} } };
+const EMPTY = { graph: { nodes: {}, frames: [] }, sessions: [], entered: { pilotIds: [] }, categories: [], madeUpPilots: [], brackets: [], evaluation: { checks: [], runningOrder: { slots: [], repeats: [] }, nodes: {} } };
 const ELITE = {
   questions: [{ id: "class:Elite", text: "Who do Elite pilots race with?", options: [{ value: "Pro", label: "Pro" }, { value: "Sport", label: "Sport" }] }],
   notes: ["Tinywhoop will be added to the event's disciplines.", "Want separate races for Elite? Choose who they race with for now, then add their own races on the canvas once the format is built."],

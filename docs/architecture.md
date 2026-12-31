@@ -7,8 +7,8 @@ One app, three parts:
   on a timer. It works the normalized feed and every derived value out from the race, stores
   events/pilots/heats/laps in SQLite, and serves the HTTP API, the WebSocket feed and media. In
   production it also serves the built frontend (`server/staticServer.js`).
-- **`frontend`** (port 3000) — Vite + React SPA: the admin UI (Dashboard, Events, Pilots, Teams and
-  Aliases, Format, Timing, Race control, Overlays, Judging) and the overlay pages OBS loads.
+- **`frontend`** (port 3000) — Vite + React SPA: the admin UI (Dashboard, Events, Pilots, Teams,
+  Aliases and Categories, Format, Timing, Race control, Overlays, Judging) and the overlay pages OBS loads.
 - **`electron`** — a launcher that starts both and shows the local and network links and
   the admin password's set-up code, in the admin's colours and fonts (`frontend/styles/tokens.css`).
 

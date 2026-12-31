@@ -13,7 +13,8 @@ import useTeamColors from "@/hooks/useTeamColors";
 const RaceDataContext = createContext(null);
 
 export function RaceDataProvider({ children }) {
-  const race = useRaceData();
+  // Asked of the server, which ranks the category's pilots, so no widget has to know of it.
+  const race = useRaceData({ category: new URLSearchParams(window.location.search).get("category") });
   // Hoisted for the same reason as the socket: `useOverlayFrequencyOrder` polls
   // /api/overlay-order every 3s per mount, so four widgets that order by receiver would
   // be four pollers asking the same question.

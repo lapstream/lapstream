@@ -151,3 +151,14 @@ test("draws a thin sample hollow rather than leaving the pilot off", async ({ pa
   await page.waitForSelector(".form-chart__dot", { timeout: 15_000 });
   await expect(page.locator(".form-chart__dot--thin")).toHaveCount(0);
 });
+
+// A title with a category in it can take two lines, which pushed the line under it into the chart.
+test("a long category name in the title leaves the chart clear", async ({ page }) => {
+  const frame = buildFeedFrame();
+  frame.normalized.derived.category = { id: 7, name: "Travelled from outside the region" };
+  await openWithFeed(page, frame);
+  await shoot(page, "form-chart-category");
+  const detail = await page.locator(".overlay-board-header__detail").boundingBox();
+  const plot = await page.locator(".form-chart__plot").boundingBox();
+  expect(detail.y + detail.height).toBeLessThanOrEqual(plot.y);
+});

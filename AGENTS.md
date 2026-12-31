@@ -166,7 +166,7 @@ Details: [`docs/dev-notes.md`](docs/dev-notes.md), "Working with the database an
 ### Where things are
 
 - The app's pages, in the order an event is set up and run: Dashboard, Events, Roster (Pilots,
-  Teams and Aliases), Format, Track, Timing, Race control, Broadcast, Judging. A card goes on the page of
+  Teams, Aliases and Categories), Format, Track, Timing, Race control, Broadcast, Judging. A card goes on the page of
   its theme, not the Dashboard. Every admin page has the race bar
   (`frontend/components/RaceBar.jsx`) under its header.
 - **Format and Race control answer different questions:** Format

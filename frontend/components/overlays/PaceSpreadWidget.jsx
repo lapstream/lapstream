@@ -4,6 +4,7 @@ import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, resolvePilotNameMode } from 
 import { useRace } from "./RaceDataProvider";
 import {
   boardLabel,
+  boardTitle,
   buildDrivers,
   buildPaceGroups,
   placeholderPaceGroups,
@@ -266,7 +267,7 @@ export default function PaceSpreadWidget({
           {/* Right-aligned, as on the other boards: the show's title block holds the left
               of this band on every scene. */}
           <div className="overlay-board-header">
-            <div className="overlay-board-header__title">Pace spread</div>
+            <div className="overlay-board-header__title">{boardTitle("Pace spread", normalized)}</div>
             {boardDetail && <div className="overlay-board-header__detail">{boardDetail}</div>}
           </div>
           <div className="pace-board__body">{graphic}</div>

@@ -2,7 +2,7 @@
 
 Pilots belong to Lapstream and not to one event. You add someone once, and they can fly in every event after that. This page shows how to add them, what each detail is used for, and how to put them in teams.
 
-Everything here is on the **Roster** page, which has three tabs: **Pilots**, **Teams** and **Aliases**.
+Everything here is on the **Roster** page, which has four tabs: **Pilots**, **Teams**, **Aliases** and **Categories**.
 
 ## Adding a pilot {#add}
 
@@ -20,6 +20,7 @@ Everything here is on the **Roster** page, which has three tabs: **Pilots**, **T
 | **Say it as** | How the [commentary](../broadcast/commentary) voice should say their name, if it gets it wrong. Spell it as it sounds, such as `Super Nova` for SUP3RN0VA. |
 | **Team** | The team they fly for, if they have one. See [Teams](#teams). |
 | **Usual class** | The [class](#classes) they usually fly in, such as Pro or Sport. It saves choosing it again at each event. |
+| **Categories** | The groups they are in, such as Club Members. See [Categories](#categories). |
 
 Pilots are added one at a time, so it is worth doing before the day if you have a lot of new ones. You only do it once for each person.
 
@@ -45,6 +46,8 @@ Adding a pilot to the Roster doesn't enter them in anything. You choose who is f
 2. Click **Add pilots**.
 3. Tick the pilots who are flying. Type part of a name to find someone, or click **Tick all shown**. If you type a name that nobody has, you can add them as a new pilot.
 4. Click **Add**.
+
+If you use [categories](#categories), the list beside the search box shows one at a time. To enter a whole club, choose its category and click **Tick all shown**.
 
 ![An event's Entrants tab, listing each pilot with the disciplines they fly in and their class](/images/entrants.png){width=690}
 
@@ -100,6 +103,26 @@ You only need teams if you want to show them on the overlays, or [rank them agai
 A pilot can be in one team at a time. If they move to another, the change shows everywhere, including in events that have already been flown.
 
 A team can't be deleted, but it does no harm to leave one that isn't used. You can also rename it and use it again.
+
+## Categories {#categories}
+
+A **category** is a label that you give to pilots, such as Club Members, Over 40 or Beginner. You choose the names, and a pilot can be in as many as you like. Use them to find pilots, and to give a group a leaderboard of its own.
+
+1. On the **Roster** page, open the **Categories** tab.
+2. Click **Add a category**, and type its name.
+3. Tick the pilots who are in it. To see only the pilots in one category, or those in none, use the list above the ticks.
+
+You can also tick a pilot's categories, or add a new one, in their details on the **Pilots** tab.
+
+Categories never change who races whom. That is what [classes](#classes) are for. Once you have some, you can:
+
+- **enter a whole group in an event** from the [Add pilots](#enter) panel
+- **see their places** on the [Format](../reference/format#board) page. Click a board or a ranking, and choose the category beside **Pilots**
+- **put their leaderboard on your stream**, such as one for your own club. Choose the category in the [overlay's options](../broadcast/overlays#shared-options)
+
+::: tip Think about the names you choose
+An overlay shows the category's name in its title, so choose names you would be happy for viewers to see.
+:::
 
 ## If a pilot turns up under another name {#aliases}
 

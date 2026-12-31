@@ -3313,6 +3313,24 @@ const MIGRATIONS = [
       db.exec("ALTER TABLE pilots ADD COLUMN usualClass TEXT;");
     },
   },
+  {
+    version: 106,
+    // Categories, labels on pilots such as Club Members (docs/ideas/entrants.md, "Categories"). AUTOINCREMENT, as an overlay's
+    // address in OBS holds a category's id, which must never come to mean another one.
+    up(db) {
+      db.exec(`
+        CREATE TABLE categories (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL UNIQUE COLLATE NOCASE
+        );
+        CREATE TABLE pilot_categories (
+          categoryId INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+          pilotId INTEGER NOT NULL REFERENCES pilots(id) ON DELETE CASCADE,
+          PRIMARY KEY (categoryId, pilotId)
+        );
+      `);
+    },
+  },
 ];
 
 function resolveDbPath() {

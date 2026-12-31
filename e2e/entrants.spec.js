@@ -37,13 +37,14 @@ function changeClasses(held, { rename = [], add = [], remove = [] }) {
 
 // Opens the view on an event whose first `count` pilots are entered, everybody in the first discipline and the first
 // having raced; `late` is whether the line-ups are fixed by now. Returns the list as it stands and the changes sent.
-async function openEntrants(page, { count = 4, disciplines = [{ key: "out", name: null }], late = false } = {}) {
+async function openEntrants(page, { count = 4, disciplines = [{ key: "out", name: null }], late = false, categories = [] } = {}) {
   const pilots = NAMES.map((name, idx) => ({ id: idx + 1, name, nickname: null, teamName: idx % 2 ? "Night Owls" : null }));
   const held = { pilots, sent: [], disciplines, classes: [], entrants: pilots.slice(0, count).map(({ id }, idx) => ({ pilotId: id, disciplines: ["out"], class: null, raced: idx === 0 })) };
   const reply = (route, data) => route.fulfill({ json: { data, error: null } });
   await signInAsAdmin(page);
   await page.route("**/api/events", (route) => reply(route, [EVENT]));
   await page.route("**/api/pilots", (route) => reply(route, held.pilots));
+  await page.route("**/api/categories", (route) => reply(route, categories));
   await page.route("**/api/events/1/entrants", (route) => {
     if (route.request().method() === "PATCH") {
       const body = route.request().postDataJSON();
@@ -90,6 +91,17 @@ test("pilots are found, picked and added from the keyboard, one of them new, and
   await page.getByRole("button", { name: "Undo" }).click();
   await expect.poll(() => namesIn(page)).toEqual(["Kestrel", "Volt", "Hexed", "Mako"]);
   expect(errors).toEqual([]);
+});
+
+test("a category is entered in one go, leaving out those of it who are entered already", async ({ page }) => {
+  const held = await openEntrants(page, { categories: [{ id: 3, name: "Club Members", pilotIds: [2, 6, 9] }] });
+  await page.getByRole("button", { name: "Add pilots" }).click();
+  await panelOf(page).getByRole("combobox").selectOption({ label: "Club Members" });
+  await expect(panelOf(page).getByRole("checkbox")).toHaveCount(3);
+  await panelOf(page).getByRole("button", { name: "Tick all shown" }).click();
+  await shoot(page, "events/entrants-category");
+  await panelOf(page).getByRole("button", { name: "Add 2 pilots" }).click();
+  await expect.poll(() => held.sent).toEqual([{ enter: [{ pilotId: 6 }, { pilotId: 9 }] }]);
 });
 
 test("a pilot is taken out and put back in their place, but not one who has raced", async ({ page }) => {

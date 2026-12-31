@@ -1,5 +1,5 @@
 import { DEFAULT_PILOT_NAME_MODE } from "@/lib/pilotName";
-import { BoardSelect, OrderingSelect, OverlayConfigurator, PilotNameSelect, baseParams, useOverlayOptions } from "../OverlayControls";
+import { BoardSelect, CategorySelect, OrderingSelect, OverlayConfigurator, PilotNameSelect, baseParams, useOverlayOptions } from "../OverlayControls";
 
 const DEFAULTS = {
   background: true,
@@ -15,6 +15,7 @@ const DEFAULTS = {
   live: true,
   ordering: "position",
   board: "",
+  category: "",
   pilotName: DEFAULT_PILOT_NAME_MODE,
 };
 
@@ -33,7 +34,7 @@ const TOGGLES = [
 ];
 
 // The timing tower's options: the event leaderboard with gap and metric columns.
-export default function TimingTowerConfigurator({ open, onClose, boards }) {
+export default function TimingTowerConfigurator({ open, onClose, boards, categories }) {
   const [opts, set] = useOverlayOptions(DEFAULTS);
   const params = baseParams(opts);
   if (!opts.color) params.set("color", "0");
@@ -47,6 +48,7 @@ export default function TimingTowerConfigurator({ open, onClose, boards }) {
   if (!opts.places) params.set("places", "0");
   if (opts.ordering) params.set("ordering", opts.ordering);
   if (opts.board) params.set("board", opts.board);
+  if (opts.category) params.set("category", opts.category);
   if (opts.pilotName !== DEFAULT_PILOT_NAME_MODE) params.set("pilotname", opts.pilotName);
 
   return (
@@ -61,6 +63,7 @@ export default function TimingTowerConfigurator({ open, onClose, boards }) {
       params={params}
     >
       <BoardSelect value={opts.board} boards={boards} onChange={(value) => set("board", value)} />
+      <CategorySelect value={opts.category} categories={categories} onChange={(value) => set("category", value)} titled={false} />
       <OrderingSelect value={opts.ordering} onChange={(value) => set("ordering", value)} />
       <PilotNameSelect value={opts.pilotName} onChange={(value) => set("pilotName", value)} />
     </OverlayConfigurator>

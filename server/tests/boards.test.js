@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 
 const { boardFormat, oneGroupFormat, championship, DRAWN_ENTRANTS: ENTRANTS, DRAWN_HEATS: HAND, drawnRoundOne: roundOne, raceRun } = require("./formatFixture");
-const { buildBoards, raceBoard, roundBoard } = require("../services/boards");
+const { boardAmong, buildBoards, raceBoard, roundBoard } = require("../services/boards");
 
 // The boards are built from a format and its races, with the race in progress joined to the
 // group it counts towards. These tests hand buildBoards what the store would and read the rows.
@@ -317,4 +317,34 @@ test("a race outside a bracket, and a final, have no places through", () => {
   const live = (id, group) => buildBoards({ inputs: inputs(roundOne(), { liveSlot: { id, group } }), live: NOBODY }).throughPlaces;
   assert.strictEqual(live("qualifying:2:4", "qualifying"), null);
   assert.strictEqual(live("final-A:1:0", "final-A"), null);
+});
+
+test("a category's leaderboard is ranked among its own pilots: places, gaps and movement", () => {
+  // Pilot 23 comes from the back of the field to win, passing everyone.
+  const live = { pilotBestConsecutive: { 23: { bestConsecMs: 90000 } }, pilotBest: { 23: { lapMs: 29000 } }, totalsByPilot: { 23: { laps: 3 } } };
+  const { liveBoard } = buildBoards({
+    inputs: inputs(roundOne(), { liveSlot: { id: "qualifying:2:4", group: "qualifying" }, liveGroupId: "qualifying" }),
+    live,
+  });
+  const [, second, , fourth] = liveBoard.rows;
+  const own = [second.pilotId, fourth.pilotId, "23"];
+  const board = boardAmong(liveBoard, (id) => own.includes(id));
+  assert.deepStrictEqual(ids(board), ["23", second.pilotId, fourth.pilotId]);
+  assert.deepStrictEqual(board.rows.map((row) => row.position), [1, 2, 3]);
+  assert.deepStrictEqual(board.rows.map((row) => row.placesGained), [2, -1, -1]);
+  assert.strictEqual(board.rows[2].gapAheadMs, fourth.scoringMs - second.scoringMs, "the gap is to the category's pilot ahead");
+  assert.deepStrictEqual(board.seededInto, [], "the finals are filled from everyone's ranking");
+
+  const led = boardAmong(liveBoard, (id) => id !== "23");
+  assert.deepStrictEqual([led.rows[0].leaderGapDisplay, led.rows[0].status], ["0.000", "record"], "whoever leads the category leads its board");
+  assert.ok(led.paceClusters.every((cluster) => !cluster.pilotIds.includes("23")));
+});
+
+test("a category's result keeps the finals its pilots flew in, and leaves out the others", () => {
+  const runs = { ...roundOne(), "final-A:1:0": raceRun([1, 2, 3, 4, 5, 6], 10), "final-B:1:0": raceRun([7, 8, 9, 10, 11, 12], 11) };
+  const result = buildBoards({ inputs: inputs(runs, { stops: STOPPED }), live: NOBODY }).boards["event-result"];
+  const among = (...own) => boardAmong(result, (id) => own.includes(id));
+  assert.deepStrictEqual(among("3", "8").rows.map((row) => [row.pilotId, row.position, row.section]), [["3", 1, "A Final"], ["8", 2, "B Final"]]);
+  assert.deepStrictEqual(among("8", "9").sections.map((section) => section.label), ["B Final"]);
+  assert.deepStrictEqual(among().rows, []);
 });

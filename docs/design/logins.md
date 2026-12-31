@@ -115,7 +115,8 @@ The routes' levels are the table in `server/routes/access.js`.
 
 **Open**
 - The live feed (WebSocket), without the judging queue or race control's status (see "The
-  live feed").
+  live feed"). It names the categories, and a connection can ask for any one's leaderboards (`?category=`), which shows
+  who in it is racing. Who is in each otherwise takes an admin ([why](../ideas/entrants.md#not-chosen)).
 - `GET /healthz`, `/api/status`, `/api/events/active`, `/api/teams`, `/api/overlay-order`. Status leaves out
   what may name a file, a race feed's address or a pilot, which only an admin gets.
 - `GET /media/headshot`, `/media/teamLogo`, `/media/eventLogo`, `/media/sponsorLogo`, `/media/eventScene`, `/media/overlayCss`.

@@ -325,6 +325,19 @@ const BoardSelect = ({ value, boards, onChange }) => (
   </SelectRow>
 );
 
+// Whose places a board overlay shows: everyone's, or one category's pilots alone, ranked among themselves. `categories` are
+// `{ id, name }` off the live feed; with none there is nothing to choose. `titled` when the overlay has a title.
+const CategorySelect = ({ value, categories, onChange, titled = true }) => {
+  if (!categories.length) return null;
+  const picked = categories.find(({ id }) => String(id) === value);
+  const says = `Places and gaps are worked out among these pilots alone${titled ? `, and the title says ${picked?.name}` : ""}.`;
+  return (
+    <SelectRow label="Pilots" value={value} onChange={onChange} options={[["", "Everyone"], ...categories.map(({ id, name }) => [String(id), name])]}>
+      {picked ? says : "Pick a category to show its pilots alone."}
+    </SelectRow>
+  );
+};
+
 // Which bracket the bracket overlay draws, for an event whose format has more than one.
 const BracketSelect = ({ value, brackets, onChange }) => (
   <SelectRow
@@ -404,6 +417,7 @@ export {
   BracketSelect,
   BracketSideSelect,
   BracketViewSelect,
+  CategorySelect,
   ColumnsPicker,
   LaneLabelPositionSelect,
   LapCounterSelect,

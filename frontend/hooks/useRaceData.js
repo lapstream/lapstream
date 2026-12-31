@@ -3,11 +3,11 @@ import { api } from "@/lib/api";
 import { createFeedLink } from "@/lib/feedLink";
 import { nextClockOffset } from "@/lib/serverClock";
 
-// The feed's address, on the port the server says it is on.
-async function feedUrl() {
+// The feed's address, on the port the server says it is on, asking for `category`'s leaderboards where there is one.
+async function feedUrl(category) {
   const { connection } = await api.get("/api/status");
   const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-  return `${protocol}://${window.location.hostname}:${connection.wsPort}`;
+  return `${protocol}://${window.location.hostname}:${connection.wsPort}/${category ? `?category=${encodeURIComponent(category)}` : ""}`;
 }
 
 // The last message any connection on this page had, and its clock estimate. Each admin page
@@ -15,7 +15,9 @@ async function feedUrl() {
 // than blank until its first message: the race bar would drop out and back on every page change.
 let last = { data: null, clock: null };
 
-export default function useRaceData() {
+// The live feed, kept up by itself. `category` is the id of one whose pilots alone the leaderboards on it should rank
+// (server/services/categoryBoards.js).
+export default function useRaceData({ category = null } = {}) {
   const [data, setData] = useState(() => last.data);
   const [connectionStatus, setConnectionStatus] = useState("connecting");
   const [wsAge, setWsAge] = useState(0);
@@ -48,9 +50,9 @@ export default function useRaceData() {
       last = { ...last, data: next };
       setData(next);
     };
-    const link = createFeedLink({ urlOf: feedUrl, onMessage, onState: setConnectionStatus });
+    const link = createFeedLink({ urlOf: () => feedUrl(category), onMessage, onState: setConnectionStatus });
     return () => link.close();
-  }, []);
+  }, [category]);
 
   // WS AGE TIMER
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { BoardSelect, OverlayConfigurator, baseParams, useOverlayOptions } from "../OverlayControls";
+import { BoardSelect, CategorySelect, OverlayConfigurator, baseParams, useOverlayOptions } from "../OverlayControls";
 
 // No live/holding option: the form chart is a long-slot board, and nothing about it changes
 // mid-heat.
@@ -11,6 +11,7 @@ const DEFAULTS = {
   thin: true,
   background: true,
   board: "",
+  category: "",
 };
 
 const TOGGLES = [
@@ -20,12 +21,13 @@ const TOGGLES = [
 ];
 
 // The form chart's options: position against consistency, split into quadrants.
-export default function FormChartConfigurator({ open, onClose, boards }) {
+export default function FormChartConfigurator({ open, onClose, boards, categories }) {
   const [opts, set] = useOverlayOptions(DEFAULTS);
   const params = baseParams(opts);
   if (!opts.quadrants) params.set("quadrants", "0");
   if (!opts.thin) params.set("thin", "0");
   if (opts.board) params.set("board", opts.board);
+  if (opts.category) params.set("category", opts.category);
 
   return (
     <OverlayConfigurator
@@ -40,6 +42,7 @@ export default function FormChartConfigurator({ open, onClose, boards }) {
       params={params}
     >
       <BoardSelect value={opts.board} boards={boards} onChange={(value) => set("board", value)} />
+      <CategorySelect value={opts.category} categories={categories} onChange={(value) => set("category", value)} />
     </OverlayConfigurator>
   );
 }

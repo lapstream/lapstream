@@ -142,38 +142,68 @@ function dress({ name, title, asAt = null, sections, into, before, formats, stan
       baselineByPilot.set(pilotId, { position: place.position, achieved: entryOf(place.stats, standings, live).achieved });
     });
   }
-  const rows = [];
-  let paceClusters = [];
   let index = 0;
-  sections.forEach((section) => {
-    const entries = section.items.map((it) => entryOf(it.m, standings, live));
-    const positions = section.items.map((it) => {
+  const parts = sections.map((section) => ({
+    label: section.label,
+    figure: section.figure,
+    figureLabel: figureLabel(formats[section.group], section.figure),
+    entries: section.items.map((it) => entryOf(it.m, standings, live)),
+    positions: section.items.map((it) => {
       index += 1;
       return it.place || it.pos || index;
-    });
-    const dressed = dressBoard(entries, { figure: section.figure, baselineByPilot, positions });
-    dressed.rows.forEach((row) => rows.push({ ...row, section: section.label }));
-    // Pace groups compare times across one field, so only a board of one field has them.
-    if (sections.length === 1) paceClusters = dressed.clusters;
-  });
+    }),
+  }));
+  return assembled({ name, title, asAt, seededInto: into }, parts, baselineByPilot);
+}
+
+// A board from its `parts`, each a section with its ranked entries and their places, measured against where its pilots stood
+// before (raceDeltas.js, dressBoard). `about` is what the board says of itself.
+function assembled(about, parts, baselineByPilot) {
+  const dressed = parts.map(({ figure, entries, positions }) => dressBoard(entries, { figure, baselineByPilot, positions }));
+  const rows = dressed.flatMap((part, i) => part.rows.map((row) => ({ ...row, section: parts[i].label })));
   return {
-    name,
-    title,
-    asAt,
-    sections: sections.map((section) => ({
-      label: section.label,
-      figure: section.figure,
-      figureLabel: figureLabel(formats[section.group], section.figure),
-    })),
+    ...about,
+    sections: parts.map(({ label, figure, figureLabel: heading }) => ({ label, figure, figureLabel: heading })),
     rows,
-    seededInto: into,
-    paceClusters,
+    // Pace groups compare times across one field, so only a board of one field has them.
+    paceClusters: parts.length === 1 ? dressed[0].clusters : [],
     consistencySpread: computeConsistencySpread(rows),
     // Whether anyone on the board has a reading, so a column stays hidden until someone
     // does: the feed can't say an event has speed traps or pit stops before the first one.
     hasTopSpeed: rows.some((row) => row.topSpeedKph !== null),
     hasPitStops: rows.some((row) => row.pitStopCount > 0),
   };
+}
+
+// The places `rows` have among themselves: those level before are level still. Each has its `place` among more pilots, best first.
+function placesAmong(rows) {
+  const places = [];
+  rows.forEach((row, i) => places.push(i > 0 && row.place === rows[i - 1].place ? places[i - 1] : i + 1));
+  return places;
+}
+
+// `board` with only the pilots `isIn(pilotId)` says, as a leaderboard of its own: their places, gaps, pace groups and
+// movement are among themselves. It heads for no later line-ups, as those are filled from everyone's.
+function boardAmong(board, isIn) {
+  const { name, title, asAt, sections } = board;
+  // Which section each row is in, by where the label changes, as two sections could have the same one.
+  let at = 0;
+  const everyone = board.rows.map((row) => {
+    if (row.section !== sections[at].label) at += 1;
+    return { row, at };
+  });
+  const own = everyone.filter(({ row }) => isIn(row.pilotId));
+  // A place is only level with another of its own section.
+  const places = placesAmong(own.map((entry) => ({ place: `${entry.at}:${entry.row.position}` })));
+  const before = own.flatMap(({ row }) => row.baselinePosition ?? []);
+  const placeBefore = ({ baselinePosition: was }) => (was === null ? null : 1 + before.filter((place) => place < was).length);
+  const moved = own.filter(({ row }) => row.placesGained !== null || row.enteredBoard);
+  const baselineByPilot = new Map(moved.map(({ row }) => [row.pilotId, { position: placeBefore(row), achieved: row.placesGained !== null }]));
+  const parts = sections.map((section, i) => {
+    const rows = own.map((entry, j) => ({ ...entry, place: places[j] })).filter((entry) => entry.at === i);
+    return { ...section, entries: rows.map(({ row }) => row), positions: rows.map(({ place }) => place) };
+  });
+  return assembled({ name, title, asAt, seededInto: [] }, parts.filter(({ entries }) => entries.length), baselineByPilot);
 }
 
 // The later line-ups a board's pilots are heading for (seededInto), from its sections: a board of
@@ -384,4 +414,4 @@ function roundBoard(inputs) {
   };
 }
 
-module.exports = { buildBoards, raceBoard, roundBoard };
+module.exports = { boardAmong, placesAmong, buildBoards, raceBoard, roundBoard };

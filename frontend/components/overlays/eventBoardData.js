@@ -37,6 +37,12 @@ export function selectBoard(normalized, name = null) {
   return derived?.liveBoard ?? null;
 }
 
+// A board graphic's title, naming the category where it shows one's pilots alone.
+export function boardTitle(graphic, normalized) {
+  const category = normalized?.derived?.category;
+  return category ? `${graphic}: ${category.name}` : graphic;
+}
+
 // The last race a board counts, under its title; null before the first (`asAt`, the server's).
 export function asAtText(board) {
   const race = [board?.asAt?.nameInRound, board?.asAt?.roundName].filter(Boolean).join(", ");

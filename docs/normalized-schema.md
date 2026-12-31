@@ -277,6 +277,11 @@
   [`design/format-graph.md`](design/format-graph.md). Races outside the format rank nothing:
   an event without a format has no boards (`liveBoard` null, `boards` `{}`), and a session
   the format doesn't run has no live board.
+  - A page opened with `?category=<id>` asks for one [category](ideas/entrants.md#categories)'s leaderboards by the same
+    parameter on its WebSocket address. Its connection gets every board with only that category's pilots, placed among
+    themselves, their gaps and pace groups too (`services/categoryBoards.js`), and `derived.category`, `{ id, name }`, for
+    the title. A category that has been removed gives `category` null and no boards. `derived.categories`, on every
+    connection, is the `{ id, name }` of each one there is, for the overlays' options, and never says who is in them.
   - `asAt`: the last race that counts towards the board, `{ nameInRound, roundName }`, which the
     leaderboard says it is at the end of; null before the first. Not `derived.lastRace`, the event's
     last race: during the first final that is still qualifying's.

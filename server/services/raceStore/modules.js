@@ -15,6 +15,7 @@ module.exports = [
   require("./sessions"),
   require("./teams"),
   require("./pilots"),
+  require("./categories"),
   require("./heats"),
   require("./formats"),
   require("./formatTemplates"),

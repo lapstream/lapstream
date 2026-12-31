@@ -813,6 +813,9 @@ the ranking wired into it, and changes nothing about the racing. You can wire on
 alongside whatever else that output feeds, so a board for the whole qualifying ranking and a board for
 those who missed the top bracket need no outputs of their own.
 
+If you have [categories](../event/pilots-and-teams#categories), choose one beside **Pilots** to see its pilots' places
+among themselves, with their place in the whole ranking under **Overall**. Every node that ranks pilots has this.
+
 **During an event:** you can rename it, but a scene asking for the old name won't find this board until
 you update its overlay URL.
 

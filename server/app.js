@@ -47,6 +47,7 @@ module.exports = function createApp(deps) {
   app.use(require("./routes/branding")(deps));
   app.use(require("./routes/teams")(deps));
   app.use(require("./routes/pilots")(deps));
+  app.use(require("./routes/categories")(deps));
   app.use(require("./routes/pilotAliases")(deps));
   app.use(require("./routes/judging")(deps));
   app.use(require("./routes/penalties")(deps));

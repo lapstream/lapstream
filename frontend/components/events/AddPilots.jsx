@@ -1,5 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { api } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import usePopover from "../../hooks/usePopover";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
@@ -11,20 +13,41 @@ const MOST_LISTED = 8;
 const keyOf = ({ id, name }) => id ?? `new ${name}`;
 const samePilot = (a, b) => keyOf(a) === keyOf(b);
 
-// Whom `typed` finds among everyone on the Roster and the new names picked, those starting with it first: `found`; those of
-// them `free` to pick; and whether it is a name nobody has.
-function search({ typed, pilots, picks, isIn }) {
+// Whom `typed` finds among everyone on the Roster and the new names picked, or those of them in `category` where one is
+// picked, those starting with it first: `found`; those of them `free` to pick; and whether it is a name nobody has.
+function search({ typed, category, pilots, picks, isIn }) {
   const wanted = typed.trim().toLowerCase();
   const everyone = [...pilots.values()].map(({ id, name, nickname }) => ({ id, name: nickname || name, full: name }));
   const starts = ({ name }) => (wanted && name.toLowerCase().startsWith(wanted) ? 0 : 1);
-  const found = [...everyone, ...picks.filter(({ id }) => !id)]
+  const matching = [...everyone, ...picks.filter(({ id }) => !id)]
     .filter(({ name, full = "" }) => `${name} ${full}`.toLowerCase().includes(wanted))
     .sort((a, b) => starts(a) - starts(b) || a.name.localeCompare(b.name));
+  const found = category ? matching.filter(({ id }) => category.pilotIds.includes(id)) : matching;
   return {
     found,
     free: found.filter((pilot) => !isIn.has(pilot.id) && !picks.some((pick) => samePilot(pick, pilot))),
-    isNew: Boolean(wanted) && !found.some(({ name, full = "" }) => [name, full].some((own) => own.toLowerCase() === wanted)),
+    isNew: Boolean(wanted) && !matching.some(({ name, full = "" }) => [name, full].some((own) => own.toLowerCase() === wanted)),
   };
+}
+
+// The category to look in, or null for everyone, where there are any.
+function LookIn({ category, onChange }) {
+  const [categories, setCategories] = useState([]);
+  useEffect(() => {
+    // Only another way to find pilots, so the panel works without them.
+    api.get("/api/categories").then(setCategories, () => {});
+  }, []);
+  if (!categories.length) return null;
+  return (
+    <select aria-label="Category" value={category?.id ?? ""} onChange={(e) => onChange(categories.find(({ id }) => String(id) === e.target.value) ?? null)} className={cn(inputClass, "w-auto max-w-44 ring-1 ring-inset ring-faint-foreground")}>
+      <option value="">Everyone</option>
+      {categories.map(({ id, name }) => (
+        <option key={id} value={id}>
+          {name}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 // One line of the panel under the list, after what it says.
@@ -104,9 +127,10 @@ function Panel({ pilots, entrants, disciplines, onAdd, onClose, toast }) {
   const [picks, setPicks] = useState([]);
   const [into, setInto] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [category, setCategory] = useState(null);
   const find = useRef(null);
   const isIn = new Set(entrants.map(({ pilotId }) => pilotId));
-  const { found, free, isNew } = search({ typed, pilots, picks, isIn });
+  const { found, free, isNew } = search({ typed, category, pilots, picks, isIn });
   const ready = picks.length > 0 && (!disciplines.length || into.length > 0);
 
   const toggle = (pilot) => setPicks(picks.some((pick) => samePilot(pick, pilot)) ? picks.filter((pick) => !samePilot(pick, pilot)) : [...picks, { id: pilot.id, name: pilot.name }]);
@@ -152,6 +176,7 @@ function Panel({ pilots, entrants, disciplines, onAdd, onClose, toast }) {
           onKeyDown={onEnter}
           className={`${inputClass} max-w-[290px] ring-1 ring-inset ring-faint-foreground`}
         />
+        <LookIn category={category} onChange={setCategory} />
         <Button size="sm" onClick={() => setPicks([...picks, ...free.map(({ id, name }) => ({ id, name }))])}>
           Tick all shown
         </Button>
@@ -165,6 +190,7 @@ function Panel({ pilots, entrants, disciplines, onAdd, onClose, toast }) {
             Add “{typed.trim()}” as a new pilot
           </Button>
         )}
+        {!found.length && !isNew && <span className="col-span-full px-1.5 text-muted-foreground">Nobody here.</span>}
       </Found>
       <Picked picks={picks} onToggle={toggle} />
       {disciplines.length > 0 && <FlyIn disciplines={disciplines} into={into} onChange={setInto} />}

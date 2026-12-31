@@ -127,6 +127,21 @@ test("the leaderboard's column picker writes the columns in order, up to three",
   expect(new URL(await url.inputValue()).searchParams.get("cols")).toBe("behind,speed");
 });
 
+// Every overlay with a Board choice can be given to one category, and only where there are categories.
+test("a board overlay can show one category's pilots, which its address names", async ({ page }) => {
+  const frame = buildFeedFrame();
+  frame.normalized.derived.categories = [{ id: 7, name: "Club Members" }];
+  await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
+  for (const name of ["Leaderboard", "Timing Tower", "Pace Spread", "Form Chart"]) {
+    await page.goto("/broadcast");
+    await launcher(page, name).click();
+    await page.getByRole("combobox", { name: "Pilots", exact: true }).selectOption("Club Members");
+    if (name === "Leaderboard") await shoot(page, "broadcast/leaderboard-category");
+    const url = await page.locator("input[readonly]").first().inputValue();
+    expect(new URL(url).searchParams.get("category")).toBe("7");
+  }
+});
+
 test("the race recap's column picker takes a fourth column", async ({ page }) => {
   await page.goto("/broadcast");
   await page.waitForSelector("text=Scenes", { timeout: 15_000 });

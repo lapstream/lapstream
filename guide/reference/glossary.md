@@ -81,6 +81,12 @@ by hand. Twelve pilots in four line-ups come out as 1, 8, 9 / 4, 5, 12 / 2, 7, 1
 The view of the format as a graph of nodes and wires. **Preview** shows the same format as a running
 order with its line-ups. Nodes can only be changed after pressing **Edit**.
 
+## Category {#category}
+
+A label on a pilot, such as Club Members or Over 40, for finding pilots and for giving a group a leaderboard of its own.
+A pilot can be in several, and they never change who races whom, as a [class](#class) can. See
+[Categories](../event/pilots-and-teams#categories).
+
 ## Checks {#checks}
 
 The tests the server runs after every change to the format. For example, it checks that every entrant

@@ -5,6 +5,7 @@ import { inputClass } from "../ui/input";
 import { api } from "@/lib/api";
 import AliasesPanel from "./AliasesPanel";
 import HeadshotPicker from "./HeadshotPicker";
+import PilotCategories from "./PilotCategories";
 
 // The class a pilot usually flies in, typed or picked from the names in use, as an event only fills in one it has.
 function UsualClass(props) {
@@ -30,7 +31,7 @@ function UsualClass(props) {
 }
 
 // The Pilots page's dialog for adding a pilot (`pilot.id` null) or editing one: name,
-// nickname, code, "say it as", team and usual class, which save together, and for a saved pilot their headshot and
+// nickname, code, "say it as", team, usual class and categories, which save together, and for a saved pilot their headshot and
 // aliases, which save on their own. Calls `onSaved` after a save or a new headshot, so the
 // page reloads with the new pictures, `onDeleted` after a delete, and `onClose` after either.
 export default function PilotDialog({ pilot, teams, loadingTeams, headshotUrl, onSaved, onDeleted, onClose, toast }) {
@@ -42,10 +43,21 @@ export default function PilotDialog({ pilot, teams, loadingTeams, headshotUrl, o
     usualClass: pilot.usualClass || "",
     teamId: pilot.teamId || "",
   });
+  // Null until read, and until then a save leaves them as they are.
+  const [categories, setCategories] = useState(null);
+  const [newCategory, setNewCategory] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const selectedTeam = form.teamId ? teams.find((t) => String(t.id) === String(form.teamId)) : null;
   const set = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
+
+  useEffect(() => {
+    const isIn = ({ pilotIds }) => pilotIds.includes(pilot.id);
+    api.get("/api/categories").then(
+      (list) => setCategories(list.map((category) => ({ id: category.id, name: category.name, on: isIn(category) }))),
+      (error) => toast(error.message, "error")
+    );
+  }, [pilot.id, toast]);
 
   const save = async () => {
     if (!form.name.trim()) {
@@ -61,6 +73,7 @@ export default function PilotDialog({ pilot, teams, loadingTeams, headshotUrl, o
         code: form.code,
         usualClass: form.usualClass,
         teamId: form.teamId ? Number(form.teamId) : null,
+        ...(categories && { categories: [...categories.filter(({ on }) => on).map(({ id, name }) => id ?? name), ...[newCategory.trim()].filter(Boolean)] }),
       };
       if (pilot.id) {
         await api.put(`/api/pilots/${pilot.id}`, body);
@@ -97,7 +110,7 @@ export default function PilotDialog({ pilot, teams, loadingTeams, headshotUrl, o
   return (
     <Dialog
       title={pilot.id ? "Edit pilot" : "Add pilot"}
-      subtitle={pilot.id ? `#${pilot.code}` : null}
+      subtitle={pilot.code ? `#${pilot.code}` : null}
       onClose={onClose}
       className="max-w-4xl"
       footer={
@@ -176,6 +189,7 @@ export default function PilotDialog({ pilot, teams, loadingTeams, headshotUrl, o
             </div>
             <UsualClass value={form.usualClass} onChange={set("usualClass")} disabled={saving} />
           </div>
+          {categories && <PilotCategories categories={categories} typed={newCategory} onChange={setCategories} onType={setNewCategory} disabled={saving} />}
         </div>
 
         <div className="space-y-3">

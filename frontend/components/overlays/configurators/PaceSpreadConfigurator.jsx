@@ -1,5 +1,5 @@
 import { DEFAULT_PILOT_NAME_MODE } from "@/lib/pilotName";
-import { BoardSelect, OverlayConfigurator, PilotNameSelect, baseParams, useOverlayOptions } from "../OverlayControls";
+import { BoardSelect, CategorySelect, OverlayConfigurator, PilotNameSelect, baseParams, useOverlayOptions } from "../OverlayControls";
 
 const DEFAULTS = {
   background: true,
@@ -12,6 +12,7 @@ const DEFAULTS = {
   live: true,
   pilotName: DEFAULT_PILOT_NAME_MODE,
   board: "",
+  category: "",
 };
 
 const TOGGLES = [
@@ -26,7 +27,7 @@ const TOGGLES = [
 ];
 
 // The pace spread's options: every pilot on one time axis, grouped by pace.
-export default function PaceSpreadConfigurator({ open, onClose, boards }) {
+export default function PaceSpreadConfigurator({ open, onClose, boards, categories }) {
   const [opts, set] = useOverlayOptions(DEFAULTS);
   const params = baseParams(opts);
   if (!opts.rank) params.set("rank", "0");
@@ -34,6 +35,7 @@ export default function PaceSpreadConfigurator({ open, onClose, boards }) {
   if (!opts.value) params.set("value", "0");
   if (!opts.axis) params.set("axis", "0");
   if (opts.board) params.set("board", opts.board);
+  if (opts.category) params.set("category", opts.category);
   if (!opts.groups) params.set("groups", "0");
   if (!opts.legend) params.set("legend", "0");
   if (opts.pilotName !== DEFAULT_PILOT_NAME_MODE) params.set("pilotname", opts.pilotName);
@@ -50,6 +52,7 @@ export default function PaceSpreadConfigurator({ open, onClose, boards }) {
       params={params}
     >
       <BoardSelect value={opts.board} boards={boards} onChange={(value) => set("board", value)} />
+      <CategorySelect value={opts.category} categories={categories} onChange={(value) => set("category", value)} />
       <PilotNameSelect value={opts.pilotName} onChange={(value) => set("pilotName", value)} />
     </OverlayConfigurator>
   );

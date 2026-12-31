@@ -5,6 +5,7 @@ const path = require("path");
 const startWS = require("./websocketServer");
 const auth = require("./services/auth");
 const { feedFor } = require("./services/feedView");
+const { createCategoryFeed, categoryAsked } = require("./services/categoryBoards");
 const { createJudgingService } = require("./services/judgingService");
 const { createCommentaryService } = require("./services/commentary/commentaryService");
 const { createSpeechFeed } = require("./services/commentary/speechFeed");
@@ -407,6 +408,7 @@ const app = createApp({
   WSPORT,
 });
 const wsServer = http.createServer(app);
+const feedForCategory = createCategoryFeed({ raceStore });
 ws = startWS(wsServer, {
   getSnapshot: () => {
     const snapshot = normalizedStore.getState();
@@ -424,10 +426,12 @@ ws = startWS(wsServer, {
   // Each connection is sent the feed as its sign-in may see it, from the session cookie its
   // page sends with the handshake. Looked up on every message, so a sign-in that ends stops
   // seeing the judging queue at once, and an open page keeps its sign-in alive.
-  viewerOf: (req) => ({ token: tokenFrom(req), address: req.socket.remoteAddress }),
-  viewFor: (message, { token, address }) => {
+  // An overlay showing a category's leaderboards says which in the address it connects to.
+  viewerOf: (req) => ({ token: tokenFrom(req), address: req.socket.remoteAddress, category: categoryAsked(req.url) }),
+  viewFor: (message, { token, address, category }) => {
     const session = auth.sessionFor(token, address);
-    return { key: session ? `session:${session.id}` : "open", message: feedFor(message, session) };
+    const key = `${session ? `session:${session.id}` : "open"}|${category}`;
+    return { key, message: feedFor(feedForCategory(message, category), session) };
   },
 });
 adapterManager.setWS(ws);

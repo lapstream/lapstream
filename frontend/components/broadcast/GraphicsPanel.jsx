@@ -280,12 +280,15 @@ function LauncherSection({ title, blurb, items, onOpen }) {
 export default function GraphicsPanel() {
   // The key of the launcher whose configurator is open, or null.
   const [openKey, setOpenKey] = useState(null);
-  // The active event's named boards, brackets and team standings, for the pickers of the overlays that show one.
+  // The active event's named boards, brackets and team standings, for the pickers of the overlays that show one, and
+  // the categories a board can be narrowed to.
   // An event with no format yet has none, and the overlays still work on what's racing now.
   const derived = useSharedRaceData()?.data?.normalized?.derived;
   const boards = Object.values(derived?.boards || {}).map(({ name, title }) => ({ name, title }));
   const brackets = (derived?.brackets || []).map(({ id, title, bracket }) => ({ id, title, bracket }));
   const teamBoards = Object.values(derived?.teamBoards || {}).map(({ name, title }) => ({ name, title }));
+
+  const categories = derived?.categories || [];
 
   return (
     <>
@@ -314,6 +317,7 @@ export default function GraphicsPanel() {
           boards={boards}
           brackets={brackets}
           teamBoards={teamBoards}
+          categories={categories}
         />
       ))}
     </>
