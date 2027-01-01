@@ -55,10 +55,13 @@ module.exports = (ctx) => {
     );
   }
 
-  // Saves the course, the drawing area's aspect and its real size, keeping any layout image.
+  // Saves the course, the drawing area's aspect and its real size, keeping any layout image. A track drawn on a map that
+  // had been cleared is a new one, so it is no longer kept as a saved track, unless Undo has put that one back.
   function saveEventTrack(eventId, { aspect, size, ...drawn } = {}) {
     if (!ctx.store.getEvent(eventId)) throw new Error("Event not found");
+    const wasEmpty = rowOf(eventId)?.courseJson === "[]";
     write(eventId, columnsOf({ ...normalizeCourse(drawn), aspect: normalizeTrackAspect(aspect), size: normalizeSize(size) }));
+    if (wasEmpty && drawn.course.length && !ctx.store.savedTrackOf(eventId)?.same) ctx.store.keepSavedAs(eventId, null);
     return getEventTrack(eventId);
   }
 

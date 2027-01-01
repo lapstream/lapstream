@@ -808,115 +808,53 @@ test("with no events, the Track page leads to making one", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Make one on the Events page" })).toHaveAttribute("href", "/events", { timeout: 15_000 });
 });
 
-// Answers the saved tracks' routes from `saved`, a list of `{ id, name, track }`, and the event's copy of one
-// through `state` (serveTrack's). `asked` collects what was sent.
-async function serveSaved(page, state, saved) {
+// Saving the event's track by name, answered from `names` and collected in what this gives. A name taken is refused as the server does.
+async function serveSaving(page, names) {
   const asked = [];
-  const listed = () => saved.map(({ id, name, track }) => ({ id, name, obstacles: track.obstacles?.length ?? 0, points: LOOP, aspect: ASPECT }));
-  await page.route("**/api/saved-tracks", async (route) => {
-    if (route.request().method() === "GET") return route.fulfill({ json: { data: listed(), error: null } });
+  await page.route("**/api/saved-tracks", (route) => {
     const body = route.request().postDataJSON();
     asked.push(body);
-    if (!body.replace) saved.push({ id: 90, name: body.name, track: TRACED });
-    return route.fulfill({ json: { data: { id: 90, tracks: listed() }, error: null } });
-  });
-  await page.route(`**/api/events/${EVENT.id}/track/saved`, (route) => {
-    const { savedTrackId } = route.request().postDataJSON();
-    asked.push({ savedTrackId });
-    Object.assign(state, { obstacles: [], loneTimingPoints: [], layout: false, ...saved.find(({ id }) => id === savedTrackId).track });
-    const { saves: _, ...data } = state;
-    return route.fulfill({ json: { data: { ...data, points: [] }, error: null } });
+    const taken = names.some((name) => name.toLowerCase() === body.name.toLowerCase());
+    if (taken && !body.replace) return route.fulfill({ status: 400, json: { data: null, error: { message: "Taken", code: "DUPLICATE" } } });
+    return route.fulfill({ json: { data: { id: 90 }, error: null } });
   });
   return asked;
 }
 
-test("an event with nothing drawn takes a saved track without being asked", async ({ page }) => {
-  const errors = trackConsoleErrors(page);
-  await signInAsAdmin(page);
-  const state = await serveTrack(page, {});
-  const asked = await serveSaved(page, state, [{ id: 3, name: "Club field", track: COURSE }]);
-  page.on("dialog", (dialog) => errors.push(dialog.message()));
-  await open(page);
-
-  await page.getByRole("button", { name: "Saved tracks" }).click();
-  await expect(page.getByLabel("Name to save it under")).toHaveCount(0);
-  await expect(page.getByText("3 obstacles")).toBeVisible();
-  await page.getByRole("button", { name: "Use Club field" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(rows(page)).toHaveCount(COURSE.course.length);
-  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
-  expect(asked).toEqual([{ savedTrackId: 3 }]);
-  expect(state.saves).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test("using a saved track over one already drawn asks first, and saying no keeps what is there", async ({ page }) => {
-  await signInAsAdmin(page);
-  const state = await serveTrack(page, { ...COURSE, timedPoints: ["b"] });
-  const asked = await serveSaved(page, state, [{ id: 3, name: "Bare loop", track: TRACED }]);
-  await open(page);
-
-  await rows(page).nth(1).getByRole("button", { expanded: false }).click();
-  await page.getByRole("button", { name: "Saved tracks" }).click();
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("Races have already been timed here");
-    dialog.dismiss();
-  });
-  await page.getByRole("button", { name: "Use Bare loop" }).click();
-  expect(asked).toEqual([]);
-  await expect(page.getByRole("dialog")).toBeVisible();
-
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Use Bare loop" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(rows(page)).toHaveCount(LOOP.length);
-  await expect(page.locator("[data-control-point]")).toHaveCount(LOOP.length);
-});
-
 test("saving a track suggests the event's name, and a name already taken asks before replacing", async ({ page }) => {
-  await signInAsAdmin(page);
-  const state = await serveTrack(page, COURSE);
-  const asked = await serveSaved(page, state, [{ id: 3, name: "Club field", track: COURSE }]);
+  await serveTrack(page, COURSE);
+  const asked = await serveSaving(page, ["Club field"]);
   await open(page);
-
-  await page.getByRole("button", { name: "Saved tracks" }).click();
+  await page.getByRole("button", { name: "Save by name" }).click();
   const name = page.getByLabel("Name to save it under");
   await expect(name).toHaveValue(EVENT.name);
-  await name.press("Enter");
-  await expect(page.getByRole("button", { name: `Use ${EVENT.name}` })).toBeVisible();
-  await shoot(page, "track-editor/saved-tracks");
+  await shoot(page, "track-editor/save-by-name");
 
   await name.fill("club field");
   page.once("dialog", (dialog) => dialog.dismiss());
   await name.press("Enter");
+  await expect.poll(() => asked.length).toBe(1);
+  await expect(name, "saying no leaves the name there to change").toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await name.press("Enter");
-  await expect.poll(() => asked).toEqual([
-    { eventId: EVENT.id, name: EVENT.name, replace: false },
-    { eventId: EVENT.id, name: "club field", replace: true },
-  ]);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(asked.at(-1)).toEqual({ eventId: EVENT.id, name: "club field", replace: true });
 });
 
 test("a change to a track kept as a saved one is saved back to it in one click", async ({ page }) => {
   const state = await serveTrack(page, { ...COURSE, savedAs: { id: 3, name: "Club field", changed: true } });
-  const asked = await serveSaved(page, state, [{ id: 3, name: "Club field", track: COURSE }]);
+  const asked = await serveSaving(page, ["Club field"]);
   await open(page);
-  await page.getByRole("button", { name: "Saved tracks" }).click();
+  await page.getByRole("button", { name: "Save by name" }).click();
   await expect(page.getByText("no longer the same as Club field")).toBeVisible();
   await shoot(page, "track-editor/save-changes");
-
-  // Using the saved one instead says that the changes would go.
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("isn't in Club field yet");
-    dialog.dismiss();
-  });
-  await page.getByRole("button", { name: "Use Club field" }).click();
 
   // It asks nothing: the button has said what it does.
   page.on("dialog", (dialog) => expect(dialog.message()).toBe("no question"));
   state.savedAs = { ...state.savedAs, changed: false };
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("This event's track is the same as Club field.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Save the changes to Club field" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(asked).toEqual([{ eventId: EVENT.id, name: "Club field", replace: true }]);
+  await page.getByRole("button", { name: "Save by name" }).click();
+  await expect(page.getByText("This event's track is the same as Club field.")).toBeVisible();
 });

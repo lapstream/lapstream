@@ -16,7 +16,7 @@ order to build it in".
      active. The bare `/track` opens the active event's. Another event's says that the overlays aren't
      showing it.
 2. **The track's heading is outside the panel, and the tabs head the panel.** The heading has the name,
-   the facts about the track, and what is done to it as a whole (saved tracks, sharing). The tabs,
+   the facts about the track, and what is done to it as a whole (saving it by name, sharing). The tabs,
    Layout and Lights, switch the map and the side column under them and share their row with nothing.
    - *It fits a laptop's screen* without scrolling the page: the map runs to the panel's edges with no
      border, and only the side column scrolls.
@@ -130,19 +130,42 @@ order to build it in".
      a flag that isn't there. A new flag is as tall as the last one, and one nobody has given a height is
      the size on the list nearest to twice a gate. It is how the flag looks, and doesn't change the height of the line.
 
-### Saved tracks
+### All tracks
 
-10. **A track can be saved by name and used again,** as a format can be saved as a template. The event gets a copy
-    of its own, so a change made on the day leaves the saved one as it was. Lights aren't part of it: they
-    are one club's hardware.
+10. **Every track is on a page of its own, All tracks,** at `/track/all`, one level above the event's, to find one and use it
+    again. A club that draws one for each event has a hundred before long. It was a window of names first, which
+    can't be searched, and where a track nobody had saved by name wasn't to be found. Track's menu in the navigation leads to
+    it ([`dashboard-and-navigation.md`](dashboard-and-navigation.md)).
+    - *Every track is a picture in one grid,* as a track is known by its shape, with the chosen one large beside it, the
+      events that flew it, and a button to use it. They aren't grouped by month: most months had one or two, and the rows
+      were left mostly empty.
+    - *An event's own track is listed without being saved,* under the event that flew it last. Events with exactly the same
+      drawing share one picture, so a duplicated event doesn't add another.
+    - *A track was last flown on the day its event's last race finished.* An event has no date of its own. It goes by the
+      finish, as the start can come from another timing system's clock, and a race marked Not a race doesn't count.
+    - *The event's own track leads the list,* as it may not have been flown yet.
+    - *The event it is for is in the address* (`?event=<id>`), as a track is often chosen before its event is active.
+    - *An event with no track opens on it,* to choose one or draw a new one. Only when the page is opened: clearing a course, or
+      undoing back to an empty one, stays on the map. With no tracks at all the map opens.
+    - *The lines are worked out one at a time, and kept until their track changes.* A hundred take a third of a second, and the
+      same server times the race (`server/services/trackLibrary.js`).
+    - **A track can be saved by name,** which makes it easier to find, and keeps it as it was when the event's own is changed.
+      Every event with exactly that track is kept as the saved one, not only the one it was saved from: they were one
+      picture, and one of them changed later would otherwise have nothing to say what it was changed from.
+    - *An event gets a copy of its own,* so a change made on the day leaves the saved one as it was. Lights aren't part of
+      it: they are one club's hardware.
     - *The layout image and the timing points are part of it.* Without its image, a track couldn't be put
       right over the plan it was drawn on.
-    - *The event remembers which one its track was saved as or copied from,* and says when the two are no longer the
+    - *The event remembers which one its track was saved as or copied from,* and Save by name says when the two are no longer the
       same. One button saves the changes back. It is offered and never done by itself, as a change made on the day may
       only be for that day.
+    - *A track drawn after clearing the map is a new one,* no longer kept as the saved one. A month's event is often a
+      duplicate of the last, and its new track would be listed nowhere.
     - *Using one replaces the event's track,* after asking when there is one, and Undo can't go back past it, as
       the old layout image is gone.
-    - *A timing point races here have been timed at,* that the saved track has in another place, counts as a new
+    - *The Track page saves at once when it is left,* and All tracks waits for that. Its save comes a moment after the last change, which
+      could have landed on top of a track just chosen.
+    - *A timing point races here have been timed at,* that the other track has in another place, counts as a new
       place, so its sectors start new records ([`split-timing.md`](split-timing.md), 11). The question says so.
       Asking whether the timer has moved, as a drag does, would be a question for each of them at once.
 
@@ -252,7 +275,7 @@ Each step works by itself, and nothing on the page is there before it does somet
 1. The Track page, with the map editor moved to it from the Events page, unchanged. Built.
 2. The course: obstacles, passes and control points in 2D, the side column, and the line worked out from them (4, 6,
    7, 8), in the page's settled layout (2). Built.
-3. Saved tracks (10). Built.
+3. Tracks saved by name, and All tracks (10). Built.
 4. The 3D view of the course, and editing in it (5, 9). Built.
 5. Sharing it with pilots: the link, the code and the website's page (16, 17). Built. The website's page goes live with
    the first release that has it.

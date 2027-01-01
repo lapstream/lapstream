@@ -10,6 +10,7 @@ import JudgingSetupPage from "./pages/judging-setup.jsx";
 import RaceControlPage from "./pages/race-control.jsx";
 import RosterPage from "./pages/roster.jsx";
 import TimingPage from "./pages/timing.jsx";
+import AllTracksPage from "./pages/all-tracks.jsx";
 import TrackPage from "./pages/track.jsx";
 import BroadcastPage from "./pages/broadcast.jsx";
 import OverlayIndexPage from "./pages/overlay-index.jsx";
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="/race-control" element={<RaceControlPage />} />
         <Route path="/roster/:view?" element={<RosterPage />} />
         <Route path="/timing" element={<TimingPage />} />
+        <Route path="/track/all" element={<AllTracksPage />} />
         <Route path="/track/:id?/:view?" element={<TrackPage />} />
       </Route>
       <Route

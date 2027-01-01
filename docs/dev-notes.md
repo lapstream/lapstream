@@ -308,8 +308,8 @@ moments".
 ## Things saved by name
 
 Format templates, saved tracks and saved looks are each a table any event can use, with names unique ignoring case. Saving
-under a taken name, renaming and deleting are the same for all of them, in `raceStore/namedTable.js`, and on the pages
-`hooks/useSavedList.js` and `components/SavedList.jsx`. Another kind takes a table, its routes and those.
+under a taken name, renaming and deleting are the same for all of them, in `raceStore/namedTable.js`. Another kind takes a
+table, its routes and that.
 
 ## Code the server and the pages share
 

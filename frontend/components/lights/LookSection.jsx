@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { MOMENTS } from "@shared/looks.mjs";
-import useSavedList from "@/hooks/useSavedList";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { ROW_BAR } from "../ui/row-bar";
 import SavedLooks from "./SavedLooks";
+import useSavedLooks from "./useSavedLooks";
 import { EFFECT_WORDS, MOMENT_WORDS } from "./words";
 
 // What a rule looks like, as a CSS background.
@@ -87,7 +87,7 @@ function Moment({ moment, rule, open, playing, onOpen, onChange }) {
 function LookPicker({ event, editing, toast }) {
   const { look, saved, change, reload } = editing;
   const [open, setOpen] = useState(false);
-  const list = useSavedList({ path: "/api/saved-looks", key: "looks", what: "saved look", from: "look", keeps: "Events using it", toast });
+  const list = useSavedLooks(toast);
   const looks = list.items ?? [];
   const same = looks.find(({ name, moments, leader }) => name === look.name && leader === look.leader && JSON.stringify(moments) === JSON.stringify(look.moments));
   const choose = (id) => {

@@ -2,15 +2,15 @@ import { useMemo } from "react";
 import { trackOutline } from "@shared/trackLine.mjs";
 import { fitOutline, outlinePath, pointAlong } from "@/lib/trackPath";
 
-// The drawing's size and its clear space round the loop, in px, before `className` scales it.
+// The drawing's size and its clear space round the loop, in px.
 const W = 200;
 const H = 120;
 const PAD = { top: 12, right: 12, bottom: 12, left: 12 };
 
 // A track drawn small, from its line's `points`: just the line, with the start/finish as a
 // dot. The on-air drawing (TrackLine) sizes its marks for a full screen, so at this size its
-// start/finish would swamp the loop. `fallback` stands in until three points make a loop.
-export default function TrackShape({ points, aspect, label, className = "", fallback = null }) {
+// start/finish would swamp the loop. Nothing until three points make a loop.
+export default function TrackShape({ points, aspect, label }) {
   const drawn = useMemo(() => {
     const outline = points?.length >= 3 ? trackOutline(points, aspect || 16 / 9) : null;
     if (!outline) return null;
@@ -19,9 +19,9 @@ export default function TrackShape({ points, aspect, label, className = "", fall
     return { d: outlinePath(outline, toPx), start: toPx([start.x, start.y]) };
   }, [points, aspect]);
 
-  if (!drawn) return fallback;
+  if (!drawn) return null;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className={`shrink-0 rounded-md bg-field ${className}`} role="img" aria-label={label}>
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="shrink-0 rounded-md bg-field" role="img" aria-label={label}>
       <path d={drawn.d} fill="none" stroke="var(--signal)" strokeWidth={3} strokeLinejoin="round" />
       <circle cx={drawn.start[0]} cy={drawn.start[1]} r={5} fill="#ffffff" stroke="var(--field)" strokeWidth={2} />
     </svg>

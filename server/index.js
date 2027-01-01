@@ -16,6 +16,7 @@ const raceStore = require("./services/raceStore");
 const { createFormatLibrary } = require("./services/formatLibrary");
 const { createFormatService } = require("./services/formatService");
 const { createTemplateService } = require("./services/formatTemplates");
+const { createTrackLibrary } = require("./services/trackLibrary");
 const { createResultsLock } = require("./services/resultsLock");
 const { createFinishedRaces } = require("./services/timing/finishedRaces");
 const { createScoringAgain } = require("./services/timing/scoringAgain");
@@ -361,6 +362,7 @@ const app = createApp({
   formatService,
   formatLibrary: createFormatLibrary({ raceStore }),
   templateService: createTemplateService({ raceStore }),
+  trackLibrary: createTrackLibrary({ raceStore }),
   resultsLock,
   normalizedStore,
   recordingService,

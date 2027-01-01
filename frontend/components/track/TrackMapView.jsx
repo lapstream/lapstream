@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import LightsView from "../lights/LightsView";
 import useLitGates from "../lights/useLitGates";
 import useLook from "../lights/useLook";
@@ -75,9 +76,13 @@ function TrackEditor({ event, track }) {
 }
 
 // An event's track: its heading, then the course and its lights, each under a tab (docs/design/track-page.md).
-// `view` is the tab, "" for Layout.
+// `view` is the tab, "" for Layout. Opened on an event with nothing drawn, it goes to All tracks to choose one, unless that is where
+// somebody has just said to draw a new one.
 export default function TrackMapView({ event, view, onChanged, toast }) {
-  const track = useTrackEditor(event.id, toast);
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const choose = () => navigate(`/track/all?event=${event.id}`, { replace: true, state: { opening: true } });
+  const track = useTrackEditor(event.id, toast, { onEmpty: view || state?.draw ? null : choose });
   const look = useLook(event.id, toast);
 
   return (
@@ -93,7 +98,7 @@ export default function TrackMapView({ event, view, onChanged, toast }) {
           ]}
         />
         {track.loadState !== "loaded" && <p className="p-4 text-sm text-muted-foreground">{track.loadState === "failed" ? "The track could not be loaded. Reload the page to try again." : "Loading…"}</p>}
-        {track.loadState === "loaded" && !view && <TrackEditor key={track.version} event={event} track={track} />}
+        {track.loadState === "loaded" && !view && <TrackEditor event={event} track={track} />}
         {track.loadState === "loaded" && view && look.look && <LightsView event={event} track={track} editing={look} toast={toast} />}
       </section>
     </div>

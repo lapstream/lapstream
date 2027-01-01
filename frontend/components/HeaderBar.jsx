@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { BookOpen, Menu, X } from "lucide-react";
 import { Button } from "./ui/button";
@@ -10,13 +10,31 @@ import { CountBadge } from "./ui/count-badge";
 import { useSession } from "./auth/SessionGate";
 import ScoringProblems from "./ScoringProblems";
 import HealthPill from "./HealthPill";
+import NavMenu from "./NavMenu";
+
+// Track, with the pages under it: the track of `event`, the one the page is for (null where it is for none), and every
+// track. `active` is the active event, as the feed has it.
+function trackEntry({ event, active, path }) {
+  const live = active?.name ?? "The active event";
+  const own = event ? `/track/${event.id}` : "/track";
+  const isOwn = path === own || path.startsWith(`${own}/`);
+  const isAll = path === "/track/all";
+  const places = [
+    { href: own, label: "This event's track", about: event?.name ?? live, here: isOwn && !isAll },
+    { href: event ? `/track/all?event=${event.id}` : "/track/all", label: "All tracks", about: "Every track you have, from every event", here: isAll },
+  ];
+  // From another event's track, the way back to the one the overlays show.
+  if (event && !event.isActive) places.splice(1, 0, { href: "/track", label: "The active event's track", about: live });
+  return { href: own, key: "track", label: "Track", places };
+}
 
 // The top bar on every admin page: the pages the sign-in can open, the health pill (what is
 // switched on and how it is doing; nothing while none is), the user guide, and who is signed in. Below `lg` the pages move into a drawer. `race` is the page's live feed
-// (hooks/useRaceData.js).
-export default function HeaderBar({ active = "dashboard", race }) {
+// (hooks/useRaceData.js), and `event` the one the page is for, where it isn't the active one.
+export default function HeaderBar({ active = "dashboard", event = null, race }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const session = useSession();
+  const { pathname } = useLocation();
   const normalized = race.data?.normalized || null;
 
   const aliasesToReview = useAliasesToReview(session?.level === "admin");
@@ -31,7 +49,7 @@ export default function HeaderBar({ active = "dashboard", race }) {
     { href: "/roster", key: "roster", label: "Roster", count: aliasesToReview, countWhat: "feed names to match" },
     { href: "/format", key: "format", label: "Format" },
     // Before Timing, as split timers go to the points marked on the track.
-    { href: "/track", key: "track", label: "Track" },
+    trackEntry({ event, active: normalized?.event, path: pathname }),
     { href: "/timing", key: "timing", label: "Timing" },
     // Under any timing: another timing system runs its races, and the page still lists the races
     // and places them (docs/design/race-control.md, "The strip of races").
@@ -59,10 +77,14 @@ export default function HeaderBar({ active = "dashboard", race }) {
           <ul className="flex flex-wrap items-center gap-0.5">
             {entries.map((entry) => (
               <li key={entry.key}>
-                <Link to={entry.href} aria-current={isActive(entry) ? "page" : undefined} className={tabClasses(isActive(entry))}>
-                  {entry.label}
-                  <CountBadge count={entry.count} what={entry.countWhat} />
-                </Link>
+                {entry.places ? (
+                  <NavMenu label={entry.label} href={entry.href} places={entry.places} look={tabClasses(isActive(entry))} current={isActive(entry)} />
+                ) : (
+                  <Link to={entry.href} aria-current={isActive(entry) ? "page" : undefined} className={tabClasses(isActive(entry))}>
+                    {entry.label}
+                    <CountBadge count={entry.count} what={entry.countWhat} />
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -118,6 +140,12 @@ export default function HeaderBar({ active = "dashboard", race }) {
                     {entry.label}
                     <CountBadge count={entry.count} what={entry.countWhat} />
                   </Link>
+                  {/* The entry itself goes to the first. */}
+                  {entry.places?.slice(1).map((place) => (
+                    <Link key={place.href} to={place.href} aria-current={place.here ? "page" : undefined} className={cn(tabClasses(place.here), "h-10 w-full pl-8")} onClick={() => setIsMenuOpen(false)}>
+                      {place.label}
+                    </Link>
+                  ))}
                 </li>
               ))}
             </ul>

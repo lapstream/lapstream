@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Eraser, FolderOpen, Share2 } from "lucide-react";
+import { Eraser, Save, Share2 } from "lucide-react";
 import { Button } from "../ui/button";
 import EstimatedLapTime from "./EstimatedLapTime";
-import SavedTracks from "./SavedTracks";
+import SaveTrack from "./SaveTrack";
 import ShareTrack from "./ShareTrack";
 import { obstacleCount, withoutGrid } from "./coursePlan";
 
@@ -29,9 +29,9 @@ export default function TrackHeading({ event, track, onChanged, toast }) {
       {!event.isActive && <p className="text-sm text-muted-foreground">This isn&apos;t the active event, so the overlays show another track.</p>}
       <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
         <EstimatedLapTime event={event} onSaved={onChanged} toast={toast} />
-        <Button onClick={() => setOpen("saved")} disabled={track.loadState !== "loaded"}>
-          <FolderOpen size={14} aria-hidden="true" />
-          Saved tracks
+        <Button onClick={() => setOpen("save")} disabled={!course.length}>
+          <Save size={14} aria-hidden="true" />
+          Save by name
         </Button>
         <Button onClick={() => setOpen("share")} disabled={!track.line.outline}>
           <Share2 size={14} aria-hidden="true" />
@@ -42,7 +42,7 @@ export default function TrackHeading({ event, track, onChanged, toast }) {
           Clear
         </Button>
       </div>
-      {open === "saved" && <SavedTracks event={event} track={track} toast={toast} onClose={close} />}
+      {open === "save" && <SaveTrack event={event} track={track} toast={toast} onClose={close} />}
       {open === "share" && <ShareTrack event={event} track={track} toast={toast} onClose={close} />}
     </header>
   );

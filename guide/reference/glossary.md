@@ -504,8 +504,9 @@ turns, round by round**.
 
 ## Saved track {#saved-track}
 
-A track kept by name, so that you can use it at more than one event. Each event gets a copy of its own. See [Using a
-track again](../event/track#saved-tracks).
+A track you have given a name, so that it is easy to find and use at other events. Each event gets a copy of its own. Tracks
+without a name are on the **All tracks** page too, under the event that flew them. See [Using a track
+again](../event/track#saved-tracks).
 
 ## Scored on {#scored-on}
 

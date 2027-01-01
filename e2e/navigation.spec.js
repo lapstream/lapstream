@@ -90,6 +90,51 @@ test("Format is one tab, and it opens on the canvas, even from Preview", async (
   expect(errors).toEqual([]);
 });
 
+// Track's menu leads to every track. The word itself still goes to the event's, as most visits are for that.
+test("Track has a menu that opens under a resting mouse, by its arrow, or by a tap", async ({ page, browser }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  await page.route("**/api/events", (route) => route.fulfill({ json: { data: [{ id: 3, name: "Winter League", isActive: 1 }, { id: 4, name: "Spring Open", isActive: 0 }], error: null } }));
+  await page.goto("/timing");
+  const nav = pages(page);
+  const track = nav.getByRole("link", { name: "Track", exact: true });
+  const all = nav.getByRole("link", { name: /^All tracks/ });
+  await track.hover({ timeout: 15_000 });
+  await expect(all).toBeVisible();
+  await shoot(page, "navigation/track-menu", { clip: { x: 300, y: 0, width: 700, height: 220 } });
+  await page.mouse.move(900, 600);
+  await expect(all).toHaveCount(0);
+
+  const arrow = nav.getByRole("button", { name: "Pages under Track" });
+  await arrow.focus();
+  await page.keyboard.press("Enter");
+  await expect(arrow).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  await expect(nav.getByRole("link", { name: /^This event's track/ })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(all).toHaveCount(0);
+  await expect(arrow).toBeFocused();
+
+  // For another event than the active one, the menu keeps to it, with the way back to the active one's.
+  await page.goto("/track/all?event=4");
+  await arrow.click({ timeout: 15_000 });
+  await expect(nav.getByRole("link", { name: /^This event's track/ })).toHaveAttribute("href", "/track/4");
+  await expect(nav.getByRole("link", { name: /^The active event's track/ })).toHaveAttribute("href", "/track");
+  await expect(all).toHaveAttribute("href", "/track/all?event=4");
+  await expect(all).toHaveAttribute("aria-current", "page");
+  expect(errors).toEqual([]);
+
+  const context = await browser.newContext({ hasTouch: true, viewport: { width: 1180, height: 820 } });
+  const tablet = await context.newPage();
+  await signInAsAdmin(tablet);
+  await tablet.goto("/timing");
+  await pages(tablet).getByRole("link", { name: "Track", exact: true }).tap({ timeout: 15_000 });
+  await expect(tablet).toHaveURL(/\/timing$/);
+  await pages(tablet).getByRole("link", { name: /^All tracks/ }).tap();
+  await expect(tablet).toHaveURL(/\/track\/all$/);
+  await context.close();
+});
+
 // A judge has the judge panel only: the tab opens it, and there is no switch of views.
 test("a judge's Judging tab opens the judge panel, with no other views", async ({ page }) => {
   await page.route("**/api/auth/session", (route) =>

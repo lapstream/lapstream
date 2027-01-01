@@ -79,12 +79,16 @@ module.exports = function createTracksRouter(deps) {
       uploadLayout(req, res);
     });
 
-  // `{ savedTrackId }`: the event's track becomes a copy of that one, its layout image too.
+  // `{ savedTrackId }` or `{ eventId }`: the event's track becomes a copy of that saved one, or of that event's, its
+  // layout image too.
   router.post(
-    "/api/events/:id/track/saved",
-    byId("event", (id, { savedTrackId }) => {
-      raceStore.copySavedTrack(id, Number(savedTrackId));
-      copyImage(savedTrackLayoutDir(), Number(savedTrackId), id, trackLayoutDir());
+    "/api/events/:id/track/copy",
+    byId("event", (id, body) => {
+      const [savedTrackId, from] = [Number(body.savedTrackId), Number(body.eventId)];
+      if (!savedTrackId && !from) throw new Error("Say which track to copy.");
+      if (from === id) throw new Error("That is this event's own track.");
+      raceStore.copyTrack(id, { savedTrackId, from });
+      copyImage(savedTrackId ? savedTrackLayoutDir() : trackLayoutDir(), savedTrackId || from, id, trackLayoutDir());
       republish(id);
       return trackView(id);
     })

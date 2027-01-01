@@ -54,6 +54,13 @@ Dashboard · Events · Roster (2) · Format · Track · Timing · Race control �
   count of feed names waiting to be matched, so a new one from another timing system isn't missed. Pilots and
   teams are tiles, as headshots let a pilot be spotted by face. They become a table when a tile needs more fields
   than it can show at a glance.
+- **Track has a menu,** of this event's track and all of them ([`track-page.md`](track-page.md), 10). Resting the mouse on the word opens it, and
+  a click on the word still goes to this event's, which is where most visits are for. A tap opens it on a touch screen, and
+  the arrow beside the word is for the keyboard. In the drawer, below `lg`, All tracks is listed under Track.
+  - *Not every entry with more than one page has one.* An earlier menu held Pilots, Teams and Aliases, which are the same kind
+    of thing and became tabs on the Roster. An event's track and every track are not: one belongs to the event and the
+    other doesn't. A button on the Track page was tried on a mock-up, and hid an important page.
+  - *It keeps to the event the page is for,* and has the way back to the active event's track when that is another.
 - **Broadcast** is what goes out to the audience: the graphics' launchers, the video wall and the commentary. Not
   "Overlays", as the commentary is a voice and a log as much as a ticker. The launchers are also at `/overlay/`, with
   no sign-in, for OBS on another computer ([`logins.md`](logins.md), "The overlays' index").

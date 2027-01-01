@@ -27,6 +27,7 @@ const { getPreset } = require("../server/services/formatEngine/presets");
 const { serializeEvaluation } = require("../server/services/formatEngine/serialize");
 const { turnsView } = require("../server/services/formatEngine/turnViews");
 const { createFormatLibrary } = require("../server/services/formatLibrary");
+const { createTrackLibrary } = require("../server/services/trackLibrary");
 const { enteredOf, evaluateFormat, fitLineups } = require("../server/tests/formatFixture");
 
 const OUT_DIR = path.resolve(__dirname, "../guide/public/images");
@@ -321,6 +322,41 @@ async function openDemoTrack(page, { layout, view = "", answers = {} }) {
   await page.goto(`/track/1${view}`);
 }
 
+// Made-up tracks for All tracks, each the places of its gates in flying order, in tenths of the map, and the events that flew it.
+const CLUB_TRACKS = [
+  { name: "Hall eight", width: 24, round: "3,8 1.5,5 3,2 7,8 8.5,5 7,2", flown: [["Whoop night", "Sports hall", "2026-09-23"], ["Whoop night", "Sports hall", "2026-04-15"]] },
+  { name: "Long slalom", width: 90, round: "2,8 2,2 4,2 4,7 6,7 6,2 8,2 8,8", flown: [["September club day", "Village green", "2026-09-13"]] },
+  { name: null, width: 60, round: "5,8 2,6 3,2 6,3 8,2 8,6", flown: [["Summer Cup", "Riverside", "2026-07-04"]] },
+  { name: "Clover", width: 45, round: "5,8 3,8 3,6 5,5 2,4 3,2 5,4 7,2 8,4 6,5 8,7 6,8", flown: [["June club day", "Village green", "2026-06-14"]] },
+  { name: null, width: 75, round: "3,8 2,5 3,2 7,2 8,4 6,5 8,6 7,8", flown: [["May club day", "Quarry field", "2026-05-10"]] },
+  { name: "Horseshoe", width: 50, round: "3,8 2,3 5,1 8,3 7,8 6,8 6,4 5,3 4,4 4,8", flown: [["Spring Cup", "Riverside", "2026-03-28"]] },
+  { name: "Bow tie", width: 30, round: "2,8 2,2 5,5 8,2 8,8 5,5", flown: [] },
+];
+
+// Opens All tracks at the event, which has the demo's track, among the made-up ones, the lines worked out by the server's own code.
+async function openAllTracks(page) {
+  const { file: _, ...demo } = JSON.parse(fs.readFileSync(path.join(DEMO, "demo-track", "track.json"), "utf8"));
+  const row = ({ course, obstacles, aspect, size }) => ({ courseJson: JSON.stringify(course), obstaclesJson: JSON.stringify(obstacles), loneTimingPointsJson: "[]", aspect, sizeJson: JSON.stringify(size), layoutExt: null });
+  const saved = [];
+  const events = [{ ...row(demo), eventId: EVENT.id, name: EVENT.name, location: EVENT.location, savedTrackId: null, lastRaceAt: null }];
+  CLUB_TRACKS.forEach(({ name, width, round, flown }, idx) => {
+    const places = round.split(" ").map((place) => place.split(",").map((tenths) => tenths / 10));
+    // Each gate faces along the line from the one before it to the one after.
+    const obstacles = places.map((at, n) => {
+      const [[x0, y0], [x1, y1]] = [places.at(n - 1), places[(n + 1) % places.length]];
+      return { id: `g${n}`, kind: "gate", name: "", at, orientation: Math.round((Math.atan2(y1 - y0, (x1 - x0) * 1.5) * 180) / Math.PI + 360) % 360, high: 1, raised: 0 };
+    });
+    const course = obstacles.map(({ id }) => ({ obstacle: id, level: 1, flown: "through" }));
+    const drawn = row({ course, obstacles, aspect: 1.5, size: { width, gate: 1.5 } });
+    if (name) saved.push({ ...drawn, id: idx + 1, name });
+    flown.forEach(([event, location, day], each) => events.push({ ...drawn, eventId: 100 + idx * 10 + each, name: event, location, savedTrackId: name && idx + 1, lastRaceAt: `${day}T15:00:00.000Z` }));
+  });
+  const tracks = await createTrackLibrary({ raceStore: { storedTracks: () => ({ saved, events }) } }).list();
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await answerReads(page, { "**/api/events": [EVENT], "**/api/tracks": tracks });
+  await page.goto("/track/all");
+}
+
 // Opens the demo track's Lights tab with three lights, or one on each of the gates `on` and one more on none. The
 // picture holds still, so it is the same each time.
 async function openDemoLights(page, on = []) {
@@ -439,6 +475,11 @@ Object.assign(PICTURES, {
     // Clear of the button just clicked, which would be drawn as pointed at.
     await page.mouse.move(0, 0);
     return page.getByRole("region", { name: "Course", exact: true });
+  },
+  "all-tracks": async (page) => {
+    await openAllTracks(page);
+    await page.getByRole("button", { name: /Hall eight/ }).click();
+    return page.getByRole("region", { name: "Tracks" });
   },
   // The page the website shows, as the app has it.
   "track-pilot-view": async (page) => {

@@ -1,26 +1,15 @@
 # Finding tracks and formats
 
-**Status:** not started. Both pages and the menus that lead to them are settled on a clickable mock-up, which the built pages
-are to match.
+**Status:** All tracks (step 1) is built, and its decisions are in [`track-page.md`](../design/track-page.md) (10) and
+[`dashboard-and-navigation.md`](../design/dashboard-and-navigation.md). Steps 2 to 4 are not started. Both pages are settled on a
+clickable mock-up, which the built ones are to match.
 
 ## The problem
 
-- **Saved tracks is a short list in a window.** It has names in alphabetical order, with no search and no dates, and an
-  event's track that nobody saved by name isn't in it. A club that draws a track for each event will have a hundred.
-- **The format library is hard to find.** It opens from a button in the menu under the event's name, and importing a file is
+The format library is hard to find. It opens from a button in the menu under the event's name, and importing a file is
   inside it.
 
 ## Settled
-
-### All tracks
-
-- **All tracks is a page of its own,** one level above the event's track. Every track is a picture in one grid, with the
-  chosen one large beside it, the events that flew it, and a button to use it at this event.
-  - *A track nobody saved by name is listed too,* under the event it was drawn for, so drawing one is enough to find it again.
-  - *The search takes a name, an event, a place or a month,* as "the one from last March" is how a track is remembered.
-  - *It is in the order the tracks were last flown,* not grouped by month, as most months have only one or two and the rows
-    were left mostly empty.
-  - *A new event opens on it,* to choose a track or draw a new one.
 
 ### All formats
 
@@ -65,15 +54,8 @@ are to match.
 - **A format that asks something first,** about classes and disciplines. The questions go above the Use button, as in the library now.
 - **Starting a second discipline** uses the library window too. It becomes the same page, headed "Choose a format for Tinywhoop"
   (`/format/all?discipline=<key>`), so that the window can go.
-- **Saving changes back to a saved track.** The Saved tracks window says when the two are no longer the same and has a button for it.
-  Both move into Save by name.
 - **The race bar,** which is above both pages while there is a timer. They have to fit a laptop's screen with it there.
 - **Below `lg`,** where the navigation is a drawer, both places are listed under Format and Track with nothing to open.
-
-## Along with it
-
-- **The Track page opens on the 3D view,** as it shows a track at its best. One with no real size yet, which 3D has to ask for, or
-  with nothing drawn opens in 2D, so that a new track doesn't start with a question.
 
 ## The steps
 
@@ -81,21 +63,7 @@ Each is finished by itself, with its tests, its part of the user guide and `docs
 
 ### 1. All tracks
 
-1. **The server lists every track** (`GET /api/tracks`, admin only): the saved ones, and each event's own that was never saved. Each has
-   its line, its obstacles, the length of a lap, and the events with it: their name, place, last race, and whether the track
-   was changed there.
-   - *The lines can't be worked out on every request.* A hundred of them took a third of a second, and the same server
-     times the race. Each is worked out once and kept until its track changes, a few at a time.
-2. **The page,** at `/track/all`: the search, Show, Sort by, the grid, the chosen track, Use, rename, delete and Save by name.
-   - *Using one asks first,* in the words it has now: that changes not in the saved track would be lost, and that sectors may start new
-     records.
-   - *The Track page saves a moment after the last change,* so leaving it has to save at once. Otherwise a late save could
-     land on top of a track just chosen.
-3. **Track's menu,** in the bar and the drawer, usable by mouse, touch and keyboard.
-4. **The Track page:** Save by name takes the place of Saved tracks, and an event with no track opens on the chooser.
-   - *Only when the page is opened.* Clearing a course, or undoing back to an empty one, stays on the map.
-5. **What it replaces goes:** the Saved tracks window, the old list's route, and whatever in `SavedList.jsx` only it used. Light looks keep
-   the rest.
+Built.
 
 ### 2. All formats
 

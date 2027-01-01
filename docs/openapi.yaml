@@ -2522,14 +2522,14 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "400": { description: A parameter is out of range (BAD_DRY_RUN) }
-  /api/events/{id}/track/saved:
+  /api/events/{id}/track/copy:
     post:
-      summary: Give the event a copy of a saved track
+      summary: Give the event a copy of another track
       description: >
-        Replaces the event's course, obstacles, timing points, aspect and layout image with the saved track's
-        (no layout image, when that has none); answers as GET /api/events/{id}/track does. A timing point where
-        this event's races have been timed, and which the saved track has in another place, gets a new id, as one
-        moved with its timer does.
+        Replaces the event's course, obstacles, timing points, aspect and layout image with those of a saved track,
+        `savedTrackId`, or of another event, `eventId` (no layout image, when that has none); answers as
+        GET /api/events/{id}/track does. A timing point where this event's races have been timed, and which the other track
+        has in another place, gets a new id, as one moved with its timer does.
       parameters:
         - name: id
           in: path
@@ -2541,23 +2541,28 @@ paths:
           application/json:
             schema:
               type: object
-              required: [savedTrackId]
+              description: One of the two.
               properties:
                 savedTrackId: { type: integer }
+                eventId: { type: integer }
       responses:
         "200":
           description: The event's track as it now is
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: No such event }
-        "404": { description: No such saved track (NOT_FOUND) }
-  /api/saved-tracks:
+        "400": { description: "No such event, neither track given, or the event's own" }
+        "404": { description: "No such saved track, or nothing drawn at the other event (NOT_FOUND)" }
+  /api/tracks:
     get:
-      summary: The tracks saved for any event to use, by name
+      summary: Every track there is
+      description: >
+        Those saved by name, and each event's own that was never saved, in no order. Events with the same
+        drawing are under one track. An event with nothing drawn has none. The first answer after the server starts takes
+        longer, as it works out each track's line.
       responses:
         "200":
-          description: The saved tracks
+          description: The tracks
           content:
             application/json:
               schema:
@@ -2568,17 +2573,49 @@ paths:
                     items:
                       type: object
                       properties:
-                        id: { type: integer }
-                        name: { type: string }
-                        obstacles: { type: integer, description: How many obstacles stand on it. }
-                        points: { type: array, description: Its line, items: { $ref: "#/components/schemas/TrackSpot" } }
+                        savedTrackId: { type: integer, nullable: true, description: Null for an event's own. }
+                        name: { type: string, nullable: true }
+                        line:
+                          type: array
+                          description: The line from the start/finish, to draw small. Empty until the course makes a loop.
+                          items: { $ref: "#/components/schemas/TrackSpot" }
+                        obstacles:
+                          type: array
+                          description: Those but for the starting grid.
+                          items:
+                            type: object
+                            properties:
+                              kind: { type: string, enum: [gate, flag, tunnel, dive] }
+                              at: { $ref: "#/components/schemas/TrackSpot" }
+                              orientation: { type: number }
                         aspect: { type: number }
+                        size:
+                          type: object
+                          nullable: true
+                          description: The drawing area on the ground, in metres. Null until someone gives the track's real size.
+                          properties:
+                            width: { type: number }
+                            height: { type: integer }
+                        lapMetres: { type: integer, nullable: true }
+                        events:
+                          type: array
+                          description: The events with this track, by their last race, the latest first, and then those with no race.
+                          items:
+                            type: object
+                            properties:
+                              id: { type: integer }
+                              name: { type: string }
+                              location: { type: string, nullable: true }
+                              lastRaceAt: { type: string, format: date-time, nullable: true, description: When its last race finished. }
+                              changed: { type: boolean, description: Whether it has changed there since it was saved or copied. }
                   error: { $ref: "#/components/schemas/ErrorInfo" }
+  /api/saved-tracks:
     post:
       summary: Save an event's track for other events to use
       description: >-
         Keeps a copy of the event's course, obstacles, timing points and layout image. Names are unique,
-        ignoring case (400 DUPLICATE), unless `replace` overwrites the track of that name.
+        ignoring case (400 DUPLICATE), unless `replace` overwrites the track of that name. Other events with exactly
+        the same track, never saved, count as having the saved one too.
       requestBody:
         required: true
         content:
@@ -2591,7 +2628,7 @@ paths:
                 name: { type: string }
                 replace: { type: boolean, description: "Overwrite a saved track of this name, keeping its id." }
       responses:
-        "200": { description: "`id` of the saved track, and `tracks`, the list as it now stands" }
+        "200": { description: "`id` of the saved track" }
         "400": { description: "No name (BAD_VALUE), one already taken without `replace` (DUPLICATE), or nothing drawn at the event" }
   /api/saved-tracks/{id}:
     put:
@@ -2611,7 +2648,7 @@ paths:
               properties:
                 name: { type: string, description: Trimmed; unique ignoring case. }
       responses:
-        "200": { description: "`tracks`, the list as it now stands" }
+        "200": { description: "`id` of the saved track" }
         "400": { description: "No name (BAD_VALUE), or one another saved track has (DUPLICATE)" }
         "404": { description: No such saved track }
     delete:
@@ -2623,7 +2660,7 @@ paths:
           required: true
           schema: { type: integer }
       responses:
-        "200": { description: "`tracks`, the list as it now stands" }
+        "200": { description: "`id` of the saved track" }
         "404": { description: No such saved track }
   /api/lights:
     parameters:
