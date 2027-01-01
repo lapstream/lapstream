@@ -46,7 +46,7 @@ test("an Open event takes a saved format's classes, and one with the same classe
   assert.deepStrictEqual(open.entered().classes, ["Pro", "Sport"]);
 
   const same = await newEvent("SAM", { classes: ["Sport", "PRO"] });
-  assert.deepStrictEqual(await same.asks(SPLIT), { questions: [], notes: [] });
+  assert.deepStrictEqual(await same.asks(SPLIT), { questions: [], notes: [], replaces: null });
   assert.deepStrictEqual(filterIn(await same.build(SPLIT)), ["PRO"], "by the event's own spelling");
   assert.deepStrictEqual(same.entered().classes, ["Sport", "PRO"]);
 });
@@ -75,7 +75,7 @@ test("a saved format for one discipline goes to the one chosen, or to the event'
   assert.deepStrictEqual([...new Set(outs)], ["d2"]);
 
   const one = await newEvent("ONE");
-  assert.deepStrictEqual(await one.asks(PRACTICE), { questions: [], notes: [] });
+  assert.deepStrictEqual(await one.asks(PRACTICE), { questions: [], notes: [], replaces: null });
 });
 
 test("a saved format for two disciplines pairs them by name, asks about the rest, and gives an event with one both", async () => {
@@ -142,7 +142,7 @@ test("a second discipline starts from a format of its own, beside the first's ra
   assert.deepStrictEqual(entrantsView(before).unstarted, ["d2"]);
 
   const source = { preset: "one-final", discipline: "d2" };
-  assert.deepStrictEqual(await event.asks(source), { questions: [], notes: [] });
+  assert.deepStrictEqual(await event.asks(source), { questions: [], notes: [], replaces: null });
   const second = await event.build(source);
   assert.strictEqual(second.status, 200, JSON.stringify(second.body));
   const { graph, evaluation, edit, note } = second.body.data;

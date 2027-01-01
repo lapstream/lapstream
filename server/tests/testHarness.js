@@ -92,4 +92,14 @@ async function makePilots(server, names) {
 // Sends a request to `server`'s API: `call("patch", path, body)`.
 const callerFor = (server) => (method, path, body = {}) => require("supertest")(server)[method](path).send(body);
 
-module.exports = { bootServer, callerFor, scratchStore, testEvent, asChosen, resultRoute, makePilots };
+// Sends one that has to work, and resolves to its answer's `data`.
+function senderFor(server) {
+  const call = callerFor(server);
+  return async (...asked) => {
+    const res = await call(...asked);
+    if (res.status !== 200) throw new Error(`${asked[0]} ${asked[1]} answered ${res.status}: ${JSON.stringify(res.body)}`);
+    return res.body.data;
+  };
+}
+
+module.exports = { bootServer, callerFor, senderFor, scratchStore, testEvent, asChosen, resultRoute, makePilots };

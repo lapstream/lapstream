@@ -296,17 +296,21 @@ module.exports = (ctx) => {
     setEventTiming(copy.id, timing && { ...timing, raceControlTimerSetups: withoutBackgrounds(timing.raceControlTimerSetups) });
 
     // The session createEvent makes takes the first's place, so the copy's sessions are the
-    // original's, in its order.
+    // original's, in its order, without those of a format it had before.
+    const format = ctx.store.getFormat(id);
+    const inFormat = format && new Set((format.graph.frames || []).map((frame) => Number(frame.sessionId)));
     const [made] = ctx.store.listSessions(copy.id);
     const sessionIds = new Map(
-      ctx.store.listSessions(id).map(({ id: sessionId, name: sessionName, raceType }, idx) => [
-        sessionId,
-        idx === 0 ? ctx.store.updateSession(made.id, { name: sessionName, raceType }).id : ctx.store.createSession(copy.id, { name: sessionName, orderNumber: idx + 1, raceType }).id,
-      ])
+      ctx.store
+        .listSessions(id)
+        .filter((session) => !inFormat || inFormat.has(session.id))
+        .map(({ id: sessionId, name: sessionName, raceType }, idx) => [
+          sessionId,
+          idx === 0 ? ctx.store.updateSession(made.id, { name: sessionName, raceType }).id : ctx.store.createSession(copy.id, { name: sessionName, orderNumber: idx + 1, raceType }).id,
+        ])
     );
     const entered = ctx.store.getEntered(id);
     ctx.store.saveEntered(copy.id, entered);
-    const format = ctx.store.getFormat(id);
     if (format) {
       const copied = { ...format.graph, frames: (format.graph.frames || []).map((frame) => ({ ...frame, sessionId: frame.sessionId == null ? null : sessionIds.get(Number(frame.sessionId)) })) };
       const handChanges = ctx.store.getHandChanges(id);

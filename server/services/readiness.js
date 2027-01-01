@@ -163,6 +163,13 @@ function timingNext(timing, timer) {
   return timer && timer.level !== "ok" ? "Measure the timer's backgrounds" : null;
 }
 
+// The names of the format's sessions, in order. An event that changed to another format still has those of the one
+// before.
+function sessionsInFormat(evaluation, sessions) {
+  const inFormat = new Set((evaluation?.graph.frames || []).map((frame) => Number(frame.sessionId)));
+  return sessions.filter(({ id }) => inFormat.has(id)).map(({ name }) => name);
+}
+
 // The format step: its checks, its sessions in order, and what to do next while there is none or it has problems.
 // `format` is the format's ready line.
 function formatStep(evaluation, format, sessionNames) {
@@ -258,7 +265,7 @@ function createReadiness({ raceStore, normalizedStore, adapterManager, recording
       event,
       ready,
       evaluation,
-      sessionNames: raceStore.listSessions(eventId).map((s) => s.name),
+      sessionNames: sessionsInFormat(evaluation, raceStore.listSessions(eventId)),
       nextHeat: feed.derived?.nextHeat || null,
       ownTiming,
     });

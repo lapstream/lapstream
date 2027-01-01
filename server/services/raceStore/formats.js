@@ -53,6 +53,14 @@ module.exports = (ctx) => {
     return version;
   });
 
+  // The ids of the sessions in any version of an event's format.
+  const sessionsOfVersions = (eventId) =>
+    query(
+      `SELECT DISTINCT json_extract(frame.value, '$.sessionId') AS sessionId FROM format_versions v, json_each(v.graph, '$.frames') frame
+        WHERE v.eventId = @eventId AND sessionId IS NOT NULL`,
+      { eventId }
+    ).map(({ sessionId }) => Number(sessionId));
+
   // Each event with a format: its `id`, `name`, `location`, when its last race finished (`lastRaceAt`) and the format's
   // origin, as saveFormatVersion has it.
   const listEventFormats = () =>
@@ -497,6 +505,15 @@ module.exports = (ctx) => {
       })
     );
   }
+
+  // What is done to the line-ups of an event's format beside the format itself, and the checks dismissed about them.
+  const BESIDE_THE_FORMAT = [...LINEUP_TABLES, "hand_changes", "undealt_lineups", "hand_change_steps", "check_dismissals"];
+
+  // Forgets all of it, for an event changing to another format.
+  const forgetLineups = (eventId) => BESIDE_THE_FORMAT.forEach((table) => run(`DELETE FROM ${table} WHERE eventId = @eventId`, { eventId }));
+
+  // Whether forgetting that would lose a pilot moved or withdrawn by hand, or the channels a line-up has been given.
+  const hasLineupChanges = (eventId) => ["hand_changes", "lineup_channels"].some((table) => get(`SELECT 1 AS found FROM ${table} WHERE eventId = @eventId LIMIT 1`, { eventId }));
 
   // Changes who is in a locked line-up, for a late pilot put in it or taken out; it stays locked as it was.
   function setLockedPilots(eventId, nodeId, lineupIndex, pilotIds) {
@@ -1211,6 +1228,7 @@ module.exports = (ctx) => {
     getFormatVersion: versions.at,
     listFormatVersions: versions.list,
     saveFormatVersion,
+    sessionsOfVersions,
     listEventFormats,
     keepFormatSavedAs,
     moveFormatNodes: versions.moveNodes,
@@ -1250,6 +1268,8 @@ module.exports = (ctx) => {
     setLockedPilots,
     shiftLineupLocks,
     pruneLineupLocks,
+    forgetLineups,
+    hasLineupChanges,
     keepLineup,
     setSessionStop,
     setSessionPin,

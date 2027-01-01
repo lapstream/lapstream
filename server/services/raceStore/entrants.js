@@ -2,7 +2,7 @@
 // discipline's `key` is its output on the Entrants node of the event's format. What may change is services/entrants.js's
 // to say.
 module.exports = (ctx) => {
-  const { run, query, transaction } = ctx.db;
+  const { run, get, query, transaction } = ctx.db;
 
   // Who is entered in an event, as the format engine reads it: `pilotIds`, everyone in the order they were entered;
   // `disciplines`, each `{ key, name, pilotIds }` with its own in the order they entered it, an only one's name null;
@@ -33,6 +33,9 @@ module.exports = (ctx) => {
     );
   }
 
+  // Whether a race has been run at the event: started, finished or typed in, those marked Not a race left out.
+  const hasRaced = (eventId) => Boolean(get("SELECT 1 AS found FROM heats WHERE eventId = @eventId AND notARace = 0 LIMIT 1", { eventId }));
+
   // The class names in use, in any event or as a pilot's usual class, one for each however it is capitalised.
   const listClassNames = () =>
     query("SELECT MIN(name) AS name FROM (SELECT name FROM event_classes UNION SELECT usualClass FROM pilots WHERE usualClass IS NOT NULL) GROUP BY LOWER(name) ORDER BY LOWER(name)").map((row) => row.name);
@@ -59,5 +62,5 @@ module.exports = (ctx) => {
     });
   });
 
-  return { getEntered, listClassNames, listRacedPilotIds, saveEntered };
+  return { getEntered, hasRaced, listClassNames, listRacedPilotIds, saveEntered };
 };

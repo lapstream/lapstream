@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { titleOf } from "@/lib/findByEvent";
+import { AskToUse } from "../ChosenPanel";
 import { Button } from "../ui/button";
-import { Dialog } from "../ui/dialog";
 
 // What using another track asks first, over the one the event has, as GET /api/events/:id/track gives it: null when there
 // is nothing there to lose. `shared` is whether another event has the same one.
@@ -50,20 +50,9 @@ export default function UseTrack({ event, track, shared, tone, disabled, toast, 
         {children}
       </Button>
       {asking && (
-        <Dialog
-          title={`Use ${titleOf(track)} for ${event.name}?`}
-          onClose={() => setAsking(null)}
-          footer={
-            <>
-              <Button onClick={() => setAsking(null)}>Cancel</Button>
-              <Button tone="primary" disabled={busy} autoFocus onClick={() => during(copy)}>
-                Use it
-              </Button>
-            </>
-          }
-        >
-          <p className="text-sm text-muted-foreground">{asking}</p>
-        </Dialog>
+        <AskToUse name={titleOf(track)} event={event} busy={busy} onUse={() => during(copy)} onClose={() => setAsking(null)}>
+          {asking}
+        </AskToUse>
       )}
     </>
   );

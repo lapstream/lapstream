@@ -1,6 +1,7 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
+import { Dialog } from "./ui/dialog";
 
 // What is chosen on a page that lists everything of one kind (FindPage.jsx), beside the list. With no room there it
 // stays at the foot of the screen, over the list.
@@ -28,6 +29,25 @@ export const NameButtons = ({ change, onChange, onDelete }) => (
       <Trash2 size={14} aria-hidden="true" />
     </Button>
   </>
+);
+
+// What using the one called `name` at `event` asks first, in the place of the one the event has: what that does, as
+// `children`.
+export const AskToUse = ({ name, event, busy, onUse, onClose, children }) => (
+  <Dialog
+    title={`Use ${name} for ${event.name}?`}
+    onClose={onClose}
+    footer={
+      <>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button tone="primary" disabled={busy} autoFocus onClick={onUse}>
+          Use it
+        </Button>
+      </>
+    }
+  >
+    <p className="text-sm text-muted-foreground">{children}</p>
+  </Dialog>
 );
 
 // What deleting it asks first, in place, with the question as `children`.

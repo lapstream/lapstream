@@ -397,8 +397,8 @@ recording, relay stints); who may judge is [`docs/design/logins.md`](docs/design
   without ffmpeg on PATH.
 
 ## Admin pages
-- **P2** — **All formats:** changing an event to another format before its first race, and how many races each format makes for the
-  number of pilots. Steps 1 and 2 of four are built ([`docs/plans/finding-tracks-and-formats.md`](docs/plans/finding-tracks-and-formats.md)).
+- **P2** — **All formats:** how many races each format makes for the number of pilots. The first three steps of four are built
+  ([`docs/plans/finding-tracks-and-formats.md`](docs/plans/finding-tracks-and-formats.md)).
 - **P3** — **Needs a decision** — **Sharing results, and a club's past events.** One website for everyone
   would make the project responsible for other people's results: hosting, cost, upkeep and staying online.
   The alternative is for each club to host its own, with a WordPress plugin or something similar for other

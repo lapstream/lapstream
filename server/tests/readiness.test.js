@@ -7,7 +7,7 @@ const NOW = Date.parse("2026-11-23T15:00:00Z");
 const MINUTE = 60000;
 
 // A format of one group entering `pilots`, with `checks` as the engine would give them.
-const formatWith = (checks) => ({ graph: { nodes: { g: { type: "rankingGroup" } } }, checks });
+const formatWith = (checks) => ({ graph: { nodes: { g: { type: "rankingGroup" } }, frames: [{ id: "p", sessionId: 1 }, { id: "f", sessionId: 3 }] }, checks });
 
 // The readiness summary over stand-in services: an event with nothing set up, the source stopped,
 // no voice listening. Each `over` key replaces one fact.
@@ -193,7 +193,7 @@ const stepsOf = (summary) => summary.steps.map((s) => [s.key, s.state, s.text, s
 const READY = {
   event: { id: 1, name: "Club night", organiser: "Northfield FPV", location: "Sports hall", resultsUrl: null },
   entered: [1, 2],
-  sessions: [{ name: "Practice" }, { name: "Finals" }],
+  sessions: [{ id: 1, name: "Practice" }, { id: 2, name: "Of the format before" }, { id: 3, name: "Finals" }],
   evaluation: formatWith([{ level: "ok" }]),
   settings: { source: "mock", sourceEnabled: true },
   feed: { status: { state: "connected" }, derived: { nextHeat: { name: "R1 H1", pilots: [{ nickname: "VOLT" }, { name: "Nova Smith" }] } } },

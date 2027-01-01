@@ -351,16 +351,43 @@ function createFormatService({ raceStore }) {
   }
 
   // Goes back to an earlier version by saving it again, so the step back is in the history too.
-  // Positions aren't versioned, so a node that is still on the canvas stays where it is. Wires from a discipline the event has removed since are cut, as nobody flies in it.
+  // Positions aren't versioned, so a node that is still on the canvas stays where it is. Wires from a discipline the
+  // event has removed since are cut, as nobody flies in it.
   function restoreVersion(eventId, version, baseVersion) {
     const old = raceStore.getFormatVersion(eventId, Number(version));
     if (!old) throw new FormatError("That version doesn't exist.", 404, "NOT_FOUND");
-    const graph = placedAsNow(old.graph, raceStore.getFormat(eventId)?.graph);
+    const current = raceStore.getFormat(eventId).graph;
+    const graph = placedAsNow(old.graph, current);
     const offered = raceStore.getEntered(eventId).disciplines.map(({ key }) => key);
     const lost = entrantsWires(graph).some((ref) => !offered.includes(ref.out));
     if (lost) cutEntrantsWires(graph, (ref) => !offered.includes(ref.out));
-    return saveGraph(eventId, graph, { baseVersion, origin: old, note: `Went back to version ${old.version}${lost ? ", without the wires from a discipline the event no longer has" : ""}` });
+    const save = () => saveGraph(eventId, graph, { baseVersion, origin: old, note: `Went back to version ${old.version}${lost ? ", without the wires from a discipline the event no longer has" : ""}` });
+    return isAnotherFormat(graph, current) ? changingFormat(eventId, graph, save) : save();
   }
+
+  const sessionsIn = (graph) => (graph.frames || []).filter((f) => f.sessionId != null).map((f) => Number(f.sessionId));
+
+  // Whether two versions of an event's format are two formats, and not one that has been edited: each format built is
+  // given sessions of its own (sessionFinder).
+  function isAnotherFormat(graph, other) {
+    const [its, others] = [graph, other].map(sessionsIn);
+    return its.length > 0 && others.length > 0 && !its.some((id) => others.includes(id));
+  }
+
+  // Has `save` save `graph` as the event's format in place of a different one. What was done by hand to that one's
+  // line-ups goes first, as built-in formats call their nodes the same and it would be done to this one's. This one's
+  // sessions then lead the event's, its first the active one. The other's stay, out of use, for going back to it.
+  const changingFormat = (eventId, graph, save) =>
+    raceStore.keptTogether(() => {
+      raceStore.forgetLineups(eventId);
+      const version = save();
+      const its = new Set(sessionsIn(graph));
+      const ids = raceStore.listSessions(eventId).map(({ id }) => id);
+      const inOrder = [...ids.filter((id) => its.has(id)), ...ids.filter((id) => !its.has(id))];
+      raceStore.reorderSessions(eventId, inOrder);
+      if (its.size) raceStore.setActiveSession(inOrder[0]);
+      return version;
+    });
 
   // The ids of a session frame's groups that have raced.
   function racedGroupsIn(eventId, graph, frameId) {
@@ -488,19 +515,35 @@ function createFormatService({ raceStore }) {
   }
 
   // What starting from one asks about the event's disciplines and classes, and what it changes there (formatMatch.js).
-  // `discipline`, a key, is as for buildFrom.
+  // `discipline`, a key, is as for buildFrom. `replaces` is what goes with the format there is, or null where nothing
+  // does: its `version`, the names of the `disciplines` it has races for, where there are several, and whether it
+  // `hasLineupChanges`, pilots moved by hand or given their channels.
   function buildQuestions(eventId, { discipline = null, ...source }) {
     const { graph } = sourceFor(eventId, discipline, source);
     if (discipline !== null) disciplineToStart(eventId, discipline, graph);
-    return matchFormat(graph, raceStore.getEntered(eventId), { isChosen: discipline !== null });
+    const entered = raceStore.getEntered(eventId);
+    return { ...matchFormat(graph, entered, { isChosen: discipline !== null }), replaces: discipline === null ? replacedBy(eventId, entered) : null };
+  }
+
+  // What building another format replaces (buildQuestions). Refused once a race has been run, as it is one of this
+  // format's.
+  function replacedBy(eventId, { disciplines }) {
+    const current = raceStore.getFormat(eventId);
+    if (!current) return null;
+    if (raceStore.hasRaced(eventId)) {
+      throw new FormatError(`${raceStore.getEvent(eventId).name} has raced, so it can't change to another format. If that was only a test, mark the race Not a race on Race control first.`, 422, "RACED");
+    }
+    const wired = new Set(entrantsWires(current.graph).map((ref) => ref.out));
+    const its = disciplines.filter(({ key }) => wired.has(key)).map(({ name }) => name);
+    return { version: current.version, disciplines: its.length > 1 ? its : [], hasLineupChanges: raceStore.hasLineupChanges(eventId) };
   }
 
   // Finds a session of each name a new format asks for: one already called that, else an empty default one
-  // ("Session 1", made with every new event), renamed, else a new one.
-  // None in `framed`, which other races are in.
-  function sessionFinder(eventId, framed) {
+  // ("Session 1", made with every new event), renamed, else a new one. None that a version of the event's format has, as
+  // going back to it brings back its sessions as they were.
+  function sessionFinder(eventId) {
     const sessions = raceStore.listSessions(eventId);
-    const taken = new Set(framed);
+    const taken = new Set(raceStore.sessionsOfVersions(eventId));
     return (wanted) => {
       const named = sessions.find((s) => !taken.has(s.id) && s.name.toLowerCase() === wanted.toLowerCase());
       const spare = sessions.find((s) => !taken.has(s.id) && s.heatCount === 0 && /^Session \d+$/.test(s.name));
@@ -513,14 +556,15 @@ function createFormatService({ raceStore }) {
     };
   }
 
-  // Builds an event's format from another (sourceFor), for whoever is entered, with `answers` to what
-  // it asks (buildQuestions). With a `discipline`, by its key, it is added to the format the event has, as that one's
-  // races. All of it or nothing, as the event can gain disciplines, classes and sessions with it. Answers the version,
-  // and `nodeIds`, the nodes added to a format there was.
+  // Builds an event's format from another (sourceFor), for whoever is entered, with `answers` to what it asks
+  // (buildQuestions). Until the first race it can replace one the event has. With a `discipline`, by its key, it is
+  // added to that one, as that discipline's races. All of it or nothing, as the event can gain disciplines, classes and
+  // sessions with it. Answers the version, and `nodeIds`, the nodes added to a format there was.
   const buildFrom = (eventId, { discipline: wanted = null, ...source }, answers = {}, baseVersion = null) =>
     raceStore.keptTogether(() => {
       const { graph: format, note, origin } = sourceFor(eventId, wanted, source);
       const { discipline, current } = wanted === null ? {} : disciplineToStart(eventId, wanted, format);
+      const replaces = discipline ? null : replacedBy(eventId, raceStore.getEntered(eventId));
       const problem = problemWith(matchFormat(format, raceStore.getEntered(eventId), { isChosen: Boolean(discipline) }), answers);
       if (problem) throw new FormatError(problem, 400, "UNANSWERED");
       const { graph: fitted, entered } = fitFormat(format, raceStore.getEntered(eventId), discipline ? { ...answers, discipline: wanted } : answers);
@@ -529,11 +573,14 @@ function createFormatService({ raceStore }) {
       raceStore.saveEntered(eventId, entered);
       const its = entered.disciplines.find(({ key }) => key === (wanted ?? answers.discipline));
       if (its?.name && !format.disciplines) nameAfter(fitted, its.name, entered.disciplines.filter((d) => d !== its).map((d) => d.name));
-      const sessionFor = sessionFinder(eventId, (current?.graph.frames || []).map((f) => Number(f.sessionId)));
+      const sessionFor = sessionFinder(eventId);
       fitted.frames = (fitted.frames || []).map(({ label, ...frame }) => ({ ...frame, sessionId: sessionFor(label || frame.id) }));
       // Fitted before saving, so the note doesn't call a new format's first line-ups a change.
       const { graph } = fitLineups(fitted, { entered });
-      if (!discipline) return { version: saveGraph(eventId, graph, { baseVersion, note, origin }) };
+      if (!discipline) {
+        const save = () => saveGraph(eventId, graph, { baseVersion, note, origin });
+        return { version: replaces ? changingFormat(eventId, graph, save) : save() };
+      }
       const nodeIds = joinFormat(current.graph, graph, entered.disciplines);
       return { version: saveGraph(eventId, current.graph, { baseVersion, origin: {}, note: `${discipline.name ?? "Races"}: ${note.charAt(0).toLowerCase()}${note.slice(1)}` }), nodeIds };
     });

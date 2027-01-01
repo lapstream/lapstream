@@ -46,8 +46,15 @@ The format takes whoever is on the event's **Entrants** tab. You can [enter pilo
 
 ![The formats in a list, with the description and a picture of the chosen one beside it, and a button to use it](/images/choose-a-format.png)
 
-You only get this choice once for each event, or once for each [discipline](./pilots-and-teams#disciplines) if it has several. Afterwards you can change anything in the format, but to start again
-from a different one, make a new event.
+Afterwards you can change anything in the format on the Format page. If the event has several [disciplines](./pilots-and-teams#disciplines), you choose a format for each.
+
+### If you change your mind {#change}
+
+You can change to another format until the event's first race. Rest the mouse on **Format** in the top bar and click **All formats**, choose the one you want, then click **Use at** with the event's name.
+
+Everyone you entered stays entered. The old format stays in the event's [list of versions](../reference/format#version), so you can go back to it, but any pilots you moved by hand go back to where the draw put them. If the event has several disciplines, the new format replaces the races of all of them.
+
+If you have run a race only to try the timing, mark it [Not a race](../reference/race-control#races-that-ran) on the Race control page first.
 
 ### If it asks about disciplines or classes {#names}
 

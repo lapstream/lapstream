@@ -23,11 +23,11 @@ const LIST = () => [
 // A format of one session, which says which it is, with `parts` of its own.
 const viewOf = (name, parts) =>
   formatView({ graph: { nodes: {}, frames: [{ id: "f1", nodes: [] }] }, sessions: [{ frame: "f1", name: `${name} session`, sessionId: 1, raceType: null }], ...parts });
-const QUIET = { questions: [], notes: [] };
+const QUIET = { questions: [], notes: [], replaces: null };
 
 // Answers the page's events and formats. `held.formats` is the list, which the changes made here change as the server
-// would; `held.asks` is what building from each built-in format asks, by its key; and `held.sent` collects every write
-// as [method, path, body]. Spring Series has no format until one is built.
+// would; `held.asks` is what building from each built-in format answers, by its key; and `held.sent` collects every
+// write as [method, path, body]. Spring Series has no format until one is built.
 async function answer(page, { formats = LIST(), asks = {} } = {}) {
   const held = { formats, asks, sent: [], built: false };
   const refuse = (route, status, code, message = code) => route.fulfill({ status, json: { data: null, error: { code, message } } });
@@ -157,6 +157,41 @@ test("an event with no format opens on choosing one, which is built once what it
   await expect(page.getByRole("heading", { name: "Spring Series" })).toBeVisible();
   expect(held.sent).toEqual([["POST", "/api/events/2/format/build", { preset: "one-final", answers: { "class:Elite": "Sport" } }]]);
   expect(errors).toEqual([]);
+});
+
+test("an event that has a format changes to another once it is agreed what goes", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const replaces = { version: 3, disciplines: ["5-inch", "Tinywhoop"], hasLineupChanges: true };
+  const held = await answer(page, { asks: { practice: { ...QUIET, replaces } } });
+  await page.goto("/format/all");
+  await expect(chosen(page).getByRole("heading", { level: 2 })).toHaveText("One final", LOADED);
+  await expect(button(chosen(page), "Use at Winter Open"), "it is the event's own").toHaveCount(0);
+
+  await row(page, "Practice").click();
+  const dialog = page.getByRole("dialog");
+  await button(chosen(page), "Use at Winter Open").click();
+  await expect(dialog.getByRole("heading")).toHaveText("Use Practice for Winter Open?");
+  await expect(dialog).toContainText("with its races for 5-inch and Tinywhoop");
+  await expect(dialog).toContainText("changed by hand");
+  await shoot(page, "all-formats/another");
+  await button(dialog, "Cancel").click();
+  await expect(dialog).toBeHidden();
+  expect(held.sent).toEqual([]);
+
+  await button(chosen(page), "Use at Winter Open").click();
+  await button(dialog, "Use it").click();
+  await expect(page).toHaveURL(/\/format\/canvas$/);
+  expect(held.sent).toEqual([["POST", "/api/events/1/format/build", { preset: "practice", answers: {}, baseVersion: 3 }]]);
+  expect(errors).toEqual([]);
+});
+
+test("an event that has raced says it keeps its format", async ({ page }) => {
+  await answer(page);
+  await page.goto("/format/all?event=4");
+  await row(page, "Practice").click(LOADED);
+  await expect(chosen(page).getByText("Autumn Cup has raced, so it keeps the format it has.")).toBeVisible();
+  await expect(chosen(page).getByRole("link", { name: "Open", exact: true })).toBeVisible();
+  await expect(chosen(page).getByRole("button", { name: /^Use at/ })).toHaveCount(0);
 });
 
 test("a format nobody saved by name can be used at another event, and saved by name for the next", async ({ page }) => {

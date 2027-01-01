@@ -1023,6 +1023,9 @@ The list has three parts:
 what it looks like and which events used it. **Open** shows it on this page, to look round it or change it. To see it as it was at
 an event, click the event under **Used at**.
 
+**To use one at the event**, click **Use at** with the event's name. The button is there until the event's first race. If the event has
+a format already, this [replaces it](../event/choosing-a-format#change).
+
 **A built-in format** has a blue frame when it is open, and it can't be changed. **Save a copy to edit** makes a saved format of it
 that you can change.
 
@@ -1055,7 +1058,7 @@ its list of versions. A file made with a newer version of Lapstream may need you
 
 Every change to the format saves a new version, so this list works as your undo. It shows the current
 version, and clicking it lists every saved one. **Go back to this** saves an old version again as the
-newest, so nothing is lost. Moving a node on the canvas doesn't make a new version, and nor does
+newest, so nothing is lost. If the event has changed to another format, the old one is in the list too. Moving a node on the canvas doesn't make a new version, and nor does
 [moving a pilot](#draw-hand-changes), which has an Undo of its own.
 
 **During an event:** going back is refused if it would change a line-up that has raced, or leave a group

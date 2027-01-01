@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
-const { bootServer, callerFor } = require("./testHarness");
+const { bootServer, callerFor, senderFor } = require("./testHarness");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
@@ -11,11 +11,7 @@ const { run } = require("../db/db");
 // what an event's was built from, and whether it has been changed since.
 
 const call = callerFor(server);
-const sent = async (...asked) => {
-  const res = await call(...asked);
-  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-  return res.body.data;
-};
+const sent = senderFor(server);
 const listed = async (matches) => (await request(server).get("/api/formats")).body.data.filter(matches);
 const hasEvent = (id) => ({ events }) => events.some((event) => event.id === id);
 const idsOf = ({ events }) => events.map(({ id }) => id);

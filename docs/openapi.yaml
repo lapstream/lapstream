@@ -1554,8 +1554,8 @@ paths:
       summary: Duplicate event
       description: >
         A new event, "<name> (copy)" and not active, set up like this one: its settings, penalty
-        list, timing (its timers' backgrounds left out, as they are the venue's), sessions,
-        entrants, current format, track map and layout image, lights' look, and overlay CSS. Nothing the event recorded is copied (races, results, line-up locks, judging flags,
+        list, timing (its timers' backgrounds left out, as they are the venue's), entrants,
+        current format and its sessions, track map and layout image, lights' look, and overlay CSS. Nothing the event recorded is copied (races, results, line-up locks, judging flags,
         recordings, commentary, pilot aliases), nor its published results URL.
       parameters:
         - name: id
@@ -2248,7 +2248,8 @@ paths:
       description: >-
         Saves that version's graph again as a new version, so the step back is in the
         history too. Positions aren't versioned, so nodes still in the format stay where
-        they are.
+        they are. Where the event has changed to another format since, that one's hand changes go and the old
+        one's sessions are in use again, its first the active one.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
         - name: version
@@ -2273,8 +2274,9 @@ paths:
         (ignoring case), and `questions` asks about the rest: which of the event's disciplines a format for
         one is for, which one each of the format's others is, and which of the format's classes each of the
         event's others races with. `notes` says what the event takes on: the classes of a format that
-        separates them, where the event is Open to everyone, and any disciplines it doesn't have. Give
-        `preset`, `savedFormatId` or `eventId`, as for the POST.
+        separates them, where the event is Open to everyone, and any disciplines it doesn't have.
+        `replaces` is what goes with the format the event has. Give `preset`, `savedFormatId` or `eventId`, as
+        for the POST, which also has the refusals.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
         - name: preset
@@ -2316,14 +2318,23 @@ paths:
                                   value: { type: string }
                                   label: { type: string }
                       notes: { type: array, items: { type: string } }
+                      replaces:
+                        type: object
+                        nullable: true
+                        description: Null where the event has no format yet, or with a `discipline`, which is added to it.
+                        properties:
+                          version: { type: integer, description: "The format's version, for the POST's baseVersion." }
+                          disciplines: { type: array, items: { type: string }, description: "Those it has races for, where there are several." }
+                          hasLineupChanges: { type: boolean, description: "Whether pilots have been moved in its line-ups by hand or given channels, which isn't kept." }
                   error: { nullable: true }
     post:
       summary: Build the format from a saved one, a built-in one or another event's
       description: >-
         `preset` builds from a built-in format, `savedFormatId` from a saved one, and `eventId` from the one that another
         event has now, without the pilots placed by hand in it; GET /api/formats lists them all. Each is a fixed graph, reshaped in the
-        editor afterwards. Sessions it needs are found by name, or an empty default session
-        is renamed, or they are created. It is built for whoever is entered
+        editor afterwards. The sessions it needs are made, but for an empty default session, which is renamed. Until the
+        event's first race it can take the place of the format there is, as its next version, and what was done by hand to the line-ups goes.
+        After it, 422 RACED. A race marked Not a race doesn't count. It is built for whoever is entered
         (`/api/events/{eventId}/entrants`), and the event takes on what the GET's `notes` say. `answers`
         has an option's `value` for each of its `questions`, by `id`. 404 for an unknown
         preset, saved format or event, or one with no format (NO_FORMAT), 400 when none is given, 400 OWN_FORMAT for the event's own,

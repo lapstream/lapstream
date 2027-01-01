@@ -182,7 +182,8 @@ Later, as they are needed: combined points across events, and team relays (below
   `sessions` stays as the name, race type and live flag behind each session frame, and holds its
   stop and the race pinned to run next. Its `orderNumber` is the one order the
   sessions run in: `getFormat` hands the engine the frames sorted by it, so the order frames
-  were added to the graph means nothing. The session panel moves a session through
+  were added to the graph means nothing. An event that changed to another format has the old one's sessions too, after
+  its own ([All formats](#all-formats)). The session panel moves a session through
   `updateSession` `set.place`, which renumbers the format's sessions and is not a version.
 - **Sessions that take turns** are in the graph's `turns`, each `{ sessions, by }`: the frames, and whether they swap by
   `round` or by `race` (`formatEngine/turns.js`; why is in [`entrants.md`](../ideas/entrants.md#taking-turns)). They are kept
@@ -404,6 +405,15 @@ was inside that. Format's menu in the navigation leads to it
   - *The id of a deleted saved format stays* (ids aren't used again), so the events that used it are still one entry and not one each.
 - **An event can start from another event's format,** saved by name or not. It takes a copy of it as it is now, without the pilots placed by
   hand or the sessions.
+- **An event can change to another format until its first race,** once the user agrees to what goes: that event's format, with the races of
+  every discipline it has. Everyone entered stays entered, and the old format stays in the versions. Before, the only way was a new event.
+  - *A race counts for this from its start,* and so does one typed in or in no format slot, as all of them were flown for the format there is. One
+    marked Not a race doesn't, so trying the timer out doesn't settle the format.
+  - *Each format an event has is given sessions of its own,* even where the one before had one with the same name. An old version holds its
+    sessions by their ids, so going back to it has to find them as they were, names and race types too. They stay in the
+    database, where nothing lists a session that is not in the format. Two versions with no session in common are therefore two formats.
+  - *What was done by hand to the line-ups goes,* and so do locks, channels given out and dismissed checks, when changing and when going
+    back. The built-in formats call their nodes the same, so a pilot moved in one would turn up moved in the next.
 - **An event with no format opens on it,** and so does a discipline with no races yet (`&discipline=<key>`), for which
   the formats for several disciplines are left out. What a format asks about disciplines and classes is above the button that uses it.
   - *A second discipline can have the same races as the first,* by using the event's own format for it.

@@ -17,6 +17,13 @@ const LOOKING = { find: "", format: "" };
 const chosenOf = (found, { format, find }, eventId) =>
   found.find((item) => keyOf(item) === format) ?? (find ? null : found.find((item) => isAt(item, eventId))) ?? found[0];
 
+// Whether a format is still to be chosen for the event, or for its `discipline`, and whether the event has raced with
+// the one it has.
+function stageOf(formats, event, discipline) {
+  const at = formats.flatMap(({ events }) => events).find(({ id }) => id === event?.id);
+  return { isChoosing: Boolean(event) && (Boolean(discipline) || !at), hasRaced: !discipline && Boolean(at?.lastRaceAt) };
+}
+
 function titleFor(event, discipline, isChoosing) {
   if (!isChoosing) return "All formats";
   return `Choose a format for ${discipline?.name ?? event.name}`;
@@ -34,7 +41,7 @@ export default function AllFormats({ event, discipline, toast }) {
   const groups = useMemo(() => findFormats(formats ?? [], { find: looking.find, isForOne }), [formats, looking.find, isForOne]);
   if (formats === null) return <p className="p-4 text-sm text-muted-foreground">Loading…</p>;
 
-  const isChoosing = Boolean(event) && (isForOne || !formats.some((format) => isAt(format, eventId)));
+  const { isChoosing, hasRaced } = stageOf(formats, event, discipline);
   const found = groups.flatMap(({ items }) => items.map(({ format }) => format));
   const chosen = chosenOf(found, looking, isForOne ? null : eventId);
   const all = isForOne ? formats.filter(({ disciplines }) => disciplines < 2).length : formats.length;
@@ -55,7 +62,7 @@ export default function AllFormats({ event, discipline, toast }) {
   const panel = file ? (
     <ImportedFile list={list} isForOne={isForOne} onAdded={(id) => look({ format: `saved-${id}`, find: "" })} />
   ) : (
-    chosen && <ChosenFormat key={keyOf(chosen)} format={chosen} event={event} discipline={discipline} isChoosing={isChoosing} list={list} onSave={save} onRemove={remove} />
+    chosen && <ChosenFormat key={keyOf(chosen)} format={chosen} event={event} discipline={discipline} isChoosing={isChoosing} hasRaced={hasRaced} list={list} onSave={save} onRemove={remove} />
   );
   return (
     <FindPage
