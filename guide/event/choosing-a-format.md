@@ -20,7 +20,10 @@ works](../explanation/how-a-format-works).
 | The same, but each class qualifies separately | [Separate qualifying for each class](#class-qualifying) | 8 or more | 24 to 30 |
 | Flying for fun, with no result | [Practice](#practice) | Up to 8 | As many as you like |
 
-The number of races includes 3 rounds of qualifying. You don't have to know exactly how many pilots are coming. The formats with qualifying make enough heats for everyone you enter, and
+The number of races includes 3 rounds of qualifying. To see it for another number of pilots, type how many you expect in the **Pilots** box on the [All formats](../reference/format#all-formats)
+page, which does the same for the formats you have saved.
+
+You don't have to know exactly how many pilots are coming. The formats with qualifying make enough heats for everyone you enter, and
 the tiered finals make enough finals too. If somebody drops out or turns up late before racing starts, the number changes by itself.
 
 ### Have you got time for it? {#time}
@@ -38,7 +41,7 @@ are running late, [stop after the round being flown](../reference/race-control#s
 
 1. Make sure that the event is the [active one](./events#active) and that its pilots are [in the Roster](./pilots-and-teams).
 2. Click **Format** in the top bar. If the event has no format yet, the page says **Choose a format for** and the event's name.
-3. Click a format in the list to see what it is for and what it looks like. Your own [saved formats](../reference/format#save-by-name) are listed first, then the built-in formats, then the ones that only your past events have. To find one, type its name, an event that used it, or a month, such as "March".
+3. Click a format in the list to see what it is for and what it looks like. Your own [saved formats](../reference/format#save-by-name) are listed first, then the built-in formats, then the ones that only your past events have. To find one, type its name, an event that used it, or a month, such as "March". Beside each is how many races it would be for the number in the **Pilots** box.
 4. Answer any questions that appear above the picture. They are about [disciplines and classes](#names), so most events have none.
 5. Click **Use at** with the event's name.
 

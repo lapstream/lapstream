@@ -106,12 +106,18 @@ function createFormatService({ raceStore }) {
     return playForward(start.graph, start.state, params, (group) => raceStore.resolveGroupFormat(eventId, group));
   }
 
-  // The event's format compared at two turnouts, from the start and with made-up pilots (turnouts.js).
-  function turnoutsView(eventId, query) {
+  // The event's format to play from its start with made-up pilots, as savedFormats.js's toPlay.
+  function toPlay(eventId) {
     const saved = raceStore.evaluateEventFormat(eventId);
     if (!saved) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
-    return compareTurnouts(query, (params) => played(eventId, saved, params));
+    const { seed, scoringLaps, eventRules, sessionNames, entered } = saved.state;
+    const { disciplines, classes } = entered;
+    const about = JSON.stringify([saved.graph, seed, scoringLaps, eventRules, sessionNames, disciplines.map(({ key, name }) => [key, name]), classes]);
+    return { about, play: (params) => played(eventId, saved, params) };
   }
+
+  // The event's format compared at two turnouts (turnouts.js).
+  const turnoutsView = (eventId, query) => compareTurnouts(query, toPlay(eventId).play);
 
   // The event's format as it would start with `field` made-up pilots.
   function madeUpStart({ graph, state }, field) {
@@ -874,6 +880,7 @@ function createFormatService({ raceStore }) {
   return {
     view,
     dryRunView,
+    toPlay,
     turnoutsView,
     saveGraph,
     saveEntered,

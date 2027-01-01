@@ -6,19 +6,18 @@ import { ToastProvider, useToast } from "../../components/Toast";
 import AllFormats from "../../components/format/AllFormats";
 import useEventAsked from "../../hooks/useEventAsked";
 
-// The one of the event's disciplines that `key` names, `{ key, name }`: undefined while it loads, and null where there
-// is none.
-function useDiscipline(eventId, key, toast) {
-  const [disciplines, setDisciplines] = useState(null);
+// Who is entered in the event, as GET /api/events/:id/entrants answers: undefined while it loads, and null where there
+// is no event or it can't be read.
+function useEntered(eventId, toast) {
+  const [entered, setEntered] = useState(undefined);
   useEffect(() => {
-    if (!key || !eventId) return;
-    api.get(`/api/events/${eventId}/entrants`).then(
-      (entered) => setDisciplines(entered.disciplines),
-      (error) => toast(error.message, "error")
-    );
-  }, [eventId, key, toast]);
-  if (!key || !eventId) return null;
-  return disciplines ? (disciplines.find((one) => one.key === key) ?? null) : undefined;
+    if (!eventId) return;
+    api.get(`/api/events/${eventId}/entrants`).then(setEntered, (error) => {
+      toast(error.message, "error");
+      setEntered(null);
+    });
+  }, [eventId, toast]);
+  return eventId ? entered : null;
 }
 
 // The All formats page, one level above an event's own format (docs/design/format-graph.md, "All formats").
@@ -27,12 +26,17 @@ function AllFormatsContent() {
   const [params] = useSearchParams();
   const toast = useToast();
   const event = useEventAsked(toast);
-  const discipline = useDiscipline(event?.id, params.get("discipline"), toast);
+  const entered = useEntered(event?.id, toast);
+  const key = params.get("discipline");
 
-  if (event === undefined || discipline === undefined) return <AdminLayout active="format" />;
+  // Without the disciplines it would offer to change the whole event's format, and not the one asked for.
+  const isUnread = Boolean(key && event) && entered === null;
+  if (event === undefined || entered === undefined || isUnread) return <AdminLayout active="format" />;
+  const discipline = entered?.disciplines.find((one) => one.key === key) ?? null;
+  const flying = entered?.entrants.filter(({ disciplines }) => !discipline || disciplines.includes(discipline.key)) ?? [];
   return (
     <AdminLayout active="format" event={event} fill>
-      <AllFormats key={`${event?.id}:${discipline?.key}`} event={event} discipline={discipline} toast={toast} />
+      <AllFormats key={`${event?.id}:${discipline?.key}`} event={event} discipline={discipline} entered={flying.length} toast={toast} />
     </AdminLayout>
   );
 }

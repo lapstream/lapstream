@@ -1023,6 +1023,13 @@ The list has three parts:
 what it looks like and which events used it. **Open** shows it on this page, to look round it or change it. To see it as it was at
 an event, click the event under **Used at**.
 
+**To see how many races each would be**, look at the right of the list. The numbers are for the pilots you have entered, or for 24 if
+nobody is entered yet. Type how many you expect in the **Pilots** box, and they change. [Open](./glossary#open) sessions are counted
+with 3 rounds, as you decide on the day how many to fly. A format that doesn't suit that many pilots says so instead:
+
+- **Needs** and a number means that some of its races would have nobody in them with fewer pilots than that.
+- **Up to** and a number means that it has no room for more, so some of your pilots wouldn't fly.
+
 **To use one at the event**, click **Use at** with the event's name. The button is there until the event's first race. If the event has
 a format already, this [replaces it](../event/choosing-a-format#change).
 

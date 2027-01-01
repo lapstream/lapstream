@@ -15,6 +15,7 @@ const state = require("./services/state");
 const raceStore = require("./services/raceStore");
 const { createFormatLibrary } = require("./services/formatLibrary");
 const { createFormatService } = require("./services/formatService");
+const { createRaceCounts } = require("./services/raceCounts");
 const { createSavedFormatService } = require("./services/savedFormats");
 const { createTrackLibrary } = require("./services/trackLibrary");
 const { createResultsLock } = require("./services/resultsLock");
@@ -133,6 +134,7 @@ function republishScores() {
 }
 
 const formatService = createFormatService({ raceStore });
+const savedFormatService = createSavedFormatService({ raceStore });
 const resultsLock = createResultsLock({ raceStore });
 // The races race control has run, read back from their logs, and scoring them again.
 const finishedRaces = createFinishedRaces({ raceStore, raceLogDir });
@@ -361,7 +363,8 @@ const app = createApp({
   raceStore,
   formatService,
   formatLibrary: createFormatLibrary({ raceStore }),
-  savedFormatService: createSavedFormatService({ raceStore }),
+  savedFormatService,
+  raceCounts: createRaceCounts({ formatService, savedFormatService }),
   trackLibrary: createTrackLibrary({ raceStore }),
   resultsLock,
   normalizedStore,

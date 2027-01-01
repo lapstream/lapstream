@@ -27,6 +27,8 @@ const { getPreset } = require("../server/services/formatEngine/presets");
 const { serializeEvaluation } = require("../server/services/formatEngine/serialize");
 const { turnsView } = require("../server/services/formatEngine/turnViews");
 const { createFormatLibrary } = require("../server/services/formatLibrary");
+const { createRaceCounts } = require("../server/services/raceCounts");
+const { createSavedFormatService } = require("../server/services/savedFormats");
 const { createTrackLibrary } = require("../server/services/trackLibrary");
 const { enteredOf, evaluateFormat, fitLineups } = require("../server/tests/formatFixture");
 
@@ -426,8 +428,16 @@ async function openAllFormats(page, { isNew = false } = {}) {
     "**/api/events/1/format": isNew ? null : presetView("tiered-finals", ROSTER),
     "**/api/formats": createFormatLibrary({ raceStore }).list(),
     "**/api/events/1/format/build*": { questions: [], notes: [] },
+    "**/api/events/1/entrants": { disciplines: [{ key: "out", name: null }], classes: [], entrants: [] },
     "**/api/format-presets/*/format": presetView("tiered-finals", ROSTER),
     "**/api/saved-formats/*/format": presetView("one-final", ROSTER),
+  });
+  const { toPlay } = createSavedFormatService({ raceStore: { resolveGroupFormat: (eventId, group) => ({ scoringLaps: 3, ...group }) } });
+  const counts = createRaceCounts({ savedFormatService: { toPlay } });
+  await page.route("**/api/formats/races?*", async (route) => {
+    const { pilots, preset, savedFormatId, eventId } = Object.fromEntries(new URL(route.request().url()).searchParams);
+    const like = preset ?? (savedFormatId ? own[savedFormatId - 1].like : likeOf(eventId));
+    await route.fulfill({ json: { data: await counts.count({ pilots, preset: like }), error: null } });
   });
   await page.goto(isNew ? "/format" : "/format/all");
 }

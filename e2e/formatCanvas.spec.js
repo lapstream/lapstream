@@ -2,6 +2,7 @@
 // says about why it can't be edited. The format's routes are answered here by the real engine, on a
 // format held in the test, so the page behaves as it would against the server and nothing is saved.
 const { test, expect } = require("@playwright/test");
+const { answerRaces } = require("./fixtures/formatEvents");
 const { settle } = require("./fixtures/openOverlay");
 const { shoot } = require("./fixtures/shoot");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
@@ -155,11 +156,13 @@ test("a discipline with no races yet is started from a format of its own, from t
   const held = await answer(page);
   held.graph.entered.disciplines = [{ key: "out", name: "5-inch", pilotIds: [1, 2] }, { key: "d2", name: "Tinywhoop", pilotIds: [3] }];
   held.graph = applyEdit(held.graph, { op: "connect", from: { node: "entrants", out: "out" }, to: { node: "draw", in: "in" } }, { disciplines: held.graph.entered.disciplines }).graph;
+  const flying = [["out"], ["out"], ["d2"]].map((disciplines, i) => ({ pilotId: i + 1, disciplines }));
+  await answerRaces(page);
   const sent = [];
   const listed = { savedFormatId: null, preset: null, description: null, disciplines: 1, startedFrom: null, events: [] };
   const formats = [{ ...listed, savedFormatId: 7, name: "Both kinds", disciplines: 2 }, { ...listed, preset: "practice", name: "Practice" }];
   await page.route("**/api/events", (route) => route.fulfill({ json: { data: [{ id: 1, name: "Test Event", isActive: 1 }], error: null } }));
-  await page.route("**/api/events/1/entrants", (route) => route.fulfill({ json: { data: { disciplines: held.graph.entered.disciplines }, error: null } }));
+  await page.route("**/api/events/1/entrants", (route) => route.fulfill({ json: { data: { disciplines: held.graph.entered.disciplines, entrants: flying }, error: null } }));
   await page.route("**/api/formats", (route) => route.fulfill({ json: { data: formats, error: null } }));
   await page.route("**/api/format-presets/practice/format", (route) => route.fulfill({ json: { data: { ...held.view(), madeUpPilots: [] }, error: null } }));
   await page.route("**/api/events/1/format/build*", (route) => {
@@ -175,6 +178,7 @@ test("a discipline with no races yet is started from a format of its own, from t
   await panel.getByRole("link", { name: "Start Tinywhoop from a format" }).click();
   await expect(page.getByRole("heading", { name: "Choose a format for Tinywhoop" })).toBeVisible();
   await expect(page.locator("[data-format]"), "one for several disciplines can't be for one of them").toHaveText([/^Practice/]);
+  await expect(page.getByLabel("Pilots", { exact: true }), "those in this discipline").toHaveValue("1");
   const use = page.getByRole("button", { name: "Use for Tinywhoop" });
   await use.click();
   await expect(page.getByText("The format already has races for Tinywhoop.")).toBeVisible();

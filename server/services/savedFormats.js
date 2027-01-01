@@ -134,9 +134,22 @@ function createSavedFormatService({ raceStore }) {
     return { ...viewOf(raceStore, open, result), dryRun };
   }
 
+  const playOpened = (open, params) => playForward(withoutHandDraws(open.graph), open.state, params, (group) => raceStore.resolveGroupFormat(null, group));
+
   function played(source, params) {
     const open = opened(source, params.field);
-    return { open, ...playForward(withoutHandDraws(open.graph), open.state, params, (group) => raceStore.resolveGroupFormat(null, group)) };
+    return { open, ...playOpened(open, params) };
+  }
+
+  // One, or what is in a `file`, for raceCounts.js to count its races: `play(params)` plays it from its start, and
+  // `about` is the same until that could come out differently.
+  function toPlay({ file = null, ...source }) {
+    if (file !== null) {
+      const { graph } = readFormatFile(file);
+      return { about: JSON.stringify(graph), play: (params) => guarded(() => playOpened(entering(raceStore, graph, params.field, "library:file"), params)) };
+    }
+    const { graph } = source.preset == null ? savedFormat(raceStore, source.id) : builtIn(source.preset);
+    return { about: JSON.stringify(graph), play: (params) => played(source, params) };
   }
 
   // One compared at two turnouts.
@@ -204,7 +217,7 @@ function createSavedFormatService({ raceStore }) {
 
   const exportFile = (id) => fileOf(savedFormat(raceStore, id));
 
-  return { view, dryRunView, turnoutsView, edit, restoreVersion, moveNodes, lookAtFile, importFile, exportFile };
+  return { view, dryRunView, turnoutsView, toPlay, edit, restoreVersion, moveNodes, lookAtFile, importFile, exportFile };
 }
 
 module.exports = { createSavedFormatService };

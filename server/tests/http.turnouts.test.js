@@ -1,13 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { bootServer, callerFor } = require("./testHarness");
+const { bootServer, callerFor, readerFor } = require("./testHarness");
 
 const server = bootServer();
 
 // A format compared at a smallest and a largest turnout, each played to its end with made-up pilots.
 
 const call = callerFor(server);
-const get = async (path) => (await call("get", path)).body.data;
+const get = readerFor(server);
 const builtIn = (key, query = "") => get(`/api/format-presets/${key}/format/turnouts${query}`);
 const codes = (checks) => checks.map((c) => c.code);
 

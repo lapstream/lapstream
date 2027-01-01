@@ -28,6 +28,9 @@ function emptyLineups({ graph, ev }) {
   });
 }
 
+// How many rounds a format's open sessions are taken to run, or null with none.
+const openRoundsIn = ({ nodes }) => (Object.values(nodes).some((n) => n.repeats === "open") ? USUAL_ROUNDS : null);
+
 // The checks that fail, by what they are about: `{ code, level, node, text, more }`, `more` being how many others there are of
 // the same kind on the same node, which differ only in their races.
 function failures({ checks }) {
@@ -68,8 +71,8 @@ function compareTurnouts(query, play) {
     smallest: { ...small.about, emptyLineups: smallLineups, checks: smallChecks },
     largest: { ...large.about, emptyLineups: largeLineups, checks: largeChecks },
     both: { emptyLineups: sameLineups, checks: sameChecks },
-    openRounds: Object.values(large.graph.nodes).some((n) => n.repeats === "open") ? USUAL_ROUNDS : null,
+    openRounds: openRoundsIn(large.graph),
   };
 }
 
-module.exports = { compareTurnouts };
+module.exports = { compareTurnouts, emptyLineups, openRoundsIn };

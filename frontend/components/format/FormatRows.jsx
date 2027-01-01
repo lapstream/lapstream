@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { dayOf, isAt, racedAt, titleOf } from "@/lib/findByEvent";
+import { RacesShort } from "./RaceCounts";
 import { keyOf, kindOf } from "./findFormats";
 
 // The line under a format's name: the event the search found it by, or what helps to tell it from the others.
@@ -21,9 +22,9 @@ function Note({ item: { format, by }, eventId }) {
   return format.events.length ? "Not raced yet" : "Not used yet";
 }
 
-// The formats to choose from, `groups` as findFormats lists them. The up and down arrow keys go from one to the next,
-// choosing it.
-export default function FormatRows({ groups, picked, eventId, onPick }) {
+// The formats to choose from, `groups` as findFormats lists them, each with its races (useRaceCounts' `countOf`). The
+// up and down arrow keys go from one to the next, choosing it.
+export default function FormatRows({ groups, picked, eventId, countOf, onPick }) {
   const list = useRef(null);
   const moveBy = (e) => {
     const way = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -62,7 +63,12 @@ export default function FormatRows({ groups, picked, eventId, onPick }) {
                       key === picked && "bg-secondary outline-2 -outline-offset-2 outline-selected hover:bg-secondary"
                     )}
                   >
-                    <span className="block truncate font-cond text-[16px] font-semibold leading-[1.3]">{titleOf(item.format)}</span>
+                    <span className="flex items-center gap-3">
+                      <span className="min-w-0 flex-1 truncate font-cond text-[16px] font-semibold leading-[1.3]">{titleOf(item.format)}</span>
+                      <span className="whitespace-nowrap text-[13px] text-muted-foreground">
+                        <RacesShort count={countOf(item.format)} />
+                      </span>
+                    </span>
                     <span className="mt-px block truncate text-[13px] leading-snug text-muted-foreground">
                       <Note item={item} eventId={eventId} />
                     </span>

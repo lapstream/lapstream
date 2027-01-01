@@ -8,13 +8,13 @@ const { FormatError } = require("../services/formatError");
 // built-in ones, each opened on the Format page as an event's format is (/api/events/:eventId/format,
 // routes/formats.js). A saved format can be edited there and a built-in format can't, and a saved format can be a file,
 // to give to someone else. See docs/design/format-graph.md.
-module.exports = function createSavedFormatRouter({ raceStore, formatLibrary, savedFormatService }) {
+module.exports = function createSavedFormatRouter({ raceStore, formatLibrary, savedFormatService, raceCounts }) {
   const router = express.Router();
   router.use("/api/saved-formats", express.json({ limit: "20mb" }));
 
-  const answering = (act) => (req, res) => {
+  const answering = (act) => async (req, res) => {
     try {
-      ok(res, act(req));
+      ok(res, await act(req));
     } catch (error) {
       fail(res, error);
     }
@@ -28,6 +28,12 @@ module.exports = function createSavedFormatRouter({ raceStore, formatLibrary, sa
   }
 
   router.get("/api/formats", answering(() => formatLibrary.list()));
+
+  // How many races one of them makes for some number of pilots, the format named as for building one from it.
+  router.get(
+    "/api/formats/races",
+    answering(({ query: { pilots, savedFormatId, preset, eventId } }) => raceCounts.count({ pilots, savedFormatId, preset, eventId }))
+  );
 
   router.get("/api/format-presets/:key/format", answering(({ params }) => savedFormatService.view({ preset: params.key })));
   router.get("/api/format-presets/:key/format/dry-run", answering(({ params, query }) => savedFormatService.dryRunView({ preset: params.key }, query)));
@@ -46,6 +52,7 @@ module.exports = function createSavedFormatRouter({ raceStore, formatLibrary, sa
 
   // What a file holds, before it is saved.
   router.post("/api/saved-formats/file", answering(({ body = {} }) => savedFormatService.lookAtFile(body.file)));
+  router.post("/api/saved-formats/file/races", answering(({ body: { file = "", pilots } = {} }) => raceCounts.count({ file, pilots })));
   router.get("/api/saved-formats/:id/file", byId("saved format", (id) => savedFormatService.exportFile(id)));
 
   router.put(

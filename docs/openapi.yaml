@@ -2514,6 +2514,22 @@ paths:
                               location: { type: string, nullable: true }
                               lastRaceAt: { type: string, format: date-time, nullable: true, description: "When its last race finished, those marked Not a race left out." }
                   error: { nullable: true }
+  /api/formats/races:
+    get:
+      summary: How many races a format makes for a number of pilots
+      description: >-
+        One of the formats /api/formats lists, named by one of `savedFormatId`, `preset` and `eventId` (the format that event has), and
+        played to its end with that many made-up pilots, as the `turnouts` of each are. An answer is kept until the format changes. Ask for
+        one at a time, as a count takes up to a tenth of a second for 64 pilots, and the race timing waits for it.
+      parameters:
+        - { name: pilots, in: query, schema: { type: integer, minimum: 1, maximum: 256, default: 12 } }
+        - { name: savedFormatId, in: query, schema: { type: integer } }
+        - { name: preset, in: query, description: A built-in format's key., schema: { type: string } }
+        - { name: eventId, in: query, schema: { type: integer } }
+      responses:
+        "200": { $ref: "#/components/responses/RaceCount" }
+        "400": { description: "No format named (BAD_REQUEST), or the number is out of range (BAD_DRY_RUN)" }
+        "404": { description: "No such format (NOT_FOUND), or the event has none (NO_FORMAT)" }
   /api/format-presets/{key}/format:
     get:
       summary: A built-in format, opened as a saved format is
@@ -2964,6 +2980,23 @@ paths:
             It isn't a saved format file (NOT_A_FORMAT), a newer Lapstream made it (NEWER_FILE), or something in it couldn't be used
             (INVALID_FORMAT). The message is worded for the user.
         "422": { description: Its wires go round in a circle (LOOP) }
+  /api/saved-formats/file/races:
+    post:
+      summary: How many races the format in a file makes for a number of pilots
+      description: As /api/formats/races, for a file that isn't saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, description: "The file's text." }
+                pilots: { type: integer, minimum: 1, maximum: 256, default: 12 }
+      responses:
+        "200": { $ref: "#/components/responses/RaceCount" }
+        "400": { description: "As /api/saved-formats/file, or the number is out of range (BAD_DRY_RUN)" }
   /api/saved-formats/{id}/file:
     get:
       summary: A saved format as a file
@@ -4218,6 +4251,25 @@ components:
       type: http
       scheme: bearer
   responses:
+    RaceCount:
+      description: How many races the format makes
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  pilots: { type: integer }
+                  races: { type: integer }
+                  done: { type: boolean, description: "Whether that is all of them. False for a format that never ends, which is stopped after 1000." }
+                  openRounds: { type: integer, nullable: true, description: How many rounds its open sessions are taken to run. Null with none. }
+                  openSessions: { type: array, items: { type: string }, description: The names of its open sessions. }
+                  isOneRace: { type: boolean, description: "Whether it is one line-up flown as often as anyone likes, so that the number of races means nothing." }
+                  needs: { type: integer, nullable: true, description: "The fewest pilots that leave none of its line-ups empty, where this many leave some." }
+                  room: { type: integer, nullable: true, description: "How many pilots it has room for, where some of this many would never fly." }
+              error: { $ref: "#/components/schemas/ErrorInfo" }
     Lights:
       description: The lights as they now stand
       content:

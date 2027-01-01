@@ -102,4 +102,7 @@ function senderFor(server) {
   };
 }
 
-module.exports = { bootServer, callerFor, senderFor, scratchStore, testEvent, asChosen, resultRoute, makePilots };
+// What a read answers, without the envelope.
+const readerFor = (server) => async (path) => (await callerFor(server)("get", path)).body.data;
+
+module.exports = { bootServer, callerFor, readerFor, senderFor, scratchStore, testEvent, asChosen, resultRoute, makePilots };

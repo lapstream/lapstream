@@ -1,3 +1,4 @@
+const { setImmediate: turn } = require("node:timers/promises");
 const { courseLine } = require("../shared/trackLine.mjs");
 const { byLastRace } = require("./raceStore/utils");
 
@@ -5,7 +6,6 @@ const { byLastRace } = require("./raceStore/utils");
 // see, and it takes a tenth of the points.
 const SLACK = 0.0007;
 
-const turn = () => new Promise((resolve) => setImmediate(resolve));
 const rounded = (n) => Math.round(n * 1e4) / 1e4;
 
 // `points` without those nearer than SLACK to the straight line between the ones kept.

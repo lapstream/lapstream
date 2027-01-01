@@ -8,6 +8,7 @@ import { Button, buttonClass } from "../ui/button";
 import { inputClass, textareaClass } from "../ui/input";
 import { BuildQuestions, useBuildQuestions } from "./BuildQuestions";
 import { About, FormatName, PictureOf } from "./FormatSummary";
+import { RacesInFull } from "./RaceCounts";
 import SaveFormat from "./SaveFormat";
 import { kindOf, placeOf, sourceOf } from "./findFormats";
 import { ACTIVE_EVENT, addressOf } from "./formatAddress";
@@ -180,9 +181,10 @@ function UseNote({ event, discipline, isChoosing, hasRaced }) {
 
 // The format chosen on the All formats page: what it is, what is done with it, its picture, and the events that used
 // it. `event` is the one the page is for, or null, and `discipline` the one of its disciplines. `isChoosing` is whether
-// it has no format yet, and `hasRaced` whether it is too late to change the one it has. `list` is useFormats', and
-// `onSave(name)` and `onRemove()` keep it chosen through the change.
-export default function ChosenFormat({ format, event, discipline, isChoosing, hasRaced, list, onSave, onRemove }) {
+// it has no format yet, and `hasRaced` whether it is too late to change the one it has. `count` is how many
+// races it makes (useRaceCounts), `list` is useFormats', and `onSave(name)` and `onRemove()` keep it chosen through the
+// change.
+export default function ChosenFormat({ format, event, discipline, isChoosing, hasRaced, count, list, onSave, onRemove }) {
   // "describe", "delete", "save" or "use" while that is being done.
   const [asking, setAsking] = useState(null);
   const close = () => setAsking(null);
@@ -193,6 +195,7 @@ export default function ChosenFormat({ format, event, discipline, isChoosing, ha
   return (
     <>
       <Heading format={format} name={name} isDescribing={asking === "describe"} list={list} onAsk={setAsking} />
+      <RacesInFull count={count} />
       {canUse && <BuildQuestions asked={building.asked} />}
       {asking === "delete" ? (
         <AskDelete busy={list.busy} onDelete={onRemove} onKeep={close}>

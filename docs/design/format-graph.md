@@ -419,6 +419,17 @@ was inside that. Format's menu in the navigation leads to it
   - *A second discipline can have the same races as the first,* by using the event's own format for it.
 - **The event it is for is in the address** (`?event=<id>`), as a format is often chosen before its event is active.
 - **A file is looked at in the place of the format chosen,** before it is added to the user's own.
+- **The Pilots box says how many races each format makes** for that many pilots, or that it has too few or no room for them
+  (`raceCounts.js`). That and the time it takes are what an organiser chooses by, and only the user guide had it. The box starts at how many
+  are entered, in the discipline where it is for one, or 24 with nobody entered, and the address keeps what is typed in it.
+  - *Each is played to its end, as the turnouts check does,* so All formats and the Format page say the same. A bracket's last race may run only if
+    needed, which depends on the made-up results, so a count made any other way could be one out.
+  - *Too few is when a line-up stays empty,* and the fewest that fill them all is found by trying other numbers. *No room is when somebody never flies.*
+    Where a format with races for one class leaves the rest out, it says neither, as no number of pilots would change that.
+  - *One format at a time, each kept until it changes.* A count takes 5 to 100 ms for up to 64 pilots, and about a second for 256, and the timing runs
+    in the same process. All of them at once would hold it up for over half a second at every change of the number, so the page asks for the
+    next once it has one, starting with the format being looked at.
+  - *Open sessions count 3 rounds,* and the panel says which they are. One line-up flown over and over has no number of races, and says "Any number".
 - **The pictures have made-up pilots in them,** an event's too. It is the format that is being chosen, and not what came of it there.
 
 ## Built-in formats

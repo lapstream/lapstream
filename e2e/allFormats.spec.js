@@ -3,7 +3,7 @@
 // the server's own tests cover what each change makes.
 const fs = require("node:fs/promises");
 const { test, expect } = require("@playwright/test");
-const { EVENTS, reply, signInWithEvents } = require("./fixtures/formatEvents");
+const { EVENTS, answerRaces, enteredBy, reply, signInWithEvents } = require("./fixtures/formatEvents");
 const { formatView } = require("./fixtures/formatView");
 const { shoot } = require("./fixtures/shoot");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
@@ -107,6 +107,58 @@ test("a format is found by the month an event used it, and Back from it comes ba
   await button(page, "Show every format").click();
   await expect(rows(page)).toHaveCount(4);
   expect(errors).toEqual([]);
+});
+
+test("each format says what it comes to for the pilots entered, or for a number typed in", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await answer(page);
+  await page.route("**/api/events/1/entrants", (route) => reply(route, enteredBy(20)));
+  await answerRaces(page, ({ savedFormatId, preset, eventId }, pilots) => {
+    if (savedFormatId) return { races: pilots * 2, openRounds: 3, openSessions: ["Saturday", "Sunday"] };
+    if (preset === "one-final") return pilots < 9 ? { needs: 9 } : {};
+    if (preset === "practice") return pilots > 8 ? { room: 8 } : { isOneRace: true };
+    return eventId === "4" ? { races: 1 } : {};
+  });
+  await page.goto("/format/all?format=saved-7");
+  const pilots = page.getByLabel("Pilots", { exact: true });
+  await expect(pilots).toHaveValue("20", LOADED);
+  await expect(rows(page)).toHaveText([/^Club night40 races/, /^One final12 races/, /^PracticeUp to 8 pilots/, /^Autumn Cup1 race(?!s)/]);
+  await expect(chosen(page).getByText("With 20 pilots, it has 40 races, counting 3 rounds of Saturday and Sunday.")).toBeVisible();
+  await row(page, "Practice").click();
+  await expect(chosen(page).getByText("It has room for 8 pilots, so 12 of your 20 wouldn't fly.")).toBeVisible();
+  await shoot(page, "all-formats/pilots");
+
+  await pilots.fill("6");
+  await expect(rows(page)).toHaveText([/^Club night12 races/, /^One finalNeeds 9 pilots/, /^PracticeAny number/, /^Autumn Cup1 race/]);
+  await expect(chosen(page).getByText("It is one race, which you can fly as many times as you like.")).toBeVisible();
+  await row(page, "One final").click();
+  await expect(chosen(page).getByText("With 6 pilots, some of its races would be empty. It needs at least 9.")).toBeVisible();
+
+  await pilots.fill("");
+  await pilots.blur();
+  await expect(pilots, "a box left empty goes back to the number shown").toHaveValue("6");
+  await page.reload();
+  await expect(pilots).toHaveValue("6", LOADED);
+  await expect(row(page, "Practice")).toContainText("Any number");
+  expect(errors).toEqual([]);
+});
+
+test("formats are counted one at a time, and a count for a number since changed isn't shown", async ({ page }) => {
+  await answer(page);
+  await answerRaces(page, (source, pilots) => ({ races: pilots }));
+  const waiting = [];
+  await page.route("**/api/formats/races?*pilots=24", (route) => waiting.push(route));
+  await page.goto("/format/all?format=builtin-practice");
+  const pilots = page.getByLabel("Pilots", { exact: true });
+  await expect(pilots, "with nobody entered").toHaveValue("24", LOADED);
+  await expect.poll(() => waiting.length).toBeGreaterThan(0);
+
+  await pilots.fill("30");
+  await expect(rows(page)).toHaveText([/30 races/, /30 races/, /30 races/, /30 races/]);
+  const asked = waiting.map((route) => new URL(route.request().url()).searchParams.get("preset"));
+  expect(new Set(asked), "only the one being looked at, as the rest wait for it").toEqual(new Set(["practice"]));
+  await Promise.all([page.waitForEvent("requestfinished", (request) => request.url().endsWith("pilots=24")), ...waiting.map((route) => route.fallback())]);
+  await expect(rows(page)).toHaveText([/30 races/, /30 races/, /30 races/, /30 races/]);
 });
 
 test("the arrow keys go through the list, choosing each, and on a phone it fits the screen over the one chosen", async ({ page }) => {
@@ -315,6 +367,7 @@ test("a saved format is exported as a file, and a file is looked at before it is
   await choose("Club night.json", text);
   await expect(chosen(page).getByText("You already have a format called Club night.")).toBeVisible();
   await expect(chosen(page).getByText("Made with Lapstream 0.6.1. It names no pilots.")).toBeVisible();
+  await expect(chosen(page).getByText("With 24 pilots, it has 12 races.")).toBeVisible();
   await shoot(page, "all-formats/file");
   expect(held.sent).toEqual([]);
   await button(chosen(page), "Keep both").click();

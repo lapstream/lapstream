@@ -1,7 +1,9 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { Upload } from "lucide-react";
 import { Button } from "../ui/button";
 import { About, FormatName, Picture } from "./FormatSummary";
+import { RacesInFull } from "./RaceCounts";
+import useRaceCounts from "./useRaceCounts";
 
 // Adding a format somebody has exported to the user's own. `list` is useFormats'.
 
@@ -32,9 +34,13 @@ export function ImportButton({ list }) {
 }
 
 // What the file holds, before it is saved, or why it can't be. `isForOne` is whether the page is choosing a format for
-// one discipline. `onAdded(id)` is told of the saved format it becomes.
-export function ImportedFile({ list, isForOne, onAdded }) {
+// one discipline, and `pilots` how many to count its races for. `onAdded(id)` is told of the saved format it becomes.
+export function ImportedFile({ list, isForOne, pilots, onAdded }) {
   const { file, busy, closeFile } = list;
+  const countOf = useRaceCounts(
+    useMemo(() => (file.problem ? [] : [file]), [file]),
+    pilots
+  );
   const add = async (how) => {
     const id = await list.addFile(how);
     if (id !== null) onAdded(id);
@@ -54,6 +60,7 @@ export function ImportedFile({ list, isForOne, onAdded }) {
     <>
       <FormatName name={file.name} />
       {file.description && <About>{file.description}</About>}
+      <RacesInFull count={countOf(file)} />
       {file.isTaken && <p className="text-sm text-warn">You already have a format called {file.name}.</p>}
       {isForOne && file.disciplines > 1 && <p className="text-sm text-warn">It has races for {file.disciplines} disciplines, so you can add it to your formats but not use it for one of them.</p>}
       <div className="flex flex-wrap gap-1.5">
