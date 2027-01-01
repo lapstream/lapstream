@@ -42,6 +42,8 @@ test("the ffmpeg path is shown but not editable, and detecting devices names no 
   const settings = { recordingEnabled: true, recordingFfmpegPath: "C:/tools/ffmpeg.exe", recordingInputArgs: "", recordingEncoder: "libx264", recordingPostRollSeconds: 10 };
   await page.route("**/api/settings", (route) => route.fulfill({ json: { data: settings, error: null } }));
   await page.route("**/api/status", (route) => route.fulfill({ json: { data: { connection: { wsPort: "3001" }, recording: { state: "idle", judgingEvent: true, detectedEncoders: [], error: null } }, error: null } }));
+  // Or the page asks for the penalties of whichever event is active on the server.
+  await page.route("**/api/events/active", (route) => route.fulfill({ json: { data: null, error: null } }));
   const asked = page.waitForRequest("**/api/ffmpeg/devices");
   await page.route("**/api/ffmpeg/devices", (route) => route.fulfill({ json: { data: { platform: "win32", devices: [], warning: null }, error: null } }));
   await page.goto("/judging/setup");
