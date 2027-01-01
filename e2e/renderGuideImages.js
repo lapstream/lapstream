@@ -12,6 +12,7 @@ const path = require("node:path");
 const { chromium } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
+const { formatView } = require("./fixtures/formatView");
 const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
 const { buildHeadsUpFrame } = require("./fixtures/headsUpFrame");
 const { openOnFrame } = require("./fixtures/openOverlay");
@@ -22,8 +23,10 @@ const { STOPPED, RUNNING, YOURS, answerSettings, answerTimers, fpvgateTimer, lap
 const { STARTER_LOOK } = require("../server/shared/looks.mjs");
 const { colorForFrequency } = require("../server/services/channelColor");
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("../server/services/formatEngine/brackets");
-const { getPreset, listPresets } = require("../server/services/formatEngine/presets");
+const { getPreset } = require("../server/services/formatEngine/presets");
 const { serializeEvaluation } = require("../server/services/formatEngine/serialize");
+const { turnsView } = require("../server/services/formatEngine/turnViews");
+const { createFormatLibrary } = require("../server/services/formatLibrary");
 const { enteredOf, evaluateFormat, fitLineups } = require("../server/tests/formatFixture");
 
 const OUT_DIR = path.resolve(__dirname, "../guide/public/images");
@@ -325,23 +328,42 @@ async function openDemoLights(page, on = []) {
   await page.mouse.move(0, 0);
 }
 
-// Tiered finals built for these pilots, as the server's view of it, before anyone has flown.
-function tieredFinalsView(pilots) {
-  const graph = structuredClone(getPreset("tiered-finals").graph);
-  graph.entered = enteredOf(pilots.map((pilot) => pilot.id));
-  const sessions = graph.frames.map((frame, idx) => {
+// A built-in format built for these pilots, as the server's view of it, before anyone has flown. `classOf` is each one's class,
+// by pilot, where the format has classes.
+function presetView(key, pilots, classOf = {}) {
+  const graph = structuredClone(getPreset(key).graph);
+  graph.entered = enteredOf(pilots.map((pilot) => pilot.id), classOf);
+  graph.frames.forEach((frame, idx) => {
     frame.sessionId = idx + 1;
-    return { frame: frame.id, name: frame.label, sessionId: frame.sessionId, active: idx === 0 };
   });
   const { graph: fitted } = fitLineups(graph);
-  const evaluation = serializeEvaluation(fitted, evaluateFormat(fitted, { runs: {} }));
-  return { eventId: EVENT.id, version: 1, note: "", savedAt: null, graph: fitted, entered: graph.entered, evaluation, sessions, brackets: Object.entries(BRACKET_NAMES), ironmanBrackets: IRONMAN_BRACKETS, singleBrackets: SINGLE_BRACKETS, teams: [], categories: [], madeUpPilots: pilots.map((pilot) => ({ pilotId: pilot.id, name: pilot.name })) };
+  const state = { runs: {}, stops: {}, sessionNames: Object.fromEntries(fitted.frames.map((frame) => [frame.id, frame.label])) };
+  const evaluated = { ...evaluateFormat(fitted, state), state };
+  const turns = turnsView(fitted, evaluated.ev, state);
+  return formatView({
+    eventId: EVENT.id,
+    graph: fitted,
+    entered: graph.entered,
+    evaluation: serializeEvaluation(fitted, evaluated),
+    sessions: fitted.frames.map(({ id, label, sessionId }) => ({ frame: id, name: label, sessionId, active: false, stop: null, pinned: null, ...turns.get(id) })),
+    brackets: Object.entries(BRACKET_NAMES),
+    ironmanBrackets: IRONMAN_BRACKETS,
+    singleBrackets: SINGLE_BRACKETS,
+    teams: [],
+    madeUpPilots: pilots.map((pilot) => ({ pilotId: pilot.id, name: pilot.name })),
+  });
 }
+
+const CATEGORIES = [
+  { id: 1, name: "Club Members", pilotIds: [1, 2, 4, 5, 7, 8] },
+  { id: 2, name: "Over 40", pilotIds: [2, 3, 7] },
+  { id: 3, name: "Beginner", pilotIds: [5, 6] },
+];
 
 Object.assign(PICTURES, {
   "choose-a-format": async (page) => {
     await page.setViewportSize({ width: 1440, height: 800 });
-    await answerReads(page, { "**/api/format-presets/*/format": tieredFinalsView(ROSTER.slice(0, 12)), "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": null, "**/api/format-presets": listPresets(), "**/api/format-templates": [], "**/api/events/1/format/template*": { questions: [], notes: [] } });
+    await answerReads(page, { "**/api/format-presets/*/format": presetView("tiered-finals", ROSTER.slice(0, 12)), "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": null, "**/api/format-presets": createFormatLibrary({ raceStore: null }).listBuiltIns(), "**/api/format-templates": [], "**/api/events/1/format/template*": { questions: [], notes: [] } });
     await page.goto("/format");
     return page.locator("main", { has: page.getByRole("heading", { name: "Choose a format to start from" }) });
   },
@@ -349,11 +371,21 @@ Object.assign(PICTURES, {
   "finals-pilots": async (page) => {
     const pilots = [...ROSTER, { ...ROSTER[0], id: ROSTER.length + 1 }];
     await page.setViewportSize({ width: 1500, height: 900 });
-    await answerReads(page, { "**/api/events/active": EVENT, "**/api/pilots": pilots, "**/api/events/1/format": tieredFinalsView(pilots) });
+    await answerReads(page, { "**/api/events/active": EVENT, "**/api/pilots": pilots, "**/api/events/1/format": presetView("tiered-finals", pilots) });
     await page.goto("/format?node=finals-seeding");
     await button(page, "Edit").click();
     await button(page, /^Line-ups/).click();
     return page.getByText("All line-ups", { exact: true }).locator("xpath=../../..");
+  },
+  "taking-turns": async (page) => {
+    const classOf = Object.fromEntries(ROSTER.map(({ id }) => [id, id % 2 ? "Pro" : "Sport"]));
+    await page.setViewportSize({ width: 1500, height: 900 });
+    await answerReads(page, { "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": presetView("class-qualifying", ROSTER, classOf) });
+    await page.goto("/format");
+    await button(page, "Edit").click();
+    await page.getByRole("link", { name: "Preview" }).click();
+    await page.locator("main").getByRole("button", { name: "Pro Qualifying", exact: true }).click();
+    return page.getByRole("complementary").getByText("Taking turns", { exact: true }).locator("xpath=ancestor::section[1]");
   },
   "entrants": async (page) => {
     const classOf = ["Pro", "Sport", "Pro", "Sport", "Sport", "Pro", "Sport", "Pro"];
@@ -374,11 +406,18 @@ Object.assign(PICTURES, {
     return page.getByRole("complementary").filter({ has: button(page, "Duplicate") });
   },
   "pilot-details": async (page) => {
-    await answerReads(page, { "**/api/pilots": ROSTER, "**/api/teams": [{ id: 1, name: "Night Owls", color: "#e8b23a" }], "**/api/pilot-aliases*": [] });
+    const [havoc, ...others] = ROSTER;
+    await answerReads(page, { "**/api/pilots": [{ ...havoc, usualClass: "Pro" }, ...others], "**/api/categories": CATEGORIES, "**/api/class-names": ["Pro", "Sport"], "**/api/teams": [{ id: 1, name: "Night Owls", color: "#e8b23a" }], "**/api/pilot-aliases*": [] });
     await page.route(/\/media\/headshot\?/, (route) => route.fulfill({ path: path.join(DEMO, "demo-headshots", FACES[0]) }));
     await page.goto("/roster");
     await button(page, /Havoc/).click();
     return page.getByRole("dialog").locator("> *").first();
+  },
+  "categories": async (page) => {
+    await page.setViewportSize({ width: 1240, height: 900 });
+    await answerReads(page, { "**/api/pilots": ROSTER.slice(0, 8), "**/api/categories": CATEGORIES });
+    await page.goto("/roster/categories");
+    return [page.getByLabel("Search by name or team"), page.getByRole("table", { name: "Pilots and their categories" }), page.getByRole("region", { name: "Categories" })];
   },
   "track-map-trace": async (page) => {
     await openDemoTrack(page, { layout: true });

@@ -112,6 +112,8 @@ A **category** is a label that you give to pilots, such as Club Members, Over 40
 2. Click **Add a category**, and type its name.
 3. Tick the pilots who are in it. To see only the pilots in one category, or those in none, use the list above the ticks.
 
+![The Categories tab, with a tick for each category a pilot is in, and the list of categories beside them](/images/categories.png){width=690}
+
 You can also tick a pilot's categories, or add a new one, in their details on the **Pilots** tab.
 
 Categories never change who races whom. That is what [classes](#classes) are for. Once you have some, you can:

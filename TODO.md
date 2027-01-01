@@ -234,9 +234,6 @@ In the order the app lists them. A new timer is brought up with
     pass, with the timers side by side and a drone carried past both.
 
 ## Formats, ranking and scoring
-- **P2** — **Entrants belong to the event, not the format.** They are stored with the event now, and
-  entered on the Events page, with the event's disciplines and classes, and an event can have several results. What is left is sessions
-  taking turns, designed in [`docs/ideas/entrants.md`](docs/ideas/entrants.md) with the order to build it.
 - **P3** — **A false alarm when Combined points adds up different pilots.** With 6 pilots in one ranking and 4 in another,
   2 of them in both, the Format page says "6 of 8 entrants reach the event result" until both have raced. Until then
   the node keeps as many seats as its longest ranking has (`points` in `evaluate.js`), not one for each pilot who may

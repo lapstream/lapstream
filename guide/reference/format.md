@@ -897,7 +897,11 @@ built-in format [Separate qualifying for each class](../event/choosing-a-format#
 - **Race by race** swaps at every race: Pro H1, Sport H1, Pro H2, Sport H2 and so on. If one session has more heats, its extra ones end the
   round, so that everyone has flown as many rounds as each other.
 
-Under them is the start of the order you will get. [Preview](#views) shows the sessions together, with their races in that
+Under them is the start of the order you will get.
+
+![Pro Qualifying's settings, with Sport Qualifying ticked to take turns with it round by round, and the order that makes: Pro R1, Sport R1, Pro R2, Sport R2](/images/taking-turns.png){width=329}
+
+[Preview](#views) shows the sessions together, with their races in that
 order. They are all active at once, so you don't change session between turns, and each keeps its own rules, results and settings.
 
 Finals are set separately from qualifying. If you leave them alone, they run one after the other, and if you tick them, they
