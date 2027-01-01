@@ -40,6 +40,9 @@ each pilot's signal drawn on a timeline.[\*](#notes) It points out laps that loo
 changes the timer's own data, so every correction can be undone. If Lapstream stops in the middle of a
 race, start it again and the race carries on with its laps kept.
 
+A pilot who is hard to detect can have a threshold of their own, which follows them from race to race.[\*](#notes) Profiles keep
+a set of levels for each place you fly, so you don't type them in again.
+
 It's built for four kinds of timer,[\*](#notes) and a virtual one lets you try everything with no hardware:
 
 <table>
@@ -68,7 +71,7 @@ time in every sector as well as their lap times.[\*](#notes) You can mix types, 
 the start/finish line and cheaper ones round the lap. Results only ever come from the start/finish line,
 so a split timer that misses a drone or stops working never changes one.
 
-![The Timing page with a LapRF on the start/finish line, an FPVGate at the first timing point, a RotorHazard timer at the third, and the second still free to add one](docs/screenshots/timing.png)
+![The Timing page with a LapRF on the start/finish line, an FPVGate at the first timing point, a RotorHazard timer at the third, the second still free to add one, and the LapRF's settings beside them](docs/screenshots/timing.png)
 
 ### Fair results
 
@@ -82,14 +85,23 @@ Events that already run another timing system can use Lapstream
 for formats and overlays: a small bridge writes that system's races as **race frames**, a short JSON
 format, to a file or a URL, and Lapstream reads them. A recorded event replays the same way.
 
+### Pilots, classes and disciplines
+
+Enter pilots in an event before or after you build its format, and add the ones who turn up late. An event can be
+open to everyone or split into classes, such as Pro and Sport, and can have several disciplines, such as 5-inch and
+Tinywhoop, each with a format and a winner of its own. Categories, such as club members or over 40s, have leaderboards
+of their own without changing who races whom.
+
+![An event's Entrants tab: each pilot with the disciplines they fly in and their class](guide/public/images/entrants.png)
+
 ### Formats, nearly any you can think of
 
 Most race software offers a list of formats to pick from.
-Lapstream lets you draw your own: a graph of building blocks, such as qualifying rounds, ranking groups,
+Lapstream has nine to start from, and lets you draw your own: a graph of building blocks, such as qualifying rounds, ranking groups,
 brackets and finals, wired together however your event runs.[\*](#notes) For example, you can:
 
 - seed a bracket from several qualifying groups
-- run classes side by side
+- run classes side by side, or have them take turns, so one charges batteries while the other flies[\*](#notes)
 - carry qualifying on into a later session
 - follow a rule book exactly, with the FAI and MultiGP double-elimination brackets built in.
 
@@ -97,7 +109,7 @@ Races fill the format's slots as they're run, so the standings, the next heat's 
 route through the event are always current.
 
 A **dry run** plays the whole event through with made-up results, so you can check a format before anyone
-flies.
+flies, and compare the smallest and largest turnout you expect. Save a format you like to your library, and share it with another club as a file.
 
 ![The Format page's canvas: twelve pilots drawn into three qualifying heats, then MultiGP's double elimination and the event result, played through by a dry run](docs/screenshots/format-canvas.png)
 
@@ -147,9 +159,12 @@ left to set up, then shows how the day is going.
 | Race control on an FPVGate, with its ESP32-C5 receiver | 🚧 · built, and tested with one drone walked and flown past it; no full race yet |
 | Race control on a NaeTime timer | 🚧 · built, but not tried on a real timer yet |
 | Split timing, with more than one timer in a race | 🚧 · built, but run only on virtual timers so far |
+| Custom thresholds for a pilot, and profiles of levels | 🚧 · built, but custom thresholds not tried on a real timer yet |
 | Alongside another timing system, reading its race frames from a file or URL | ✅ · needs a bridge for that system |
 | Replaying a recorded event | ✅ |
 | Formats: qualifying, ranking groups, FAI and MultiGP double elimination, single elimination | ✅ |
+| Classes, disciplines and categories, and sessions that take turns | ✅ · tried with made-up races, not at an event yet |
+| A library of formats, shared as files | ✅ |
 | Formats: team relays, triple elimination | ⬜ |
 | Overlays for OBS, per-event styling, logos and sponsors | ✅ |
 | Live track map | ✅ · with one timer, pilots' positions are corrected only once a lap |
@@ -176,10 +191,11 @@ on RotorHazard and FPVGate, so clubs can race on timers they can afford. The res
   practice day first. An earlier version ran the overlays at a real event, alongside another timing system.
 - **Timers:** the LapRF has been tested indoors, and the FPVGate with one drone. RotorHazard and NaeTime
   haven't timed a real drone yet.
+- **Custom thresholds:** they haven't been tried on a real timer yet.
 - **Split timing:** it has only run on virtual timers so far.
 - **Lights:** two of them have followed a race, over Wi-Fi. Twenty or more at once are still to be tried.
 - **Formats:** the aim is to run any format an organiser can describe. Team relays and triple elimination
-  are still to come.
+  are still to come. Sessions that take turns haven't been used at an event yet.
 - **Judging:** it's only partly built.
 - **Linux:** it has been tried on Linux Mint only. The overlays work in a browser there, but nobody has
   tried them in OBS on Linux yet, or recorded a race.

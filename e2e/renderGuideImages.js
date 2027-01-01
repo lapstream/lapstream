@@ -162,6 +162,12 @@ const PICTURES = {
     await openRaceControl(page, { count: 3, size: { width: 1100, height: 800 } });
     return page.locator("[data-lane='1']");
   },
+  // With a custom threshold on, so the icon has its dot and Reset can be clicked.
+  "threshold-panel": async (page) => {
+    await openRaceControl(page, { count: 2, customs: [{ seat: 0, ofDefault: 0.8, on: true }], size: RACE_WINDOW });
+    await page.getByRole("button", { name: /^KPV's threshold/ }).click();
+    return [page.locator("[data-lane='1']"), page.getByRole("dialog", { name: "KPV's threshold" })];
+  },
   "race-bar-staged": async (page) => raceBar(page, controlStatus()),
   "race-bar-racing": async (page) => {
     await openRaceControl(page, { count: 3, size: RACE_WINDOW });

@@ -66,6 +66,17 @@ You can still add a pilot once racing has started. Nobody else is moved, so Laps
 
 They have no result for the rounds they missed, and they are ranked on the ones they fly.
 
+### Pilots who don't turn up {#no-show}
+
+**If nobody has raced yet,** click the cross on their row in the **Entrants** tab. The heats are made again without them.
+
+**If racing has started,** the cross still works for someone who hasn't raced. If they might still arrive, take them out of their heat instead:
+
+1. On the **Format** page, open the **Preview** tab, and click the draw that their heat is in.
+2. Click their name, then **Withdraw**.
+
+Nobody else is moved, and their seat stays empty. If they turn up after all, click their name again, then **Put back where the rule puts them**.
+
 ### More than one kind of drone {#disciplines}
 
 If some pilots are flying drones that can't race each other, such as Tinywhoops and 5-inch drones, give each kind a **discipline**. Each one is a competition of its own, with its own heats, finals and winner.

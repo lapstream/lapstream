@@ -164,6 +164,8 @@ You don't need to do anything. A pilot who never passes the timer is shown as **
 
 In a race to a number of laps, Lapstream will still be waiting for them after everyone else has finished. Click **End Race** when the others are done.
 
+If they haven't come to the event at all, [take them out of their races](../event/pilots-and-teams#no-show).
+
 ### A pilot crashes {#crash}
 
 There is nothing to do here either. They keep the laps they had flown. In a race to a number of laps, a pilot who doesn't reach the end is shown as

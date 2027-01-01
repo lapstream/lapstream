@@ -26,13 +26,15 @@ Finals
 Event result
 ```
 
-Read it from the top. The entrants go in as a list, and the event's final places come out at the bottom.
+Read it from the top. The entrants, from the event's [Entrants tab](../event/pilots-and-teams#enter), go in as a list, and the event's final places come out at the bottom.
+A format can have more than one result, such as one for Pro and one for Sport.
 The real format has two more nodes, called boards, which pass the qualifying ranking and the event result
 to the overlays.
 
 Notice that nothing here says what order the races run in. You don't wire that up. The app works out the
 [running order](../reference/format#session-running-order) from these wires and each session's setting,
-because a race can't run before the races that feed it.
+because a race can't run before the races that feed it. Sessions run one after another, unless you set some to
+[take turns](../reference/format#taking-turns).
 
 ## Following the pilots through {#following-the-pilots}
 

@@ -74,7 +74,7 @@ Each event has [timers of its own](../timer/#each-event), so choosing one here d
 Race control gets the first race in the running order ready, and the race bar shows it. A source
 never starts by itself, so after restarting Lapstream, start it again here.
 
-The timer's card says **Working** while Lapstream is hearing from it.
+The words under the timer's name say **Working** while Lapstream is hearing from it.
 
 When you are ready to use real equipment, click **Stop**, then **Replace timer**, and follow the page for
 what you have:

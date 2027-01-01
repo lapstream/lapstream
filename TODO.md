@@ -26,19 +26,6 @@ capture, a timer, a rule book). **On hold**: don't start it without asking a mai
 **Picking something up:** read [AGENTS.md](AGENTS.md), then open an issue saying which item you
 are taking, so two people don't build the same thing.
 
-## Before the next release
-To be done before the next release goes out, whatever else is in it. The section goes when they are.
-- **P2** — **The security notices left in the packages.** `npm audit fix` in `frontend/` updates `semver` (moderate,
-  used only to build), and in `electron/` `js-yaml` (high, used only to build the installer). In `electron/` it moves
-  Electron itself on too, within its version, so check `npm run dist` and `npm run test:packaged` after it. The rest of
-  `electron/`'s need more than that: "Electron-builder's own dependencies", under "Build, packaging & tests".
-- **P2** — **A picture of the threshold panel in the guide.** "Custom thresholds" in `guide/timer/levels.md` describes
-  the panel that opens from a lane's icon, and has no picture of it. Add one to `e2e/renderGuideImages.js`.
-- **P2** — **A race with no signal should say why.** On Race control, a race from another timing system shows its results
-  and nothing where the graph would be, so it looks as if something is missing. Say "Race control didn't run this race,
-  so there is no signal to show" (`RecordedRace` in `frontend/components/raceControl/RaceViews.jsx`). A typed-in race
-  already says that it is.
-
 ## Contributing and releases
 - **A fuller CONTRIBUTING guide:** `CONTRIBUTING.md` covers only the sign-off. Still to
   write: setting up, running the tests, and the conventions, which today live in AGENTS.md for
@@ -140,6 +127,9 @@ Why the app times races itself, and the larger steps still to come:
   care not to repeat a fix that system's race director makes later; every reader of laps would
   read the corrected ones. Not built, as at such events their race director corrects and the
   typed-in result covers the rest; add it if an event needs it.
+- **P3** — **A lane's note on a split is cut short.** With split timers, a lane on Race control shows "3 laps so …
+  no S1 on la…" where a pass wasn't detected, as the threshold icon beside it takes the room. The whole note is in its
+  tooltip (`frontend/components/raceControl/LaneLabel.jsx`).
 
 ## Timers
 In the order the app lists them. A new timer is brought up with
@@ -297,6 +287,8 @@ In the order the app lists them. A new timer is brought up with
   a feed's round numbers still match, since heat identity is round + heat number.
 - **Moira 2025 and Abu Dhabi 2025,** the two events in the maintainer's database from before
   formats: given formats or deleted.
+- **P3** — **The canvas is too tall during a dry run.** Its height leaves no room for the dry run's bar over it, so the
+  page has to be scrolled to reach the zoom buttons (`h-[calc(100vh-176px)]` in `frontend/components/format/FormatCanvas.jsx`).
 
 ## Overlays
 - **P2** — **The Quad Scene's fourth quarter is a placeholder.** It reads "Bottom right"

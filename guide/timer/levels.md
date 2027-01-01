@@ -106,6 +106,8 @@ A dot on the icon in a pilot's lane means they have one. Click the icon to:
 - **Change it.** Choose a new number and click **Send**.
 - **Go back to the default** with **Reset**, for example when they borrow a better drone. Lapstream remembers the number, and **Restore** brings it back.
 
+![A pilot's lane on Race control, with the panel open below it: the number, Lower and Raise, a slider, Send and Reset](/images/threshold-panel.png){width=690}
+
 If you change it when a race is over, it is used from the next one.
 
 The **Timing** page lists them all under **Custom thresholds**, as a percentage above or below the default, because each type of timer has its own scale.
