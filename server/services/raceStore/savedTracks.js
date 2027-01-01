@@ -1,6 +1,7 @@
 const { withTimersMoved } = require("../../shared/timingPoints.mjs");
 const { createNamedTable, refusal } = require("./namedTable");
 const { drawnIn, columnsOf } = require("./trackRows");
+const { lastRaceAt } = require("./utils");
 
 // Where each timing point of a course was put, by id: its obstacle's place, or its own.
 function timingPlaces({ course, obstacles, loneTimingPoints }) {
@@ -20,14 +21,12 @@ module.exports = (ctx) => {
   const saved = createNamedTable(ctx.db, "saved_tracks", "saved track");
 
   // Every saved track and every event's own with something drawn, as their rows have them, for the track library
-  // (trackLibrary.js). An event's has its `name`, its `location` and when its last race finished, as `lastRaceAt`: by
-  // the finish, as the start can come from another timing system's clock.
+  // (trackLibrary.js). An event's has its `name`, its `location` and when its last race finished, as `lastRaceAt`.
   function storedTracks() {
     return {
       saved: query("SELECT * FROM saved_tracks ORDER BY id"),
       events: query(
-        `SELECT t.*, e.name, e.location,
-                (SELECT MAX(h.finishedAt) FROM heats h WHERE h.eventId = t.eventId AND h.notARace = 0) AS lastRaceAt
+        `SELECT t.*, e.name, e.location, ${lastRaceAt("t.eventId")} AS lastRaceAt
            FROM event_tracks t JOIN events e ON e.id = t.eventId
           WHERE t.courseJson != '[]'
           ORDER BY t.eventId`

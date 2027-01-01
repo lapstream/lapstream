@@ -1,15 +1,17 @@
 import { useRef } from "react";
+import { Upload } from "lucide-react";
 import { Button } from "../ui/button";
-import { About, Picture, Sessions } from "./FormatSummary";
+import { About, FormatName, Picture } from "./FormatSummary";
 
-// Adding a format somebody has exported to the format library (`library`, useFormatLibrary.js).
+// Adding a format somebody has exported to the user's own. `list` is useFormats'.
 
-// Chooses a file for the library to show.
-export function ImportButton({ library }) {
+// Chooses a file, for the page to show.
+export function ImportButton({ list }) {
   const input = useRef(null);
   return (
     <>
-      <Button size="sm" disabled={library.busy} title="Add a format somebody has exported from their own library" onClick={() => input.current.click()}>
+      <Button title="Add a format somebody has sent you" onClick={() => input.current.click()}>
+        <Upload size={14} aria-hidden="true" />
         Import a file
       </Button>
       <input
@@ -22,60 +24,57 @@ export function ImportButton({ library }) {
           const [chosen] = e.target.files;
           // So that choosing the same file again is a change.
           e.target.value = "";
-          if (chosen) library.lookAt(chosen);
+          if (chosen) list.lookAt(chosen);
         }}
       />
     </>
   );
 }
 
-// What an imported file holds, before it is saved, or why it can't be. `isForOne` is whether the library is
-// open to choose a format for one discipline. `onAdded(id)` is told of the saved format it becomes.
-export function ImportedFile({ library, isForOne, onAdded }) {
-  const { file, busy, closeFile } = library;
+// What the file holds, before it is saved, or why it can't be. `isForOne` is whether the page is choosing a format for
+// one discipline. `onAdded(id)` is told of the saved format it becomes.
+export function ImportedFile({ list, isForOne, onAdded }) {
+  const { file, busy, closeFile } = list;
   const add = async (how) => {
-    const id = await library.addFile(how);
+    const id = await list.addFile(how);
     if (id !== null) onAdded(id);
   };
   if (file.problem) {
     return (
       <>
-        <About name={file.name} text={file.problem} />
+        <FormatName name={file.name} />
+        <About>{file.problem}</About>
         <div>
-          <Button size="sm" onClick={closeFile}>
-            Close
-          </Button>
+          <Button onClick={closeFile}>Close</Button>
         </div>
       </>
     );
   }
   return (
     <>
-      <About name={file.name} text={file.description} />
+      <FormatName name={file.name} />
+      {file.description && <About>{file.description}</About>}
       {file.isTaken && <p className="text-sm text-warn">You already have a format called {file.name}.</p>}
-      {isForOne && file.disciplines > 1 && <p className="text-sm text-warn">It has races for {file.disciplines} disciplines, so you can add it to your library but not use it for one of them.</p>}
+      {isForOne && file.disciplines > 1 && <p className="text-sm text-warn">It has races for {file.disciplines} disciplines, so you can add it to your formats but not use it for one of them.</p>}
       <div className="flex flex-wrap gap-1.5">
         {file.isTaken ? (
           <>
-            <Button size="sm" tone="primary" disabled={busy} onClick={() => add({ keepBoth: true })}>
+            <Button tone="primary" disabled={busy} onClick={() => add({ keepBoth: true })}>
               Keep both
             </Button>
-            <Button size="sm" tone="danger" disabled={busy} onClick={() => add({ replace: true })} title="Makes this its newest version. The older ones stay, to go back to">
+            <Button tone="danger" disabled={busy} onClick={() => add({ replace: true })} title="Makes this its newest version. The older ones stay, to go back to">
               Replace mine
             </Button>
           </>
         ) : (
-          <Button size="sm" tone="primary" disabled={busy} onClick={() => add()}>
-            Add to your library
+          <Button tone="primary" disabled={busy} onClick={() => add()}>
+            Add to your formats
           </Button>
         )}
-        <Button size="sm" onClick={closeFile}>
-          Cancel
-        </Button>
+        <Button onClick={closeFile}>Cancel</Button>
       </div>
-      <Picture view={file.view} />
-      <Sessions names={file.sessions} />
-      <p className="text-[13px] text-muted-foreground">Made with Lapstream {file.madeWith}. It names no pilots.</p>
+      <Picture view={file.view} name={file.name} />
+      <p className="text-sm text-muted-foreground">Made with Lapstream {file.madeWith}. It names no pilots.</p>
     </>
   );
 }

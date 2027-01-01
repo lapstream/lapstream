@@ -1,9 +1,10 @@
 const { refusal } = require("./namedTable");
 
 // The saved versions of a format graph, one row of `table` each, numbered from 1 for each owner: an event or a saved
-// format, whose id is in the column `owner`.
-function createVersionTable({ run, get, query, transaction }, table, owner) {
-  const parse = (row) => (row ? { [owner]: row[owner], version: row.version, graph: JSON.parse(row.graph), note: row.note, createdAt: row.createdAt } : null);
+// format, whose id is in the column `owner`. `extras` are the columns only this table has, read with the rest.
+function createVersionTable({ run, get, query, transaction }, table, owner, extras = []) {
+  const parse = (row) =>
+    row ? { [owner]: row[owner], version: row.version, graph: JSON.parse(row.graph), note: row.note, createdAt: row.createdAt, ...Object.fromEntries(extras.map((column) => [column, row[column]])) } : null;
   const numberOf = (id) => get(`SELECT MAX(version) AS version FROM ${table} WHERE ${owner} = @id`, { id })?.version ?? 0;
 
   // The newest version, or null when there is none.

@@ -51,8 +51,17 @@ function eventListFilter(eventId, filters, { ids = [], text = [] } = {}) {
 // marked Not a race (test laps and the like, which nothing that lists races reads).
 const flownRace = (alias) => `${alias}.source IS NOT 'manual' AND ${alias}.notARace = 0`;
 
+// When the event whose id is in `column` last finished a race, in SQL: by the finish, as the start can come from another
+// timing system's clock, and not counting one marked Not a race.
+const lastRaceAt = (column) => `(SELECT MAX(h.finishedAt) FROM heats h WHERE h.eventId = ${column} AND h.notARace = 0)`;
+
+// Events by when they last raced, the latest first, and those that haven't raced after them, the newest first.
+const byLastRace = (a, b) => (b.lastRaceAt ?? "").localeCompare(a.lastRaceAt ?? "") || b.id - a.id;
+
 module.exports = {
+  byLastRace,
   flownRace,
+  lastRaceAt,
   toSafeNumber,
   eventListFilter,
   normalizeToken,

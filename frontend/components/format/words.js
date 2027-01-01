@@ -155,14 +155,12 @@ export function rulesText(group) {
 // Milliseconds as seconds to the thousandth, the way lap times read elsewhere.
 export const seconds = (ms) => (ms == null ? "-" : `${(ms / 1000).toFixed(3)}s`);
 
-// A day as "27 Dec", with its year when that isn't this one, and a moment as "27 Dec, 14:05". Nothing for no date.
-const inWords = (iso, options) => {
+// A moment as "27 Dec, 14:05", with its year when that isn't this one. Nothing for no date.
+export function savedAt(iso) {
   const at = iso ? new Date(iso) : null;
   if (!at || Number.isNaN(at.getTime())) return "";
-  return at.toLocaleString([], { day: "numeric", month: "short", ...(at.getFullYear() !== new Date().getFullYear() && { year: "numeric" }), ...options });
-};
-export const dayOf = (iso) => inWords(iso);
-export const savedAt = (iso) => inWords(iso, { hour: "2-digit", minute: "2-digit" });
+  return at.toLocaleString([], { day: "numeric", month: "short", ...(at.getFullYear() !== new Date().getFullYear() && { year: "numeric" }), hour: "2-digit", minute: "2-digit" });
+}
 
 // Where a stopped session stopped (`session.stop`), wherever the session is shown.
 export const stopText = (stop) => {

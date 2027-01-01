@@ -314,7 +314,7 @@ module.exports = (ctx) => {
       Object.values(handChanges).forEach(dealAfresh);
       const { graph } = fitLineups(copied, { entered, handChanges });
       ctx.store.saveHandChanges(copy.id, handChanges);
-      ctx.store.saveFormatVersion(copy.id, graph, { note: `Copied from ${name}` });
+      ctx.store.saveFormatVersion(copy.id, graph, { note: `Copied from ${name}`, origin: format });
     }
 
     ctx.store.listPenaltyTypes(id).forEach(({ name: penalty, kind, amount }) => ctx.store.createPenaltyType(copy.id, { name: penalty, kind, amount }));

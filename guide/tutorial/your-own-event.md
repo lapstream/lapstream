@@ -47,12 +47,12 @@ You can add photos and teams later. See [Pilots and teams](../event/pilots-and-t
 
 ## Build the format {#format}
 
-1. Click **Format** in the top bar. With no format yet, the page asks you to
-   **Choose a format to start from**.
+1. Click **Format** in the top bar. With no format yet, the page asks you to choose one for your
+   event.
 2. Choose **Practice**: up to 8 pilots in one heat, run over and over until you stop it. Each
    race runs until you end it with **End Race**, which suits a practice night, as pilots land when
    their batteries are done.
-3. Click **Use this format**.
+3. Click **Use at** with your event's name.
 
 The page shows the format, and **Checks pass** at the top. You can change anything on the canvas
 afterwards, such as the line-ups, the seats or the channels: click **Edit** to start.

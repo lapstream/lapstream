@@ -8,6 +8,7 @@ const { CALLED, withYourTimers } = require("./yourTimers");
 const { withProfile } = require("./timerProfiles");
 const { enteredIn, withoutEntrants } = require("./entrants");
 const { handChangesIn } = require("./handChanges");
+const { originsOf } = require("./builtFrom");
 const { STARTER_LOOK } = require("../shared/looks.mjs");
 
 let dbInstance = null;
@@ -3343,6 +3344,27 @@ const MIGRATIONS = [
         UPDATE format_versions SET note = replace(note, 'uilt from the template ', 'uilt from the saved format ')
          WHERE note LIKE 'Built from the template %' OR note LIKE '%: built from the template %';
       `);
+    },
+  },
+  {
+    version: 108,
+    // What an event's format was built from and whether it has been changed since, for All formats to list the events
+    // that used each (docs/design/format-graph.md). Kept with each version, so that going back to one goes back to that
+    // too. No foreign key on savedFormatId: the events that used a deleted format stay together by its id, which is
+    // never used again.
+    up(db) {
+      db.exec(`
+        ALTER TABLE format_versions ADD COLUMN savedFormatId INTEGER;
+        ALTER TABLE format_versions ADD COLUMN preset TEXT;
+        ALTER TABLE format_versions ADD COLUMN changedIn INTEGER;
+      `);
+      const all = (sql) => db.prepare(sql).all();
+      const save = db.prepare("UPDATE format_versions SET savedFormatId = @savedFormatId, preset = @preset, changedIn = @changedIn WHERE id = @id");
+      originsOf({
+        versions: all("SELECT id, eventId, version, note FROM format_versions ORDER BY id"),
+        savedFormats: all("SELECT id, name FROM saved_formats"),
+        events: all("SELECT id, name FROM events"),
+      }).forEach((origin) => save.run(origin));
     },
   },
 ];

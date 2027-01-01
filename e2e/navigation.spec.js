@@ -6,6 +6,7 @@ const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
+const { formatView } = require("./fixtures/formatView");
 const { shoot } = require("./fixtures/shoot");
 const { repository } = require("../package.json");
 
@@ -67,17 +68,14 @@ test("Judging is one tab, with its queue, judge panel and setup as views", async
 });
 
 // The top bar's Format opens the canvas, its first view, even from Preview, as no page remembers the
-// view used last. An event with no format yet, so the page is the list of formats to choose from. Reads only.
+// view used last. Reads only.
 test("Format is one tab, and it opens on the canvas, even from Preview", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  // An event with no format and no sessions yet, which is all these views need to draw.
   const reply = (data) => (route) => route.fulfill({ json: { data, error: null } });
   await page.route("**/api/events/active", reply({ id: 1, name: "Test Event", isActive: 1 }));
   await page.route("**/api/pilots", reply([]));
-  await page.route("**/api/events/1/format", reply(null));
-  await page.route("**/api/format-presets", reply([]));
-  await page.route("**/api/saved-formats", reply([]));
+  await page.route("**/api/events/1/format", reply(formatView()));
   await page.goto("/format");
   await expect(page).toHaveURL(/\/format\/canvas$/);
 

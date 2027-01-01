@@ -1582,3 +1582,37 @@ test("migration 107 calls templates saved formats, in their tables and in the no
   assert.deepStrictEqual(versions(), [], "its versions still go with it");
   tmp.done(db);
 });
+
+test("migration 108 reads what an event's format was built from in its versions' notes", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(107);
+  const { lastInsertRowid: club } = seed.prepare("INSERT INTO saved_formats (name) VALUES ('Club night')").run();
+  const addEvent = (id, name) => seed.prepare("INSERT INTO events (id, name) VALUES (?, ?)").run(id, name);
+  const addVersion = (eventId, version, note) => Number(seed.prepare("INSERT INTO format_versions (eventId, version, graph, note) VALUES (?, ?, '{}', ?)").run(eventId, version, note).lastInsertRowid);
+  addEvent(1, "May");
+  addVersion(1, 1, "Built from the saved format Club night. Heat 3 added to Qualifying, for the pilots entered");
+  const changed = addVersion(1, 2, "Added Board");
+  addEvent(2, "May (copy)");
+  addVersion(2, 1, "Copied from May");
+  addVersion(1, 3, "Went back to version 1");
+  addEvent(3, "Practice");
+  addVersion(3, 1, "Built from Practice");
+  const mixed = addVersion(3, 2, "Tinywhoop: built from Practice");
+  addEvent(4, "Renamed since");
+  const unknown = addVersion(4, 1, "Built from the saved format Long gone");
+  const copyOfUnknown = (addEvent(5, "Somewhere"), addVersion(5, 1, "Copied from Nowhere"));
+  seed.close();
+  const db = tmp.at(108);
+  const origins = db.prepare("SELECT eventId, version, savedFormatId, preset, changedIn FROM format_versions ORDER BY eventId, version").raw().all();
+  assert.deepStrictEqual(origins, [
+    [1, 1, club, null, null],
+    [1, 2, club, null, changed],
+    [1, 3, club, null, null],
+    [2, 1, club, null, changed],
+    [3, 1, null, "practice", null],
+    [3, 2, null, null, mixed],
+    [4, 1, null, null, unknown],
+    [5, 1, null, null, copyOfUnknown],
+  ]);
+  tmp.done(db);
+});

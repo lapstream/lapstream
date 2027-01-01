@@ -4,6 +4,10 @@ const express = require("express");
 const { FormatError } = require("../services/formatError");
 const { NUMERIC_ID, ok, fail, typedEntries } = require("./shared");
 
+// What a format is to be built from, and for which of the event's disciplines: one of `preset`, `savedFormatId` and
+// `eventId`, the event whose format it is.
+const sourceIn = ({ preset, savedFormatId, eventId, discipline }) => ({ preset, savedFormatId, eventId, discipline });
+
 // /api/events/:eventId/format -- an event's format graph. Read it, save it (every save is a new
 // version), build it from a saved or built-in one, edit its structure one change at a time, move its nodes,
 // play it forward with made-up results, and
@@ -115,15 +119,15 @@ module.exports = function createFormatRouter(deps) {
 
   router.post(
     "/api/events/:eventId/format/build",
-    write((eventId, { preset, savedFormatId, discipline, answers, baseVersion }) => ({
-      edit: formatService.buildFrom(eventId, { preset, savedFormatId, discipline }, answers ?? {}, baseVersion ?? null),
+    write((eventId, { answers, baseVersion, ...body }) => ({
+      edit: formatService.buildFrom(eventId, sourceIn(body), answers ?? {}, baseVersion ?? null),
     }))
   );
 
   // What building from one would ask about the event's disciplines and classes, for the page to put before it does.
   router.get("/api/events/:eventId/format/build", (req, res) => {
     try {
-      ok(res, formatService.buildQuestions(eventIdFrom(req), { preset: req.query.preset, savedFormatId: req.query.savedFormatId, discipline: req.query.discipline }));
+      ok(res, formatService.buildQuestions(eventIdFrom(req), sourceIn(req.query)));
     } catch (error) {
       fail(res, error);
     }

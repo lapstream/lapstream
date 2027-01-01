@@ -1,4 +1,5 @@
 const { courseLine } = require("../shared/trackLine.mjs");
+const { byLastRace } = require("./raceStore/utils");
 
 // How far a small picture's line may stray from the true one, as a share of the drawing area's height: too little to
 // see, and it takes a tenth of the points.
@@ -38,9 +39,6 @@ function pictureOf({ courseJson, obstaclesJson, loneTimingPointsJson, aspect }) 
 // The same for two tracks drawn alike, whoever has them. Two layout images of one type count as the same, as telling
 // them apart would mean reading every file.
 const drawingOf = (row) => JSON.stringify([row.courseJson, row.obstaclesJson, row.loneTimingPointsJson, row.aspect, row.sizeJson, row.layoutExt]);
-
-// Events by when they last raced, the latest first, and those that haven't raced after them, the newest first.
-const byLastRace = (a, b) => (b.lastRaceAt ?? "").localeCompare(a.lastRaceAt ?? "") || b.id - a.id;
 
 // Every track there is, for the All tracks page (docs/design/track-page.md, 10).
 function createTrackLibrary({ raceStore }) {

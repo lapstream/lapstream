@@ -499,7 +499,7 @@ any line-up of a qualifying draw, even one that has raced, and they have no resu
 
 The node that every format starts from. It shows how many pilots are entered, but the list itself belongs to the
 event, on the **Entrants** tab of the Events page. **Change who is entered** takes you there. That is why a
-[saved format](#library) can be reused for another event, and why going back to an earlier [version](#version) of
+[saved format](#save-by-name) can be reused for another event, and why going back to an earlier [version](#version) of
 the format doesn't change who is entered. [Putting pilots in an event](../event/pilots-and-teams#enter) shows how to enter
 them.
 
@@ -996,40 +996,60 @@ buttons below. The Canvas and Preview tabs head the main column.
 
 ### Another event's format {#other-events}
 
-The page opens on the active event's. To open another event's format, click the event's name and choose one from
-the list, or click **Format** on the [Events page](../event/events). You can do everything to it that you can to the active
-event's, so next month's format can be made ready while this month's event is running.
+The page opens on the active event's. To open another event's format, choose the event on the [Events
+page](../event/events) and click **Format**, or find it on [All formats](#all-formats). You can do everything to it that you can to
+the active event's, so next month's format can be made ready while this month's event is running.
 
 Races and overlays still use the active event. So that you don't change the wrong format, one that isn't the active
 event's has a yellow frame round it and is marked **Not active**. **Go to it** takes you back to the active event's, and so
 does Format in the top bar.
 
-### The format library {#library}
+### All formats {#all-formats}
 
-Click the event's name, then **Format library**. It has your own saved formats, then the formats that come with Lapstream. Click
-one to see what it is for and what it looks like, and **Open** to look round it on this page or change it. An event with no
-format yet shows the same list to [start from](../event/choosing-a-format#build).
+To see every format you have, rest the mouse on **Format** in the top bar and click **All formats**. On a tablet, tap **Format**
+first. On a phone, it is under **Format** in the menu. An event with no format yet takes you there by itself, to [choose
+one](../event/choosing-a-format#build).
 
-**Save this to the library** saves the format on the page under a name, so that other events can start from it. A saved format
-keeps the nodes, wires, rules, layout and the names of the sessions, disciplines and classes. It leaves out the entrants and
-hand changes, because those belong to the event. When you build from it, Lapstream [asks about any
-names](../event/choosing-a-format#names) that the new event doesn't have. If you already have a saved format of that name, you can
-replace it. The one it replaces stays in its list of versions.
+![The All formats page: a list of formats, and the chosen one beside it with its picture and the events that used it](/images/all-formats.png)
+
+The list has three parts:
+
+- **Yours** are the formats you have [saved by name](#save-by-name).
+- **Built in** are the ones that come with Lapstream.
+- **Not saved by name** are the ones that only your events have. Each is listed under the event that raced with it last, and it
+  says which format it started from.
+
+**To find one**, type its name, an event that used it, a place or a month, such as "March". Click a format to see what it is for,
+what it looks like and which events used it. **Open** shows it on this page, to look round it or change it. To see it as it was at
+an event, click the event under **Used at**.
+
+**A built-in format** has a blue frame when it is open, and it can't be changed. **Save a copy to edit** makes a saved format of it
+that you can change.
+
+Saved and built-in formats open with 12 [made-up pilots](./glossary#made-up-pilot) in them, so that you can see who would fly where.
+Use the **Field size** in a [dry run](#dry-run) to try another number.
+
+### Saving a format by name {#save-by-name}
+
+Give a format a name if you will use it often. Click **Save by name** on this page, or click the format on All formats and then
+**Save by name** there.
+
+A saved format keeps the nodes, wires, rules, layout and the names of the sessions, disciplines and classes. It leaves out the
+entrants and hand changes, because those belong to the event. When you build from it, Lapstream [asks about any
+names](../event/choosing-a-format#names) that the new event doesn't have. If you already have a format of that name, Lapstream asks
+before making this its newest version. You can go back to the older ones.
 
 **A saved format** has a purple frame round it when it is open. You can change it in the same way as an event's format, and it has
-[versions](#version) of its own. Events you have already built from it don't change, as each has its own copy. **Rename or
-describe** and **Delete** are in the library.
+[versions](#version) of its own. Events you have already built from it don't change, as each has its own copy. To rename, describe
+or delete it, click it on All formats and use the buttons beside its name.
 
-**To send a saved format to somebody else**, click **Export** in the library. It saves a file, which names no pilots. If somebody
-sends you one, click **Import a file** at the top of the library, or on the page where you start an event's format. Lapstream
-shows you what is in the file before anything is saved. If you already have a format of that name, you can keep both or replace
-yours, and the one you replace stays in its list of versions. A file made with a newer version of Lapstream may need you to
-update yours first.
+### Sending a format to somebody else {#share-format}
 
-**A built-in format** has a blue frame, and it can't be changed. **Save a copy** makes a saved format of it that you can change.
+Click the saved format on All formats, then **Export**. It saves a file, which names no pilots.
 
-Both open with 12 [made-up pilots](./glossary#made-up-pilot) in them, so that you can see who would fly where. Use the **Field
-size** in a [dry run](#dry-run) to try another number.
+If somebody sends you one, click **Import a file** at the top of All formats. Lapstream shows you what is in the file before
+anything is saved. If you already have a format of that name, you can keep both or replace yours, and the one you replace stays in
+its list of versions. A file made with a newer version of Lapstream may need you to update yours first.
 
 ### Version {#version}
 

@@ -1,24 +1,28 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import { apiOf } from "./formatAddress";
 
-// What the format library shows of a format, whether it is in the library or in a file.
+// What the All formats page shows of a format, whether it is in the list or in a file.
 
 const FormatPicture = lazy(() => import("./FormatCanvas").then((canvas) => ({ default: canvas.FormatPicture })));
-const listed = new Intl.ListFormat("en-GB", { type: "unit" });
 
-// Its name, with `text`, what it is for.
-export function About({ name, text }) {
-  return (
-    <div>
-      <h2 className="font-cond text-xl font-semibold leading-snug">{name}</h2>
-      <p className="max-w-[74ch] whitespace-pre-line text-sm text-muted-foreground">{text || "No description yet."}</p>
-    </div>
-  );
-}
+// As many as a saved format opens with, so that every picture has the same.
+const PILOTS = 12;
 
-// Its canvas, once its `view` has loaded.
-export function Picture({ view, error = null }) {
+// Its name, with its buttons after it.
+export const FormatName = ({ name, children }) => (
+  <div className="flex items-center gap-1.5">
+    <h2 className="min-w-0 font-cond text-[21px] font-semibold leading-tight wrap-anywhere">{name}</h2>
+    {children}
+  </div>
+);
+
+export const About = ({ children }) => <p className="max-w-[74ch] whitespace-pre-line text-sm text-muted-foreground">{children}</p>;
+
+// Its canvas, as large as there is room for, once its `view` has loaded. A small screen has none.
+export function Picture({ view, name, error = null }) {
   return (
-    <div className="aspect-[1064/624] overflow-hidden rounded-md bg-canvas">
+    <div role="img" aria-label={`The format ${name}`} className="hidden min-h-[260px] flex-[1_1_260px] overflow-hidden rounded-md bg-canvas roomy:block">
       {error && <p className="p-3 text-sm text-destructive">{error}</p>}
       {view && (
         <Suspense>
@@ -29,4 +33,21 @@ export function Picture({ view, error = null }) {
   );
 }
 
-export const Sessions = ({ names }) => names.length > 0 && <p className="text-[13px] text-muted-foreground">Sessions: {listed.format(names)}.</p>;
+// The picture of a format in the list, by its `place` (formatAddress.js). An event's has made-up pilots in it too, as
+// it is the format that is being chosen, and not what came of it there.
+export function PictureOf({ place, name }) {
+  const [view, setView] = useState(null);
+  const [error, setError] = useState(null);
+  const path = place.kind === "event" ? `${apiOf(place)}/dry-run?field=${PILOTS}` : apiOf(place);
+  useEffect(() => {
+    let isGone = false;
+    api.get(path).then(
+      (found) => !isGone && setView(found),
+      (e) => !isGone && setError(e.message)
+    );
+    return () => {
+      isGone = true;
+    };
+  }, [path]);
+  return <Picture view={view} error={error} name={name} />;
+}

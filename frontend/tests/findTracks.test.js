@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { findTracks, keyOf, titleOf } from "../components/track/findTracks";
+import { findTracks, keyOf } from "../components/track/findTracks";
+import { titleOf } from "../lib/findByEvent";
 
 // Finding a track on the All tracks page: what the search goes by, and the orders.
 

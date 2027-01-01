@@ -2267,20 +2267,23 @@ paths:
         "404": { description: That version doesn't exist }
   /api/events/{eventId}/format/build:
     get:
-      summary: What building the format from a saved or built-in one would ask and change
+      summary: What building the format from another would ask and change
       description: >-
         A format can name disciplines and classes. The same names pair up with the event's by themselves
         (ignoring case), and `questions` asks about the rest: which of the event's disciplines a format for
         one is for, which one each of the format's others is, and which of the format's classes each of the
         event's others races with. `notes` says what the event takes on: the classes of a format that
         separates them, where the event is Open to everyone, and any disciplines it doesn't have. Give
-        `preset` or `savedFormatId`; 404 for an unknown one, 400 for neither.
+        `preset`, `savedFormatId` or `eventId`, as for the POST.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
         - name: preset
           in: query
           schema: { type: string }
         - name: savedFormatId
+          in: query
+          schema: { type: integer }
+        - name: eventId
           in: query
           schema: { type: integer }
         - name: discipline
@@ -2315,19 +2318,20 @@ paths:
                       notes: { type: array, items: { type: string } }
                   error: { nullable: true }
     post:
-      summary: Build the format from a saved or built-in one
+      summary: Build the format from a saved one, a built-in one or another event's
       description: >-
-        `preset` builds from a built-in format (/api/format-presets), `savedFormatId` from a
-        saved format (/api/saved-formats); either is a fixed graph, reshaped in the
+        `preset` builds from a built-in format, `savedFormatId` from a saved one, and `eventId` from the one that another
+        event has now, without the pilots placed by hand in it; GET /api/formats lists them all. Each is a fixed graph, reshaped in the
         editor afterwards. Sessions it needs are found by name, or an empty default session
         is renamed, or they are created. It is built for whoever is entered
         (`/api/events/{eventId}/entrants`), and the event takes on what the GET's `notes` say. `answers`
         has an option's `value` for each of its `questions`, by `id`. 404 for an unknown
-        preset or saved format, 400 when neither is given, and 400 UNANSWERED for a question left out.
+        preset, saved format or event, or one with no format (NO_FORMAT), 400 when none is given, 400 OWN_FORMAT for the event's own,
+        and 400 UNANSWERED for a question left out.
         With `discipline`, the key of one the format has no races for, the chosen format's nodes are added to the
         event's format for that discipline, in sessions of their own; `data` then has `edit`
         { version, nodeIds }, the nodes added. 400 HAS_RACES where it has some already, 400
-        SEVERAL_DISCIPLINES for a format for several, 404 with no format yet. In an event with several
+        SEVERAL_DISCIPLINES for a format for several, 404 with no format yet. The event's own format can be used for it. In an event with several
         disciplines a format for one has its nodes, boards and sessions named after it.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
@@ -2340,6 +2344,7 @@ paths:
               properties:
                 preset: { type: string, description: "A built-in format's key, e.g. tiered-finals." }
                 savedFormatId: { type: integer, description: "A saved format, in place of preset." }
+                eventId: { type: integer, description: "The event whose format it is, in place of preset." }
                 discipline: { type: string, description: "The key of the discipline to add to the event's format, e.g. d2." }
                 answers: { type: object, additionalProperties: { type: string }, example: { "class:Elite": "Pro" } }
                 baseVersion: { type: integer, nullable: true }
@@ -2460,17 +2465,17 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "400": { description: A position isn't a pair of numbers (BAD_POSITION) }
-  /api/format-presets:
+  /api/formats:
     get:
-      summary: The built-in formats to start from
+      summary: Every format there is
       description: >-
-        The formats that ship with the app (server/services/formatEngine/presets/), in the
-        order the Format page offers them: each one's key, name, a description, the names of
-        the sessions it makes and how many disciplines it has races for. Build one with
-        POST /api/events/{eventId}/format/build and `preset`.
+        The saved formats, by when they were last used and then by name; the built-in ones that ship with the app
+        (server/services/formatEngine/presets/), in the order the app offers them; and those only events have, by when they last raced.
+        An event is under the format it was built from until that is changed there, and is then listed with its own. Events with the same changed
+        format, such as a duplicate, are under one. An event with no format has none. Build one with POST /api/events/{eventId}/format/build.
       responses:
         "200":
-          description: The built-in formats
+          description: The formats
           content:
             application/json:
               schema:
@@ -2481,11 +2486,22 @@ paths:
                     items:
                       type: object
                       properties:
-                        key: { type: string }
-                        name: { type: string }
-                        description: { type: string }
-                        sessions: { type: array, items: { type: string } }
-                        disciplines: { type: integer }
+                        savedFormatId: { type: integer, nullable: true, description: A saved format's id. }
+                        preset: { type: string, nullable: true, description: A built-in format's key. }
+                        name: { type: string, nullable: true, description: Null for one that only events have. }
+                        description: { type: string, nullable: true }
+                        disciplines: { type: integer, description: How many disciplines it has races for. }
+                        startedFrom: { type: string, nullable: true, description: "The name of the format that one only events have was built from, where there is one still." }
+                        events:
+                          type: array
+                          description: Those with it, the latest raced first.
+                          items:
+                            type: object
+                            properties:
+                              id: { type: integer }
+                              name: { type: string }
+                              location: { type: string, nullable: true }
+                              lastRaceAt: { type: string, format: date-time, nullable: true, description: "When its last race finished, those marked Not a race left out." }
                   error: { nullable: true }
   /api/format-presets/{key}/format:
     get:
@@ -2887,30 +2903,6 @@ paths:
         "200": { description: "`looks`, the list as it now stands" }
         "404": { description: No such saved look }
   /api/saved-formats:
-    get:
-      summary: The saved formats, by name
-      description: >-
-        Formats saved for any event to start from. Each has its name, what it is for, the names of the
-        sessions it makes, and how many disciplines it has races for.
-      responses:
-        "200":
-          description: The saved formats
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        id: { type: integer }
-                        name: { type: string }
-                        description: { type: string, nullable: true }
-                        sessions: { type: array, items: { type: string } }
-                        disciplines: { type: integer }
-                  error: { $ref: "#/components/schemas/ErrorInfo" }
     post:
       summary: Save a format by name, from an event's current one, a built-in one or a file
       description: >-
@@ -2918,6 +2910,7 @@ paths:
         event: hand draws and hand changes (a hand draw becomes a random draw),
         and the sessions, of which each frame keeps the name as `label`. Names are unique,
         ignoring case (400 DUPLICATE), unless `replace` makes it the next version of the one of that name.
+        The event's format then counts as the saved one, and so do those of the other events listed with it.
         With a `preset`, the built-in format is copied as "<its name> (copy)", with its description. With a `file`, the
         format in it is saved under its own name, after the checks /api/saved-formats/file makes.
       requestBody:
@@ -2934,14 +2927,14 @@ paths:
                 file: { type: string, description: "A saved format file's text, in place of eventId and name." }
                 keepBoth: { type: boolean, description: "With file: where the name is taken, save it as \"<its name> (2)\"." }
       responses:
-        "200": { description: "`id` of the saved format, and `savedFormats`, the list as it now stands" }
+        "200": { description: "The saved format's `id`, and the `name` it was given" }
         "400": { description: "No name, or one already taken without `replace` (DUPLICATE)" }
         "404": { description: "The event has no format (NO_FORMAT), or there is no such built-in format (NOT_FOUND)" }
   /api/saved-formats/file:
     post:
       summary: Look at what a saved format file holds, without saving it
       description: >-
-        `data` is its `name`, `description` and `sessions`, how many `disciplines` it has races for, the Lapstream version it
+        `data` is its `name` and `description`, how many `disciplines` it has races for, the Lapstream version it
         was `madeWith`, whether a saved format has its name already (`isTaken`), and `view`, as /api/saved-formats/{id}/format
         answers for a saved one.
       requestBody:
@@ -2986,7 +2979,7 @@ paths:
                 name: { type: string, description: Trimmed; unique ignoring case. }
                 description: { type: string, nullable: true, description: Trimmed; an empty one is none. }
       responses:
-        "200": { description: "`savedFormats`, the list as it now stands" }
+        "200": { description: "Its `id`" }
         "400": { description: "No name (BAD_VALUE), or one another has (DUPLICATE)" }
         "404": { description: No such saved format }
     delete:
@@ -2995,7 +2988,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
-        "200": { description: "`savedFormats`, the list as it now stands" }
+        "200": { description: "Its `id`" }
         "404": { description: No such saved format }
   /api/saved-formats/{id}/format:
     get:

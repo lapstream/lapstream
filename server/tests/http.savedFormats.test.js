@@ -11,12 +11,14 @@ const server = bootServer();
 const call = callerFor(server);
 const get = async (path, query = {}) => (await request(server).get(path).query(query)).body.data;
 
+const savedOne = async (id) => (await get("/api/formats")).find(({ savedFormatId }) => savedFormatId === id);
+
 // A copy of a built-in format, as `edit` and its other calls see it.
 async function newSavedFormat(preset) {
-  const { id, savedFormats } = (await call("post", "/api/saved-formats", { preset })).body.data;
+  const { id } = (await call("post", "/api/saved-formats", { preset })).body.data;
   const base = `/api/saved-formats/${id}/format`;
   const edit = (op, body) => call("post", `${base}/edits`, { op, ...body });
-  return { id, base, edit, listed: savedFormats.find((t) => t.id === id), view: () => get(base) };
+  return { id, base, edit, listed: await savedOne(id), view: () => get(base) };
 }
 
 const errorOf = (res) => [res.status, res.body.error?.code];
@@ -24,7 +26,7 @@ const namesOf = (view) => view.sessions.map((s) => s.name);
 const conservationOf = (view) => view.evaluation.checks.find((c) => c.code === "conservation");
 
 test("every built-in format opens with twelve made-up pilots, plays to its end, and can't be edited", async () => {
-  for (const { key, name } of await get("/api/format-presets")) {
+  for (const { preset: key, name } of (await get("/api/formats")).filter(({ preset }) => preset)) {
     const base = `/api/format-presets/${key}/format`;
     const view = await get(base);
     assert.deepStrictEqual([view.about.preset, view.about.name, view.eventId, view.version], [key, name, null, null]);
@@ -103,7 +105,7 @@ test("an edited saved format builds an event's format, and editing it again leav
   // Saving over it adds to its history and keeps what it says it is for.
   const saved = (await call("post", "/api/saved-formats", { eventId, name: own.listed.name, replace: true })).body.data;
   assert.strictEqual(saved.id, own.id);
-  assert.strictEqual(saved.savedFormats.find((t) => t.id === own.id).description, own.listed.description);
+  assert.strictEqual((await savedOne(own.id)).description, own.listed.description);
   const now = await own.view();
   assert.deepStrictEqual([now.version, now.note, namesOf(now)], [4, "Saved from Built from an edited one", ["Saturday", "Finals"]]);
 });
@@ -115,14 +117,14 @@ test("a saved format with its last race for a discipline taken out is for the on
   const { disciplines } = await get(`/api/events/${eventId}/entrants`);
   assert.strictEqual((await build(eventId, { preset: "practice", answers: { discipline: disciplines[0].key } })).status, 200);
   assert.strictEqual((await build(eventId, { preset: "one-final", discipline: disciplines[1].key })).status, 200);
-  const { id, savedFormats } = (await call("post", "/api/saved-formats", { eventId, name: "Both" })).body.data;
-  assert.strictEqual(savedFormats.find((t) => t.id === id).disciplines, 2);
+  const { id } = (await call("post", "/api/saved-formats", { eventId, name: "Both" })).body.data;
+  assert.strictEqual((await savedOne(id)).disciplines, 2);
 
   const base = `/api/saved-formats/${id}/format`;
   const { graph } = await get(base);
   const first = Object.values(graph.nodes).find((n) => n.ins?.in?.some((ref) => ref.out === "out" && graph.nodes[ref.node].type === "entrants"));
   assert.strictEqual((await call("post", `${base}/edits`, { op: "removeNode", node: first.id })).status, 200);
-  assert.strictEqual((await get("/api/saved-formats")).find((t) => t.id === id).disciplines, 1);
+  assert.strictEqual((await savedOne(id)).disciplines, 1);
   const other = (await call("post", "/api/events", { name: "One discipline" })).body.data.id;
   const built = await build(other, { savedFormatId: id });
   assert.strictEqual(built.status, 200, JSON.stringify(built.body));
@@ -132,11 +134,13 @@ test("a saved format with its last race for a discipline taken out is for the on
 test("a saved format's name and description change without a version", async () => {
   const { id, view } = await newSavedFormat("practice");
   const change = (body) => call("put", `/api/saved-formats/${id}`, body);
-  const listed = (res) => res.body.data.savedFormats.find((t) => t.id === id);
-  const described = listed(await change({ description: "  Tuesdays, under 20 pilots.  " }));
-  assert.strictEqual(described.description, "Tuesdays, under 20 pilots.");
-  assert.strictEqual(listed(await change({ name: "Club night" })).description, "Tuesdays, under 20 pilots.");
-  assert.strictEqual(listed(await change({ description: " " })).description, null);
+  const descriptionAfter = async (body) => {
+    await change(body);
+    return (await savedOne(id)).description;
+  };
+  assert.strictEqual(await descriptionAfter({ description: "  Tuesdays, under 20 pilots.  " }), "Tuesdays, under 20 pilots.");
+  assert.strictEqual(await descriptionAfter({ name: "Club night" }), "Tuesdays, under 20 pilots.");
+  assert.strictEqual(await descriptionAfter({ description: " " }), null);
   assert.deepStrictEqual(errorOf(await change({ description: 7 })), [400, "BAD_VALUE"]);
   const { version, about } = await view();
   assert.deepStrictEqual([version, about.name], [1, "Club night"]);

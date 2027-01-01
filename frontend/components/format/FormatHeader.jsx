@@ -1,9 +1,7 @@
 import { Link } from "react-router-dom";
-import { Copy, FlaskConical, Pencil } from "lucide-react";
+import { Copy, FlaskConical, Pencil, Save } from "lucide-react";
 import { Button, buttonClass } from "../ui/button";
 import { CHECK_LOOK } from "./ChecksPanel";
-import FormatMenu from "./FormatMenu";
-import { addressOf } from "./formatAddress";
 import { savedAt } from "./words";
 
 // How each kind of format is told apart from the one being raced: its label, and `frame`, drawn round the main column in
@@ -61,8 +59,9 @@ function EditButton({ dry, editing, onEditing }) {
   );
 }
 
-// What is done to a format as a whole: editing it, or a built-in one's copy (`onCopy`), a dry run, and its checks.
-function Actions({ checks, dry, onDry, onCopy, onChecks, ...edit }) {
+// What is done to a format as a whole: editing it, or a built-in one's copy (`onCopy`), a dry run, saving an event's by
+// name (`onSaveAs`), and its checks.
+function Actions({ checks, dry, onDry, onCopy, onSaveAs, onChecks, ...edit }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {onCopy ? (
@@ -83,25 +82,29 @@ function Actions({ checks, dry, onDry, onCopy, onChecks, ...edit }) {
         <FlaskConical size={14} aria-hidden="true" />
         Dry run
       </Button>
+      {onSaveAs && (
+        <Button size="sm" onClick={onSaveAs} title="Save this format for any event to start from">
+          <Save size={14} aria-hidden="true" />
+          Save by name
+        </Button>
+      )}
       <ChecksButton checks={checks} onClick={onChecks} />
     </div>
   );
 }
 
-// The format on screen, heading the Format page's side column: whose it is (`open`, useFormatView.js), which is the menu of
-// the others (FormatMenu), and, once it has one (`view`), the version, which opens the history, and what is done to it.
-// `active` is the active event, or null. `actions` are Actions' props.
-export default function FormatHeader({ open, active, view, layout, onHistory, onLibrary, onSave, ...actions }) {
-  const version = view?.version && [`Version ${view.version}${view.note ? `: ${view.note}` : ""}`, savedAt(view.savedAt)].filter(Boolean).join(", ");
+// The format on screen, heading the Format page's side column: whose it is (`open`, useFormatView.js), the version,
+// which opens the history, and what is done to it. `active` is the active event, or null. `actions` are Actions' props.
+export default function FormatHeader({ open, active, view, layout, onHistory, ...actions }) {
+  const version = view.version && [`Version ${view.version}${view.note ? `: ${view.note}` : ""}`, savedAt(view.savedAt)].filter(Boolean).join(", ");
   const { label, pill } = KIND_LOOK[open.kind];
   return (
-    <header className="relative flex flex-col gap-1.5 pb-3 shadow-[inset_0_-1px_0_var(--secondary)]">
-      <div className="flex items-center justify-between gap-2">
-        <FormatMenu open={open} addressOf={(e) => addressOf(layout, { kind: "event", id: e.isActive ? null : e.id })} onLibrary={onLibrary} onSave={onSave} />
+    <header className="flex flex-col gap-1.5 pb-3 shadow-[inset_0_-1px_0_var(--secondary)]">
+      <div className="flex items-start justify-between gap-2">
+        <h1 className="min-w-0 text-balance font-cond text-[21px] font-semibold leading-tight wrap-anywhere">{open.name}</h1>
         <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[13px] ${pill}`}>{label}</span>
       </div>
       <KindNote kind={open.kind} active={active} layout={layout} />
-      {!view && <p className="text-sm text-muted-foreground">This event has no format yet.</p>}
       {version && (
         <button
           type="button"
@@ -112,7 +115,7 @@ export default function FormatHeader({ open, active, view, layout, onHistory, on
           {version}
         </button>
       )}
-      {view && <Actions {...actions} />}
+      <Actions {...actions} />
     </header>
   );
 }

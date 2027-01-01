@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import SessionGate from "../components/auth/SessionGate.jsx";
 import DashboardPage from "./pages/index.jsx";
+import AllFormatsPage from "./pages/all-formats.jsx";
 import EventsPage from "./pages/events.jsx";
 import FormatPage from "./pages/format.jsx";
 import JudgePanelPage from "./pages/judge-panel.jsx";
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/broadcast/:view?" element={<BroadcastPage />} />
         <Route path="/events/:id?/:view?" element={<EventsPage />} />
+        <Route path="/format/all" element={<AllFormatsPage />} />
         <Route path="/format/:layout?" element={<FormatPage />} />
         <Route path="/judge-panel" element={<JudgePanelPage />} />
         <Route path="/judging" element={<JudgingPage />} />

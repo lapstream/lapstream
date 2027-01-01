@@ -247,8 +247,9 @@ function createFormatService({ raceStore }) {
   // line-up that has already raced and leaves no race outside its group's Repeats. Draws that make
   // enough line-ups for everyone are given them here, which the note then says. Locks of
   // line-ups the new version no longer has go, and so do hand changes to them; `moveLocks` first moves any locks that a
-  // removed line-up shifted.
-  function saveGraph(eventId, asked, { baseVersion = null, note = null, moveLocks = null } = {}) {
+  // removed line-up shifted. `origin` is what the format was built from, unless this is a change to the one there is
+  // (raceStore/formats.js, saveFormatVersion).
+  function saveGraph(eventId, asked, { baseVersion = null, note = null, origin = null, moveLocks = null } = {}) {
     const sessionIds = raceStore.listSessions(eventId).map((s) => s.id);
     const { disciplines } = raceStore.getEntered(eventId);
     const errors = validateGraph(asked, { sessionIds, disciplines });
@@ -263,7 +264,7 @@ function createFormatService({ raceStore }) {
     if (toFill.length) notes.push(`Move pilots into ${toFill.join(" and ")} by hand`);
     if (lost) notes.push(`That also cleared ${lost} hand change${lost === 1 ? "" : "s"}`);
     return raceStore.keptTogether(() => {
-      const version = saveVersion(eventId, graph, { baseVersion, note: [note, ...notes].filter(Boolean).join(". ") || null });
+      const version = saveVersion(eventId, graph, { baseVersion, origin, note: [note, ...notes].filter(Boolean).join(". ") || null });
       if (moveLocks) moveLocks();
       raceStore.pruneLineupLocks(eventId, graph);
       raceStore.saveHandChanges(eventId, handChanges);
@@ -358,7 +359,7 @@ function createFormatService({ raceStore }) {
     const offered = raceStore.getEntered(eventId).disciplines.map(({ key }) => key);
     const lost = entrantsWires(graph).some((ref) => !offered.includes(ref.out));
     if (lost) cutEntrantsWires(graph, (ref) => !offered.includes(ref.out));
-    return saveGraph(eventId, graph, { baseVersion, note: `Went back to version ${old.version}${lost ? ", without the wires from a discipline the event no longer has" : ""}` });
+    return saveGraph(eventId, graph, { baseVersion, origin: old, note: `Went back to version ${old.version}${lost ? ", without the wires from a discipline the event no longer has" : ""}` });
   }
 
   // The ids of a session frame's groups that have raced.
@@ -479,10 +480,17 @@ function createFormatService({ raceStore }) {
     return { discipline, current };
   }
 
+  // The format that an event's, or its races for one `discipline`, are to be built from (formatFrom). One discipline's
+  // can be the event's own, which has another's.
+  function sourceFor(eventId, discipline, source) {
+    if (discipline === null && source.eventId != null && Number(source.eventId) === Number(eventId)) throw new FormatError("The event has this format already.", 400, "OWN_FORMAT");
+    return formatFrom(raceStore, source);
+  }
+
   // What starting from one asks about the event's disciplines and classes, and what it changes there (formatMatch.js).
   // `discipline`, a key, is as for buildFrom.
   function buildQuestions(eventId, { discipline = null, ...source }) {
-    const { graph } = formatFrom(raceStore, source);
+    const { graph } = sourceFor(eventId, discipline, source);
     if (discipline !== null) disciplineToStart(eventId, discipline, graph);
     return matchFormat(graph, raceStore.getEntered(eventId), { isChosen: discipline !== null });
   }
@@ -505,13 +513,13 @@ function createFormatService({ raceStore }) {
     };
   }
 
-  // Builds an event's format from a saved or built-in one (formatFrom), for whoever is entered, with `answers` to what
+  // Builds an event's format from another (sourceFor), for whoever is entered, with `answers` to what
   // it asks (buildQuestions). With a `discipline`, by its key, it is added to the format the event has, as that one's
   // races. All of it or nothing, as the event can gain disciplines, classes and sessions with it. Answers the version,
   // and `nodeIds`, the nodes added to a format there was.
   const buildFrom = (eventId, { discipline: wanted = null, ...source }, answers = {}, baseVersion = null) =>
     raceStore.keptTogether(() => {
-      const { graph: format, note } = formatFrom(raceStore, source);
+      const { graph: format, note, origin } = sourceFor(eventId, wanted, source);
       const { discipline, current } = wanted === null ? {} : disciplineToStart(eventId, wanted, format);
       const problem = problemWith(matchFormat(format, raceStore.getEntered(eventId), { isChosen: Boolean(discipline) }), answers);
       if (problem) throw new FormatError(problem, 400, "UNANSWERED");
@@ -525,9 +533,9 @@ function createFormatService({ raceStore }) {
       fitted.frames = (fitted.frames || []).map(({ label, ...frame }) => ({ ...frame, sessionId: sessionFor(label || frame.id) }));
       // Fitted before saving, so the note doesn't call a new format's first line-ups a change.
       const { graph } = fitLineups(fitted, { entered });
-      if (!discipline) return { version: saveGraph(eventId, graph, { baseVersion, note }) };
+      if (!discipline) return { version: saveGraph(eventId, graph, { baseVersion, note, origin }) };
       const nodeIds = joinFormat(current.graph, graph, entered.disciplines);
-      return { version: saveGraph(eventId, current.graph, { baseVersion, note: `${discipline.name ?? "Races"}: ${note.charAt(0).toLowerCase()}${note.slice(1)}` }), nodeIds };
+      return { version: saveGraph(eventId, current.graph, { baseVersion, origin: {}, note: `${discipline.name ?? "Races"}: ${note.charAt(0).toLowerCase()}${note.slice(1)}` }), nodeIds };
     });
 
   // Keeps a locked line-up as it is after the pilots arriving at it changed.

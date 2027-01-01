@@ -6,7 +6,7 @@ const { pooledSources } = require("../formatEngine/evaluate");
 const { stakesOf } = require("../bracketBoards");
 const { namedBySlot, raceNameOf } = require("../raceNames");
 const { createVersionTable } = require("./versionTable");
-const { flownRace } = require("./utils");
+const { flownRace, lastRaceAt } = require("./utils");
 
 // Format graphs and the runtime state around them: versions, slots, line-up locks, and each
 // session's stop and pin.
@@ -18,7 +18,7 @@ const { flownRace } = require("./utils");
 module.exports = (ctx) => {
   const { run, get, query, transaction } = ctx.db;
 
-  const versions = createVersionTable(ctx.db, "format_versions", "eventId");
+  const versions = createVersionTable(ctx.db, "format_versions", "eventId", ["savedFormatId", "preset", "changedIn"]);
 
   // `graph` with its session frames in the order their sessions run, which is the sessions' own
   // orderNumber, not the order the frames were added. The engine runs
@@ -35,6 +35,46 @@ module.exports = (ctx) => {
     const format = versions.latest(eventId);
     return format && { ...format, graph: inSessionOrder(eventId, format.graph) };
   }
+
+  // Appends a version of an event's format, with its `origin`: the saved format (`savedFormatId`) or built-in one
+  // (`preset`) it was built from, neither where it has races from more than one, and `changedIn`, the id of the version
+  // that made it different, or null. The copies of a changed one keep that id, so they are one format to All formats.
+  // Without an `origin` this is a change to the format there is. Answers the version's number.
+  const saveFormatVersion = transaction((eventId, graph, { origin = null, ...options } = {}) => {
+    const { savedFormatId = null, preset = null } = origin ?? versions.latest(eventId) ?? {};
+    const changedIn = origin?.changedIn ?? null;
+    const isOwn = !origin || (changedIn === null && savedFormatId === null && preset === null);
+    const version = versions.add(eventId, graph, options);
+    run(
+      `UPDATE format_versions SET savedFormatId = @savedFormatId, preset = @preset, changedIn = ${isOwn ? "id" : "@changedIn"}
+        WHERE eventId = @eventId AND version = @version`,
+      { eventId, version, savedFormatId, preset, ...(isOwn ? {} : { changedIn }) }
+    );
+    return version;
+  });
+
+  // Each event with a format: its `id`, `name`, `location`, when its last race finished (`lastRaceAt`) and the format's
+  // origin, as saveFormatVersion has it.
+  const listEventFormats = () =>
+    query(
+      `SELECT e.id, e.name, e.location, ${lastRaceAt("e.id")} AS lastRaceAt, f.savedFormatId, f.preset, f.changedIn
+         FROM format_versions f JOIN events e ON e.id = f.eventId
+        WHERE f.version = (SELECT MAX(version) FROM format_versions WHERE eventId = f.eventId)`
+    );
+
+  // Makes the saved format `savedFormatId` the one the event's format came from, as it has just been saved as that, and
+  // the same for the other events that have it: those with the same changed one, or that used the same saved one since
+  // deleted.
+  const keepFormatSavedAs = transaction((eventId, savedFormatId) => {
+    const { version, changedIn, savedFormatId: builtFrom } = versions.latest(eventId);
+    run(
+      `UPDATE format_versions SET savedFormatId = @savedFormatId, preset = NULL, changedIn = NULL
+        WHERE (eventId = @eventId AND version = @version)
+           OR changedIn = @changedIn
+           OR (@changedIn IS NULL AND changedIn IS NULL AND savedFormatId = @builtFrom AND savedFormatId NOT IN (SELECT id FROM saved_formats))`,
+      { eventId, savedFormatId, version, changedIn, builtFrom }
+    );
+  });
 
   // Gives the event's Class filters the new names of its classes, `renamed` by old name, in every version of its format: a
   // class's name is the event's, so going back to an earlier version mustn't bring an old one back.
@@ -1170,7 +1210,9 @@ module.exports = (ctx) => {
     getFormat,
     getFormatVersion: versions.at,
     listFormatVersions: versions.list,
-    saveFormatVersion: versions.add,
+    saveFormatVersion,
+    listEventFormats,
+    keepFormatSavedAs,
     moveFormatNodes: versions.moveNodes,
     rewriteFormat: versions.rewrite,
     renameFormatClasses,

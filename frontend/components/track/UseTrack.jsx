@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
+import { titleOf } from "@/lib/findByEvent";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
-import { titleOf } from "./findTracks";
 
 // What using another track asks first, over the one the event has, as GET /api/events/:id/track gives it: null when there
 // is nothing there to lose. `shared` is whether another event has the same one.

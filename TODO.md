@@ -397,8 +397,8 @@ recording, relay stints); who may judge is [`docs/design/logins.md`](docs/design
   without ffmpeg on PATH.
 
 ## Admin pages
-- **P2** — **All formats:** a page for finding one among many, in a menu under Format in the navigation, as All tracks is
-  under Track. Step 1 of four is built ([`docs/plans/finding-tracks-and-formats.md`](docs/plans/finding-tracks-and-formats.md)).
+- **P2** — **All formats:** changing an event to another format before its first race, and how many races each format makes for the
+  number of pilots. Steps 1 and 2 of four are built ([`docs/plans/finding-tracks-and-formats.md`](docs/plans/finding-tracks-and-formats.md)).
 - **P3** — **Needs a decision** — **Sharing results, and a club's past events.** One website for everyone
   would make the project responsible for other people's results: hosting, cost, upkeep and staying online.
   The alternative is for each club to host its own, with a WordPress plugin or something similar for other
@@ -461,6 +461,9 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   (`server/tests/laprfDriverConnection.test.js`), at "and the rest parked", about one run in eight with every
   core busy. Its clock is moved by hand while its connection is real, so most likely the
   setup is still on its way when it looks. Have it wait for the timer slots to be parked instead.
+- **P3** — **A race bar test fails now and then on a busy computer:** "End Race acts only on a second click"
+  (`e2e/raceBar.spec.js`) starts the race's clock before the page opens and expects it within 5 seconds of that, so
+  it fails when the page takes longer to load. Have it compare the clock with the time since the tone instead.
 - **P3** — **Two absence checks still wait a fixed time, not on a barrier** ("Writing tests" in
   [`docs/dev-notes.md`](docs/dev-notes.md)). `e2e/formatCanvas.spec.js`, "a board can't be put
   in a session": a following bracket drop at the Finals box's corner didn't light the box once

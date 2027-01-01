@@ -7,7 +7,7 @@ const { inBlocks } = require("./formatEngine/turns");
 const { turnsView } = require("./formatEngine/turnViews");
 const { validateGraph } = require("./formatEngine/validate");
 const { FormatError } = require("./formatError");
-const { ONLY_DISCIPLINE, builtIn, freeName, isNameTaken, savedFormat, summaryOf, withoutHandDraws } = require("./formatLibrary");
+const { ONLY_DISCIPLINE, builtIn, disciplinesIn, freeName, isNameTaken, savedFormat, withoutHandDraws } = require("./formatLibrary");
 const { dryRunParams, edited, evaluatedView, placeAmong, placedAsNow, playForward, sessionName, wholePositions, withFrameAt } = require("./formatViews");
 const { USUAL_FIELD, enterMadeUp, unracedState } = require("./madeUpPilots");
 const { fileOf, guarded, readFormatFile } = require("./formatFile");
@@ -191,7 +191,7 @@ function createSavedFormatService({ raceStore }) {
   function lookAtFile(text) {
     const { file, view: opening } = openedFile(text);
     const { name, description, madeWith, graph } = file;
-    return { name, description, madeWith, ...summaryOf(graph), isTaken: isNameTaken(raceStore, name), view: opening };
+    return { name, description, madeWith, disciplines: disciplinesIn(graph), isTaken: isNameTaken(raceStore, name), view: opening };
   }
 
   // Saves the format in a file and answers its id. Where another has its name it is refused, unless `replace` makes it

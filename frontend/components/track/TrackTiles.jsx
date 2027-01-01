@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import TrackPicture from "./TrackPicture";
-import { dayOf, flownAt, isAt, keyOf, titleOf } from "./findTracks";
+import { dayOf, isAt, racedAt, titleOf } from "@/lib/findByEvent";
+import { keyOf } from "./findTracks";
 
 const PICTURE = "block overflow-hidden rounded-md";
 
@@ -12,7 +13,7 @@ function When({ item: { track, by, matched }, sort, eventId }) {
   if (isAt(track, eventId)) return <span className="text-ok">This event&apos;s track now</span>;
   if (!by?.lastRaceAt) return "Not flown yet";
   const day = dayOf(by.lastRaceAt);
-  const times = flownAt(track).length;
+  const times = racedAt(track).length;
   if (sort === "most" && !matched && times > 1) return `Flown ${times} times · last ${day}`;
   return (
     <>

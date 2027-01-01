@@ -7,6 +7,7 @@ import { Eyebrow } from "../ui/eyebrow";
 import NodeSettings from "./NodeSettings";
 import Ranked from "./Ranked";
 import { nodeBadge, placedText, racedText, rulesText, seconds, teamRuleText } from "./words";
+import { choosingAt } from "./formatAddress";
 
 const TYPE_NAMES = {
   entrants: "Entrants",
@@ -261,7 +262,7 @@ function InsideBracket({ n, group, chart, editing, onBracketSettings, onUngroup,
 }
 
 // Who is entered, and the disciplines with no races yet, each to be started from a format of its own.
-function EntrantsDetail({ view, v, pilotName, onStart, busy }) {
+function EntrantsDetail({ view, v, pilotName }) {
   const { pilotIds, disciplines } = view.entered;
   const unstarted = view.eventId !== null && disciplines.length > 1 ? disciplines.filter(({ key }) => (v.unstarted || []).includes(key)) : [];
   return (
@@ -275,9 +276,9 @@ function EntrantsDetail({ view, v, pilotName, onStart, busy }) {
       {unstarted.map(({ key, name }) => (
         <div key={key} className="flex flex-col gap-2">
           <p className="text-sm">{name} has no races yet.</p>
-          <Button className="self-start" disabled={busy} onClick={() => onStart(key)}>
+          <Link to={choosingAt(view.eventId, key)} className={buttonClass({ className: "self-start" })}>
             Start {name} from a format
-          </Button>
+          </Link>
         </div>
       ))}
     </>
@@ -302,7 +303,7 @@ function DrawDetail({ n, v, onShowLineups }) {
 // The side panel for a node clicked on the canvas. While
 // the canvas is being edited, its settings come first and it can be removed from here too. A
 // node inside a bracket changes only through the bracket, so it has neither, and says so.
-export default function NodePanel({ nodeId, view, pilotName, onShowLineups, onSelectRace, editing, onEdit, onRemove, onDuplicate, onStart, onOpenGroup, onBracketSettings, onUngroup, busy }) {
+export default function NodePanel({ nodeId, view, pilotName, onShowLineups, onSelectRace, editing, onEdit, onRemove, onDuplicate, onOpenGroup, onBracketSettings, onUngroup, busy }) {
   // The category whose places are shown, kept from one node to the next.
   const [category, setCategory] = useState("");
   const n = view.graph.nodes[nodeId];
@@ -338,7 +339,7 @@ export default function NodePanel({ nodeId, view, pilotName, onShowLineups, onSe
       {/* While editing, the folded settings say this. */}
       {n.type === "rankingGroup" && !(editing && !group) && <p className="text-sm text-muted-foreground">{rulesText(n)}</p>}
       {editing && !group && <NodeSettings key={n.id} n={n} view={view} onEdit={onEdit} />}
-      {n.type === "entrants" && <EntrantsDetail view={view} v={v} pilotName={pilotName} onStart={onStart} busy={busy} />}
+      {n.type === "entrants" && <EntrantsDetail view={view} v={v} pilotName={pilotName} />}
       {n.type === "draw" && <DrawDetail n={n} v={v} onShowLineups={onShowLineups} />}
       {n.type === "rankingGroup" && (
         <GroupDetail

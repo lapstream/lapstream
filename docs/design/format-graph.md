@@ -238,7 +238,7 @@ Later, as they are needed: combined points across events, and team relays (below
 - **Save as you go.** Every change is kept as a version, and the version history is the undo.
   The server refuses unsafe edits (changing a line-up that has raced, or making a loop).
 - **Any event's format can be opened, and racing follows the active one.** The Format page takes the event from its address
-  (`?event=<id>`), so a reload or a link keeps it, and without one shows the active event's. The event's name is the menu of the others. One that isn't active has a frame drawn over
+  (`?event=<id>`), so a reload or a link keeps it, and without one shows the active event's. One that isn't active has a frame drawn over
   the main column, and says which event the races use. Nothing there leads to Race control, which runs only the active event,
   and no session of it is active.
 - **Saved and built-in formats open on the same page** (`?saved=<id>`, `?builtin=<key>`), so there is one editor. The
@@ -248,9 +248,7 @@ Later, as they are needed: combined points across events, and team relays (below
   edited one change at a time and has versions (`saved_format_versions`, migration 104), as an event's format does, and events built
   from it keep their own copy. A session of a saved format is only its frame, so its name and place are changed in the format, and
   make a version; its race type isn't kept. A built-in format can only be looked at, tried and copied, as it ships with the app.
-- **The format library is the one list to choose from:** the saved formats and the built-in formats, each with its picture
-  (`FormatLibrary.jsx`). It opens as a window from the menu, and is the page of an event with no format, or the window that starts a
-  discipline.
+- **All formats is the one list to choose from,** on a page of its own ([below](#all-formats)).
 - **A saved format can be sent as a file** (`formatFile.js`), for race directors to share: JSON with the format's name, what it is
   for and its graph, which names no pilots. It is shown before it is saved, and where the name is taken the user keeps both or makes
   it the next version of theirs. A file never goes through the database's migrations, so it carries a number of its own for the
@@ -382,6 +380,36 @@ Later, as they are needed: combined points across events, and team relays (below
 - **What comes after an event result is a view of pilots already placed** (a class result, team
   standings, a board, combined points), so the checks don't count their outputs as pilots going
   nowhere.
+
+## All formats
+
+Every format is on a page of its own, All formats, at `/format/all`, one level above the event's: to find one, look at it and use it.
+It was a window that opened from a button in a menu under the event's name, which was hard to find, and importing a file
+was inside that. Format's menu in the navigation leads to it
+([`dashboard-and-navigation.md`](dashboard-and-navigation.md)), and it goes with All tracks ([`track-page.md`](track-page.md), 10).
+
+- **A list of names with one large picture,** and not a grid as All tracks is. A track is known by its shape, and formats look alike when
+  they are small.
+- **The user's own come first, by when they were last used,** then the built-in ones, then those not saved by name, which only events
+  have. The search goes by the events that used them too, with their places and months.
+  - *Last used is the day an event with it last finished a race,* as a track is last flown.
+- **Each version of an event's format keeps what it was built from** (`savedFormatId` or `preset` on `format_versions`, migration
+  108), and going back a version goes back to that too. Until an edit it counts as that format. Then it is the event's own, and says what
+  it started from.
+  - *An edit is what changes it,* and not a comparison of the two, as line-ups are fitted to the entrants when a format is built.
+    Renaming a class, or moving nodes on the canvas, is no edit.
+  - *`changedIn` is the version whose edit made it the event's own.* A duplicated event, and one built from it, keep the same number, so
+    their format is listed once. Saving it by name makes it the saved one for all of them.
+  - *A format with races added for a second discipline* is from two places, and has neither.
+  - *The id of a deleted saved format stays* (ids aren't used again), so the events that used it are still one entry and not one each.
+- **An event can start from another event's format,** saved by name or not. It takes a copy of it as it is now, without the pilots placed by
+  hand or the sessions.
+- **An event with no format opens on it,** and so does a discipline with no races yet (`&discipline=<key>`), for which
+  the formats for several disciplines are left out. What a format asks about disciplines and classes is above the button that uses it.
+  - *A second discipline can have the same races as the first,* by using the event's own format for it.
+- **The event it is for is in the address** (`?event=<id>`), as a format is often chosen before its event is active.
+- **A file is looked at in the place of the format chosen,** before it is added to the user's own.
+- **The pictures have made-up pilots in them,** an event's too. It is the format that is being chosen, and not what came of it there.
 
 ## Built-in formats
 

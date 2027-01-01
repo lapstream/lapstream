@@ -173,24 +173,22 @@ and the rest another.
 
 Everything opens in the one Format page. The look is settled in a clickable mock-up.
 
-- **The event's name, at the top of the side column, is a menu** of the events, the active one first, with a search box.
-  Under them are buttons for the format library and for saving this format to it. The Events page has a Format button for
-  each event. Format in the main navigation always opens the active event's.
+- **Every format is listed on a page of its own,** All formats ([`format-graph.md`](../design/format-graph.md#all-formats)), with the
+  events that used each, and opens from there. The Events page has a Format button for each event. Format in the main
+  navigation opens the format of the event the page is for, and has the way back to the active event's.
 - **What isn't the active event's is marked without taking up room:** a coloured frame round the canvas or Preview, and
   a label beside the name (Not active, Saved format or Built-in). For another event, a line says which event the races and
   overlays use, with a button to go to it.
-- **The side column gets shorter, not longer.** The version is one line, Save by name moves into the menu, and the
-  checks are plain rows, not a card each.
+- **The side column gets shorter, not longer.** The version is one line, and the checks are plain rows, not a card each.
 - **A saved format has a version history,** as an event's format has. Its changes save as they are made, and today nothing
   could take one back.
 - **A built-in format opens but can't be changed.** Saving a copy makes one to edit.
 
-### The format library
+### Saved formats
 
-**The library is the user's own saved formats and the built-in formats,** kept on their computer. It opens over the page,
-as Saved tracks does on Track: the names down one side, and beside them the chosen one's picture and what it is for.
+**The user's own saved formats and the built-in formats** are kept on their computer, and are on All formats with past events'.
 
-- **An event with no format starts from the same library,** in place of the cards there now. Nobody has to be ticked first.
+- **An event with no format starts from the same page.** Nobody has to be entered first.
 - **A saved format can have a short description,** as a name such as "Club night" says little once formats come from others.
 - **Export puts one in a file,** which names no pilots.
 - **Import shows what a file holds before adding it.** Where the name is taken, the user keeps both or replaces their
@@ -249,7 +247,8 @@ racing is the same, and it can be reorganised for the next event.
 - **Loosening what one session can hold,** such as two brackets that alternate, in place of sessions taking turns. Pro and
   Sport would still share one stop button and one set of locked results.
 - **A bar across the top of the page saying it isn't the active event's.** It would push the canvas down.
-- **A page of its own for saved formats and other events' formats.** That makes two places to edit a format, to be kept the same.
+- **A page of its own to edit saved formats and other events' formats on.** That makes two places to edit a format, to be kept the
+  same. All formats is for finding one, and opens it on the Format page.
 - **"Race type" for a discipline.** It is already a session's setting, for individual or team races.
 - **"Drone type" for a discipline.** Two competitions can be flown with the same drone.
 - **Copying the entrants into the format when the event is finalised or its first race is staged.** Late pilots
@@ -308,11 +307,11 @@ racing is the same, and it can be reorganised for the next event.
       "Each discipline can start from a format of its own").
 2. Hand changes move to the event, and are made on Preview (4 and 5). **Built** ([`format-graph.md`](../design/format-graph.md),
    "Changes made by hand belong to the event", `server/services/handEdits.js`, migration 103).
-3. [Opening other events' formats and saved ones](#opening-other-formats) (7), with the format library, and trying two
+3. [Opening other events' formats and saved ones](#opening-other-formats) (7), with All formats, and trying two
    turnouts (6). In parts:
    1. Opening any event's format, and the shorter side column. **Built** ([`format-graph.md`](../design/format-graph.md),
       "Any event's format can be opened").
-   2. Opening saved and built-in formats, with [the library](#the-format-library) and a saved format's versions. **Built**
+   2. Opening saved and built-in formats, with [a list of them](#saved-formats) and a saved format's versions. **Built**
       ([`format-graph.md`](../design/format-graph.md), "Saved and built-in formats open on the same page").
    3. Import and export. **Built** ([`format-graph.md`](../design/format-graph.md), "A saved format can be sent as a file").
    4. The two turnouts. **Built** ([`format-graph.md`](../design/format-graph.md), "A format can be tried at two turnouts").

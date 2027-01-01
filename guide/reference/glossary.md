@@ -214,11 +214,6 @@ also [Winner must finish](#winner-must-finish).
 The setting that decides whether the first or the last of a group's line-ups flies first in each round. Flying the last
 one first ends every round of finals with the A Final. See [Fly](./format#group-fly).
 
-## Format library {#format-library}
-
-The formats an event can start from: your own [saved formats](#saved-format), and those that come with Lapstream, which are the
-built-in formats. Open it by clicking the name at the top of the Format page. See [The format library](./format#library).
-
 ## Format slot {#format-slot}
 
 A place in the event's format for a race to fill, such as round 2 of Qualifying's H3, with its pilots.
@@ -505,8 +500,9 @@ turns, round by round**.
 ## Saved format {#saved-format}
 
 A format saved for other events to start from. It keeps the nodes, wires, rules and layout, and the names
-of the sessions, disciplines and classes. It leaves out the entrants and any hand changes. Saved formats are kept in the
-[format library](#format-library).
+of the sessions, disciplines and classes. It leaves out the entrants and any hand changes. Saved formats are listed first on
+the **All formats** page, which also has the built-in formats and those your past events used. See [All
+formats](./format#all-formats).
 
 ## Saved track {#saved-track}
 

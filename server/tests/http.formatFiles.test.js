@@ -11,8 +11,8 @@ const server = bootServer();
 
 const call = callerFor(server);
 const errorOf = (res) => [res.status, res.body.error?.code];
-const list = async () => (await call("get", "/api/saved-formats")).body.data;
-const nameOf = async (id) => (await list()).find((t) => t.id === id)?.name;
+const list = async () => (await call("get", "/api/formats")).body.data;
+const listed = async (id) => (await list()).find(({ savedFormatId }) => savedFormatId === id);
 
 const copyOf = async (preset) => (await call("post", "/api/saved-formats", { preset })).body.data.id;
 const saved = async (id) => ({ ...(await call("get", `/api/saved-formats/${id}/file`)).body.data, madeWith: "0.6.1" });
@@ -27,7 +27,7 @@ async function changed(change, preset = "tiered-finals") {
 }
 
 test("every built-in format comes back from a file as it was", async () => {
-  for (const { key } of (await call("get", "/api/format-presets")).body.data) {
+  for (const { preset: key } of (await list()).filter(({ preset }) => preset)) {
     const file = await saved(await copyOf(key));
     const added = await add({ ...file, name: `From a file: ${key}` });
     assert.strictEqual(added.status, 200, JSON.stringify(added.body.error));
@@ -40,8 +40,8 @@ test("every built-in format comes back from a file as it was", async () => {
 test("a file from the first version that had them can still be read", async () => {
   const res = await look(fs.readFileSync(path.join(__dirname, "fixtures", "format-file-1.json"), "utf8"));
   assert.strictEqual(res.status, 200, JSON.stringify(res.body.error));
-  const { name, madeWith, sessions, disciplines } = res.body.data;
-  assert.deepStrictEqual([name, madeWith, sessions, disciplines], ["Two disciplines", "0.6.1", ["5-inch Practice", "Tinywhoop Qualifying", "Tinywhoop Brackets"], 2]);
+  const { name, madeWith, view, disciplines } = res.body.data;
+  assert.deepStrictEqual([name, madeWith, view.sessions.map((s) => s.name), disciplines], ["Two disciplines", "0.6.1", ["5-inch Practice", "Tinywhoop Qualifying", "Tinywhoop Brackets"], 2]);
 });
 
 test("a saved format's sessions can take turns, which it keeps in a file and in what is copied from it", async () => {
@@ -73,13 +73,13 @@ test("a taken name is refused until the user keeps both or replaces theirs", asy
   const id = await copyOf("one-final");
   const file = { ...(await saved(id)), description: "Somebody else's." };
   assert.deepStrictEqual(errorOf(await add(file)), [400, "DUPLICATE"]);
-  const both = (await add(file, { keepBoth: true })).body.data.id;
-  const third = (await add(file, { keepBoth: true })).body.data.id;
-  assert.deepStrictEqual([await nameOf(both), await nameOf(third)], [`${file.name} (2)`, `${file.name} (3)`]);
+  const both = (await add(file, { keepBoth: true })).body.data;
+  const third = (await add(file, { keepBoth: true })).body.data;
+  assert.deepStrictEqual([both.name, third.name, (await listed(third.id)).name], [`${file.name} (2)`, `${file.name} (3)`, `${file.name} (3)`]);
 
   const replaced = (await add(file, { replace: true })).body.data;
   assert.strictEqual(replaced.id, id);
-  assert.strictEqual(replaced.savedFormats.find((t) => t.id === id).description, "Somebody else's.");
+  assert.strictEqual((await listed(id)).description, "Somebody else's.");
   const versions = (await call("get", `/api/saved-formats/${id}/format/versions`)).body.data;
   assert.deepStrictEqual(versions.map((v) => v.note), ["Imported from a file", "Copied from the built-in format"]);
 });

@@ -11,22 +11,7 @@ import { useSession } from "./auth/SessionGate";
 import ScoringProblems from "./ScoringProblems";
 import HealthPill from "./HealthPill";
 import NavMenu from "./NavMenu";
-
-// Track, with the pages under it: the track of `event`, the one the page is for (null where it is for none), and every
-// track. `active` is the active event, as the feed has it.
-function trackEntry({ event, active, path }) {
-  const live = active?.name ?? "The active event";
-  const own = event ? `/track/${event.id}` : "/track";
-  const isOwn = path === own || path.startsWith(`${own}/`);
-  const isAll = path === "/track/all";
-  const places = [
-    { href: own, label: "This event's track", about: event?.name ?? live, here: isOwn && !isAll },
-    { href: event ? `/track/all?event=${event.id}` : "/track/all", label: "All tracks", about: "Every track you have, from every event", here: isAll },
-  ];
-  // From another event's track, the way back to the one the overlays show.
-  if (event && !event.isActive) places.splice(1, 0, { href: "/track", label: "The active event's track", about: live });
-  return { href: own, key: "track", label: "Track", places };
-}
+import { formatEntry, trackEntry } from "./navEntries";
 
 // The top bar on every admin page: the pages the sign-in can open, the health pill (what is
 // switched on and how it is doing; nothing while none is), the user guide, and who is signed in. Below `lg` the pages move into a drawer. `race` is the page's live feed
@@ -34,8 +19,9 @@ function trackEntry({ event, active, path }) {
 export default function HeaderBar({ active = "dashboard", event = null, race }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const session = useSession();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const normalized = race.data?.normalized || null;
+  const place = { event, active: normalized?.event, path: pathname, search };
 
   const aliasesToReview = useAliasesToReview(session?.level === "admin");
   const opens = (href) => !session || canOpen(session.level, href);
@@ -47,9 +33,9 @@ export default function HeaderBar({ active = "dashboard", event = null, race }) 
     { href: "/events", key: "events", label: "Events" },
     // Its Aliases tab counts the feed names waiting to be matched (pages/roster.jsx).
     { href: "/roster", key: "roster", label: "Roster", count: aliasesToReview, countWhat: "feed names to match" },
-    { href: "/format", key: "format", label: "Format" },
+    formatEntry(place),
     // Before Timing, as split timers go to the points marked on the track.
-    trackEntry({ event, active: normalized?.event, path: pathname }),
+    trackEntry(place),
     { href: "/timing", key: "timing", label: "Timing" },
     // Under any timing: another timing system runs its races, and the page still lists the races
     // and places them (docs/design/race-control.md, "The strip of races").

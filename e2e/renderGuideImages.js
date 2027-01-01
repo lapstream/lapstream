@@ -396,6 +396,42 @@ function presetView(key, pilots, classOf = {}) {
   });
 }
 
+// A club's made-up formats for All formats, each like a built-in one: its name, or none for one that only its events
+// have, and the events that used it.
+const CLUB_FORMATS = [
+  { name: "Club night", like: "one-final", description: "Three rounds, then one final. Done in two hours.", used: [["September club night", "2026-09-16"], ["August club night", "2026-08-19"], ["July club night", "2026-07-15"]] },
+  { name: "Summer league", like: "tiered-finals", description: "Each round of the league.", used: [["League round 2", "2026-08-08"], ["League round 1", "2026-06-20"]] },
+  { name: null, like: "multigp", used: [["Summer Cup", "2026-07-04"]] },
+  { name: null, like: "tiered-finals", used: [["Spring Cup", "2026-03-28"]] },
+];
+
+// Opens All formats for the event, among the club's own, the list worked out by the server's own code. With `isNew`
+// there are only the built-in ones, and the event has none yet.
+async function openAllFormats(page, { isNew = false } = {}) {
+  const graphOf = (key) => getPreset(key).graph;
+  const own = isNew ? [] : CLUB_FORMATS;
+  const saved = own.flatMap(({ name, like, description }, idx) => (name ? [{ id: idx + 1, name, description, graph: graphOf(like) }] : []));
+  const neverSaved = { savedFormatId: null, preset: null, changedIn: null };
+  const events = own.flatMap(({ name, like, used }, idx) =>
+    used.map(([event, day], each) => ({ ...neverSaved, id: 100 + idx * 10 + each, name: event, location: "Riverside", lastRaceAt: `${day}T15:00:00.000Z`, ...(name ? { savedFormatId: idx + 1 } : { preset: like, changedIn: idx + 1 }) }))
+  );
+  if (!isNew) events.push({ ...neverSaved, id: EVENT.id, name: EVENT.name, location: EVENT.location, lastRaceAt: null, preset: "tiered-finals" });
+  const likeOf = (eventId) => own[Math.floor(eventId / 10) - 10].like;
+  const raceStore = { listSavedFormats: () => saved, listEventFormats: () => events, getFormat: (eventId) => ({ graph: graphOf(likeOf(eventId)) }) };
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await answerReads(page, {
+    "**/api/events": [EVENT],
+    "**/api/events/active": EVENT,
+    "**/api/pilots": ROSTER,
+    "**/api/events/1/format": isNew ? null : presetView("tiered-finals", ROSTER),
+    "**/api/formats": createFormatLibrary({ raceStore }).list(),
+    "**/api/events/1/format/build*": { questions: [], notes: [] },
+    "**/api/format-presets/*/format": presetView("tiered-finals", ROSTER),
+    "**/api/saved-formats/*/format": presetView("one-final", ROSTER),
+  });
+  await page.goto(isNew ? "/format" : "/format/all");
+}
+
 const CATEGORIES = [
   { id: 1, name: "Club Members", pilotIds: [1, 2, 4, 5, 7, 8] },
   { id: 2, name: "Over 40", pilotIds: [2, 3, 7] },
@@ -404,10 +440,13 @@ const CATEGORIES = [
 
 Object.assign(PICTURES, {
   "choose-a-format": async (page) => {
-    await page.setViewportSize({ width: 1440, height: 800 });
-    await answerReads(page, { "**/api/format-presets/*/format": presetView("tiered-finals", ROSTER.slice(0, 12)), "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": null, "**/api/format-presets": createFormatLibrary({ raceStore: null }).listBuiltIns(), "**/api/saved-formats": [], "**/api/events/1/format/build*": { questions: [], notes: [] } });
-    await page.goto("/format");
-    return page.locator("main", { has: page.getByRole("heading", { name: "Choose a format to start from" }) });
+    await openAllFormats(page, { isNew: true });
+    return page.getByRole("region", { name: "Formats" });
+  },
+  "all-formats": async (page) => {
+    await openAllFormats(page);
+    await page.getByRole("button", { name: /^Club night/ }).click();
+    return page.getByRole("region", { name: "Formats" });
   },
   // 13 pilots, so the C Final has one of them.
   "finals-pilots": async (page) => {

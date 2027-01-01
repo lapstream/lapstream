@@ -4,10 +4,10 @@ const express = require("express");
 const { NUMERIC_ID, ok, fail, byId } = require("./shared");
 const { FormatError } = require("../services/formatError");
 
-// /api/saved-formats and /api/format-presets -- the format library: the saved formats and the built-in formats, and
-// each opened on the Format page as an event's format is (/api/events/:eventId/format, routes/formats.js). A saved
-// format can be edited there and a built-in format can't, and a saved format can be a file, to give to someone else.
-// See docs/design/format-graph.md.
+// /api/formats lists every format there is, and /api/saved-formats and /api/format-presets are the saved and the
+// built-in ones, each opened on the Format page as an event's format is (/api/events/:eventId/format,
+// routes/formats.js). A saved format can be edited there and a built-in format can't, and a saved format can be a file,
+// to give to someone else. See docs/design/format-graph.md.
 module.exports = function createSavedFormatRouter({ raceStore, formatLibrary, savedFormatService }) {
   const router = express.Router();
   router.use("/api/saved-formats", express.json({ limit: "20mb" }));
@@ -20,25 +20,27 @@ module.exports = function createSavedFormatRouter({ raceStore, formatLibrary, sa
     }
   };
 
-  // Every change to the list answers with it as it now stands.
-  const withList = (answer = {}) => ({ ...answer, savedFormats: formatLibrary.listSaved() });
+  function savedFrom({ preset, file, eventId, name, replace, keepBoth }) {
+    if (preset != null) return formatLibrary.copyBuiltIn(preset);
+    if (file != null) return savedFormatService.importFile(file, { replace: replace === true, keepBoth: keepBoth === true });
+    if (!NUMERIC_ID.test(String(eventId))) throw new FormatError("Say which event's format to save.", 400, "BAD_REQUEST");
+    return formatLibrary.saveFrom(Number(eventId), name, { replace: replace === true });
+  }
 
-  router.get("/api/format-presets", answering(() => formatLibrary.listBuiltIns()));
+  router.get("/api/formats", answering(() => formatLibrary.list()));
+
   router.get("/api/format-presets/:key/format", answering(({ params }) => savedFormatService.view({ preset: params.key })));
   router.get("/api/format-presets/:key/format/dry-run", answering(({ params, query }) => savedFormatService.dryRunView({ preset: params.key }, query)));
 
   router.get("/api/format-presets/:key/format/turnouts", answering(({ params, query }) => savedFormatService.turnoutsView({ preset: params.key }, query)));
 
-  router.get("/api/saved-formats", answering(() => formatLibrary.listSaved()));
-
-  // Saves a format by name: an event's current one, a copy of a built-in one, or what is in a file.
+  // Saves a format by name: an event's current one, a copy of a built-in one, or what is in a file. Answers with the
+  // name too, as it can be one that wasn't taken.
   router.post(
     "/api/saved-formats",
     answering(({ body = {} }) => {
-      if (body.preset != null) return withList({ id: formatLibrary.copyBuiltIn(body.preset) });
-      if (body.file != null) return withList({ id: savedFormatService.importFile(body.file, { replace: body.replace === true, keepBoth: body.keepBoth === true }) });
-      if (!NUMERIC_ID.test(String(body.eventId))) throw new FormatError("Say which event's format to save.", 400, "BAD_REQUEST");
-      return withList({ id: formatLibrary.saveFrom(Number(body.eventId), body.name, { replace: body.replace === true }) });
+      const id = savedFrom(body);
+      return { id, name: raceStore.getSavedFormat(id).name };
     })
   );
 
@@ -50,7 +52,7 @@ module.exports = function createSavedFormatRouter({ raceStore, formatLibrary, sa
     "/api/saved-formats/:id",
     byId("saved format", (id, { name, description }) => {
       raceStore.updateSavedFormat(id, { name, description });
-      return withList();
+      return { id };
     })
   );
 
@@ -58,7 +60,7 @@ module.exports = function createSavedFormatRouter({ raceStore, formatLibrary, sa
     "/api/saved-formats/:id",
     byId("saved format", (id) => {
       raceStore.deleteSavedFormat(id);
-      return withList();
+      return { id };
     })
   );
 

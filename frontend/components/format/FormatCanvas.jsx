@@ -609,7 +609,7 @@ function Canvas({ view, pilotName, selectedNode, onSelectNode, selectedSession, 
   // group, and Tab or Escape closes the one that is open, as in Blender.
   useEffect(() => {
     const onKey = (e) => {
-      // Under a window, such as the format library, the keys are the window's.
+      // Under a window, such as the one that saves the format by name, the keys are the window's.
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('[aria-modal="true"]')) return;
       if (shaping && e.key === "A" && e.shiftKey) {
         e.preventDefault();
@@ -776,7 +776,7 @@ function Canvas({ view, pilotName, selectedNode, onSelectNode, selectedSession, 
           fitViewOptions={{ padding: 0.08 }}
           minZoom={0.2}
         >
-          <DotGrid />
+          {!isPicture && <DotGrid />}
           {!isPicture && <Controls showInteractive={false} />}
         </ReactFlow>
       </Editing.Provider>

@@ -10,8 +10,15 @@ export function openedBy(search) {
   return { kind: "event", id: Number(params.get("event")) || null };
 }
 
-// The page's address for one, on the view `layout`. The active event's has none of its own, so that it follows the event.
-export const addressOf = (layout, { kind, id }) => `/format/${layout}${id === null ? "" : `?${kind}=${encodeURIComponent(id)}`}`;
+// The page's address for one, on the view `layout`, with a `node` of it selected if one is given. The active event's
+// has none of its own, so that it follows the event.
+export function addressOf(layout, { kind, id }, node = null) {
+  const query = new URLSearchParams({ ...(id !== null && { [kind]: id }), ...(node && { node }) }).toString();
+  return `/format/${layout}${query && `?${query}`}`;
+}
+
+// The All formats page's address for an event, by its id, to choose its format or that of one `discipline`, by its key.
+export const choosingAt = (eventId, discipline = null) => `/format/all?${new URLSearchParams({ event: eventId, ...(discipline && { discipline }) })}`;
 
 const PATHS = { event: "events", saved: "saved-formats", builtin: "format-presets" };
 

@@ -93,9 +93,8 @@ const seatsOf = (view, nodeId) => view.evaluation.nodes[nodeId].lineups[0].seats
 const idsIn = (view, nodeId) => seatsOf(view, nodeId).map((s) => s.pilotId);
 
 test("a built-in format builds with its sessions, the entrants and a running order", async () => {
-  const presets = (await call("get", "/api/format-presets")).body.data;
-  assert.deepStrictEqual(presets.map((p) => p.key), ["tiered-finals", "one-final", "multigp", "fai", "heads-up-knockout", "tiered-finals-teams", "class-split", "class-qualifying", "practice"]);
-  assert.deepStrictEqual([presets[0].sessions, presets[0].disciplines], [["Qualifying", "Finals"], 1]);
+  const presets = (await call("get", "/api/formats")).body.data.filter(({ preset }) => preset);
+  assert.deepStrictEqual(presets.map(({ preset }) => preset), ["tiered-finals", "one-final", "multigp", "fai", "heads-up-knockout", "tiered-finals-teams", "class-split", "class-qualifying", "practice"]);
 
   const eventId = await createEvent("Format Preset Event");
   const pilots = await createPilots("PRE", 12);
@@ -780,8 +779,9 @@ test("a saved format carries no hand edits or sessions, and builds another event
 
   let res = await call("post", "/api/saved-formats", { eventId, name: "Two finals" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-  const saved = res.body.data.savedFormats.find((t) => t.id === res.body.data.id);
-  assert.deepStrictEqual([saved.name, saved.sessions, saved.disciplines], ["Two finals", ["Qualifying", "Finals"], 1]);
+  const saved = res.body.data;
+  const listed = async (id) => (await call("get", "/api/formats")).body.data.find(({ savedFormatId }) => savedFormatId === id);
+  assert.deepStrictEqual([saved.name, (await listed(saved.id)).name, (await listed(saved.id)).disciplines], ["Two finals", "Two finals", 1]);
   res = await call("post", "/api/saved-formats", { eventId, name: "two FINALS" });
   assert.strictEqual(res.body.error.code, "DUPLICATE");
 
@@ -792,14 +792,14 @@ test("a saved format carries no hand edits or sessions, and builds another event
   assert.strictEqual(res.body.data.id, saved.id);
   assert.deepStrictEqual(raceStore.getSavedFormat(saved.id).graph.nodes["final-A"].points, [10, 8, 6, 4, 2, 1]);
   await call("post", `/api/events/${eventId}/format/edits`, { op: "updateNode", node: "final-A", set: { points: [12, 9, 7, 5, 3, 1] } });
-  res = await call("post", "/api/saved-formats", { eventId, name: "Two finals", replace: true });
+  await call("post", "/api/saved-formats", { eventId, name: "Two finals", replace: true });
   res = await call("post", "/api/saved-formats", { eventId, name: "Spare" });
   const spare = res.body.data.id;
   res = await call("put", `/api/saved-formats/${spare}`, { name: "TWO finals" });
   assert.strictEqual(res.body.error.code, "DUPLICATE");
   res = await call("put", `/api/saved-formats/${spare}`, { name: "  Kept spare  " });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-  assert.ok(res.body.data.savedFormats.some((t) => t.id === spare && t.name === "Kept spare"));
+  assert.ok((await listed(spare)).name === "Kept spare");
   res = await call("put", `/api/saved-formats/${spare}`, { name: " " });
   assert.strictEqual(res.body.error.code, "BAD_VALUE");
   res = await call("put", "/api/saved-formats/9999", { name: "Nobody" });
@@ -825,7 +825,7 @@ test("a saved format carries no hand edits or sessions, and builds another event
   res = await call("post", `/api/events/${other}/format/build`, { savedFormatId: 9999 });
   assert.strictEqual(res.status, 404);
   res = await call("delete", `/api/saved-formats/${saved.id}`);
-  assert.ok(!res.body.data.savedFormats.some((t) => t.id === saved.id));
+  assert.deepStrictEqual([res.status, await listed(saved.id)], [200, undefined]);
   res = await call("delete", `/api/saved-formats/${saved.id}`);
   assert.strictEqual(res.status, 404);
 });

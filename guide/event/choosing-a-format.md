@@ -37,14 +37,14 @@ are running late, [stop after the round being flown](../reference/race-control#s
 ## Building it {#build}
 
 1. Make sure that the event is the [active one](./events#active) and that its pilots are [in the Roster](./pilots-and-teams).
-2. Click **Format** in the top bar. If the event has no format yet, the page says **Choose a format to start from**.
-3. Click a format in the list to see what it is for and what it looks like. Your own [saved formats](../reference/format#library) are listed first, then the built-in formats.
+2. Click **Format** in the top bar. If the event has no format yet, the page says **Choose a format for** and the event's name.
+3. Click a format in the list to see what it is for and what it looks like. Your own [saved formats](../reference/format#save-by-name) are listed first, then the built-in formats, then the ones that only your past events have. To find one, type its name, an event that used it, or a month, such as "March".
 4. Answer any questions that appear above the picture. They are about [disciplines and classes](#names), so most events have none.
-5. Click **Use this format**.
+5. Click **Use at** with the event's name.
 
 The format takes whoever is on the event's **Entrants** tab. You can [enter pilots](./pilots-and-teams#enter) before you build it or afterwards.
 
-![The built-in formats in a list, with the description and a picture of the one chosen beside it](/images/choose-a-format.png)
+![The formats in a list, with the description and a picture of the chosen one beside it, and a button to use it](/images/choose-a-format.png)
 
 You only get this choice once for each event, or once for each [discipline](./pilots-and-teams#disciplines) if it has several. Afterwards you can change anything in the format, but to start again
 from a different one, make a new event.
@@ -263,8 +263,9 @@ If you aren't sure how many pilots will come, [try two turnouts](../reference/fo
 
 ## Using the same format next time {#next-time}
 
-There are two ways to use a format again once it is how you like it:
+There are three ways to use a format again:
 
 - **For the next event of the same kind**, [copy the whole event](./events#duplicate). The copy has the format, the entrants, the track map, the logo and the colours.
-- **To have it ready for any event**, click the event's name on the Format page, then **Save this to the library**. It is then in the list when you choose a format for a new event. A [saved format](../reference/format#library) doesn't include
-  the entrants, because those change from one event to the next. You can also [send it to somebody else](../reference/format#library) as a file.
+- **For an event you make from scratch**, choose the past event's format when you [build the new one](#build). Every event's format is in the list. Type the event's name or its month to find it.
+- **If you will use it often**, give it a name, so that it is at the top of the list. Click **Save by name** on the Format page. A [saved format](../reference/format#save-by-name) doesn't include the entrants, because those change from one event to
+  the next. You can also [send it to somebody else](../reference/format#share-format) as a file.

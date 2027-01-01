@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Pencil, Trash2 } from "lucide-react";
+import { dayOf, isAt, racedAt, titleOf } from "@/lib/findByEvent";
+import ChosenPanel, { AskDelete, NameButtons } from "../ChosenPanel";
 import SaveAs from "../SaveAs";
 import { Button, buttonClass } from "../ui/button";
 import { inputClass } from "../ui/input";
 import TrackPicture from "./TrackPicture";
 import UseTrack from "./UseTrack";
 import { obstacleCount } from "./coursePlan";
-import { dayOf, flownAt, isAt, titleOf } from "./findTracks";
 
 const WIDE = "h-10 w-full whitespace-normal leading-tight";
 
@@ -36,34 +36,20 @@ function Name({ track, list, onRemove }) {
       <div className="flex items-center gap-1.5">
         <h2 className="min-w-0 flex-1 font-cond text-[21px] font-semibold leading-tight wrap-anywhere">{titleOf(track)}</h2>
         {track.name && (
-          <>
-            <Button
-              size="icon"
-              aria-label="Rename"
-              title="Rename"
-              onClick={() => {
-                setDraft(track.name);
-                setAsking("name");
-              }}
-            >
-              <Pencil size={14} aria-hidden="true" />
-            </Button>
-            <Button size="icon" tone="danger" aria-label="Delete" title="Delete" onClick={() => setAsking("delete")}>
-              <Trash2 size={14} aria-hidden="true" />
-            </Button>
-          </>
+          <NameButtons
+            change="Rename"
+            onChange={() => {
+              setDraft(track.name);
+              setAsking("name");
+            }}
+            onDelete={() => setAsking("delete")}
+          />
         )}
       </div>
       {asking === "delete" && (
-        <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Delete {track.name}? The events that have it keep their own copy.</p>
-          <div className="flex gap-1.5">
-            <Button tone="danger" disabled={list.busy} onClick={onRemove}>
-              Delete
-            </Button>
-            <Button onClick={close}>Keep it</Button>
-          </div>
-        </div>
+        <AskDelete busy={list.busy} onDelete={onRemove} onKeep={close}>
+          Delete {track.name}? The events that have it keep their own copy.
+        </AskDelete>
       )}
     </>
   );
@@ -109,19 +95,17 @@ function ForEvent({ event, track, shared, busy, toast }) {
   );
 }
 
-// The track chosen on the All tracks page, large: what it is, using it at `event` (null when there are no events), and the events that
-// have flown it. With no room beside the list it stays at the foot of the screen, without the picture. `list` is useTracks', and `onSave(name)` and `onRemove()` keep it chosen through the change.
+// The track chosen on the All tracks page, large: what it is, using it at `event` (null when there are no events), and
+// the events that have flown it. At the foot of a small screen there is no room for the picture. `list` is useTracks',
+// and `onSave(name)` and `onRemove()` keep it chosen through the change.
 export default function ChosenTrack({ track, event, shared, list, toast, onSave, onRemove }) {
-  const flown = flownAt(track);
+  const flown = racedAt(track);
   const others = track.events.filter((other) => !flown.includes(other) && other.id !== event?.id);
   const { size, lapMetres } = track;
   // A line drawn with control points alone has none.
   const facts = [track.obstacles.length > 0 && obstacleCount(track.obstacles.length), lapMetres && `about ${lapMetres} m a lap`, size && `${size.width} × ${size.height} m`];
   return (
-    <aside
-      aria-label="The track chosen"
-      className="sticky bottom-0 z-10 flex max-h-[44vh] flex-col gap-3 overflow-y-auto rounded-t-lg bg-popover p-3 shadow-[0_-10px_30px_rgb(0_0_0/0.6)] roomy:static roomy:col-start-2 roomy:row-span-2 roomy:row-start-1 roomy:max-h-none roomy:rounded-none roomy:bg-card roomy:shadow-[inset_1px_0_0_var(--secondary)]"
-    >
+    <ChosenPanel label="The track chosen" className="gap-3">
       <div className="hidden rounded-md bg-field roomy:block">
         <TrackPicture large track={track} label={`The track ${titleOf(track)}`} />
       </div>
@@ -137,6 +121,6 @@ export default function ChosenTrack({ track, event, shared, list, toast, onSave,
       {flown.length > 0 && <EventList heading={`Flown at ${flown.length} ${flown.length === 1 ? "event" : "events"}`} events={flown} />}
       {flown.length === 0 && !(event && isAt(track, event.id)) && <p className="text-sm text-muted-foreground">No event has flown this track yet.</p>}
       {others.length > 0 && <EventList heading="Also drawn at" events={others} />}
-    </aside>
+    </ChosenPanel>
   );
 }
