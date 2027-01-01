@@ -134,7 +134,8 @@ Why the app times races itself, and the larger steps still to come:
 ## Timers
 In the order the app lists them. A new timer is brought up with
 [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
-- **P2** — **Needs data** — **Custom thresholds on real timers.** Built, and tried only on the virtual LapRF. To check at an event:
+- **P2** — **Needs data** — **Custom thresholds on real timers.** Tried on a LapRF with one drone walked past it: one sent mid-race counted from
+  then, and was kept for the next race on another timer slot. To check at an event, and on the other timers:
   the lowest one, half the default's height, which rests on one LapRF test; the usual backgrounds that stand in for ones not
   measured, guesses for RotorHazard and NaeTime (`server/services/timing/timerSetup.js`); and how alike three pilots'
   have to be for the Timing page to blame the default.

@@ -159,7 +159,7 @@ left to set up, then shows how the day is going.
 | Race control on an FPVGate, with its ESP32-C5 receiver | 🚧 · built, and tested with one drone walked and flown past it; no full race yet |
 | Race control on a NaeTime timer | 🚧 · built, but not tried on a real timer yet |
 | Split timing, with more than one timer in a race | 🚧 · built, but run only on virtual timers so far |
-| Custom thresholds for a pilot, and profiles of levels | 🚧 · built, but custom thresholds not tried on a real timer yet |
+| Custom thresholds for a pilot, and profiles of levels | 🚧 · built, but custom thresholds tried only with one drone on a LapRF |
 | Alongside another timing system, reading its race frames from a file or URL | ✅ · needs a bridge for that system |
 | Replaying a recorded event | ✅ |
 | Formats: qualifying, ranking groups, FAI and MultiGP double elimination, single elimination | ✅ |
@@ -191,7 +191,7 @@ on RotorHazard and FPVGate, so clubs can race on timers they can afford. The res
   practice day first. An earlier version ran the overlays at a real event, alongside another timing system.
 - **Timers:** the LapRF has been tested indoors, and the FPVGate with one drone. RotorHazard and NaeTime
   haven't timed a real drone yet.
-- **Custom thresholds:** they haven't been tried on a real timer yet.
+- **Custom thresholds:** they worked on a LapRF with one drone, but haven't been used at an event or on other timers yet.
 - **Split timing:** it has only run on virtual timers so far.
 - **Lights:** two of them have followed a race, over Wi-Fi. Twenty or more at once are still to be tried.
 - **Formats:** the aim is to run any format an organiser can describe. Team relays and triple elimination
