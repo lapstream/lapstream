@@ -427,13 +427,13 @@ Object.assign(PICTURES, {
   },
   "track-map-trace": async (page) => {
     await openDemoTrack(page, { layout: true });
+    await page.getByRole("button", { name: "2D", exact: true }).click();
     await page.getByRole("list").getByRole("button", { expanded: false }).nth(2).click();
     return page.getByRole("region", { name: "Course", exact: true });
   },
   // On the plain ground, where the gates stand out.
   "track-map-3d": async (page) => {
     await openDemoTrack(page, { layout: false });
-    await page.getByRole("button", { name: "3D", exact: true }).click();
     await page.locator("canvas").waitFor();
     await page.getByRole("button", { name: "Day", exact: true }).click();
     // Clear of the button just clicked, which would be drawn as pointed at.

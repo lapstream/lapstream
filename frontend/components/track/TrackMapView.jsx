@@ -7,13 +7,14 @@ import CourseList from "./CourseList";
 import CourseMap from "./CourseMap";
 import MapTools, { ViewTools, ZoomTools } from "./MapTools";
 import { WHOLE_MAP } from "./mapZoom";
+import opensIn3D from "./opensIn3D";
 import RealSize from "./RealSize";
 import TrackHeading from "./TrackHeading";
 import TrackPreview from "./TrackPreview";
 import useCourseEditing from "./useCourseEditing";
 import useTrackEditor from "./useTrackEditor";
 
-// The 3D library is large, so it loads with the first 3D view and a page that never opens one goes without.
+// The 3D library is large, so it loads with the first 3D view, and a page showing a track with no size goes without.
 const Course3D = lazy(() => import("./Course3D"));
 
 const HINTS = {
@@ -26,7 +27,7 @@ const HINTS = {
 // column beside it. `track` is useTrackEditor's, loaded.
 function TrackEditor({ event, track }) {
   const lit = useLitGates(event.id);
-  const [mode, setMode] = useState("2d");
+  const [mode, setMode] = useState(() => (opensIn3D(track) ? "3d" : "2d"));
   const [look, setLook] = useState(WHOLE_MAP);
   const [fade, setFade] = useState(0.25);
   const [running, setRunning] = useState(false);

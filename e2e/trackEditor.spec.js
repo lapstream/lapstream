@@ -403,6 +403,7 @@ test("a dive gate is put on the line, sloped, and left by the side under its hig
   const errors = trackConsoleErrors(page);
   const state = await serveTrack(page, { ...COURSE, size: SIZE });
   const canvas = await open(page);
+  await page.getByRole("button", { name: "2D", exact: true }).click();
   await add(page, "Dive gate");
   await page.mouse.click(...(await onLine(page, [0.5, 0.2])));
   const dive = () => state.obstacles.find(({ kind }) => kind === "dive");
@@ -615,10 +616,9 @@ test("a course over its layout, and its Preview with a lap run", async ({ page }
   expect(errors).toEqual([]);
 });
 
-// Opens the course in 3D, whose size is known, and waits for it to be drawn. Gives where a label is, in page px.
+// Opens a course whose size is known, which opens in 3D, and waits for it to be drawn. Gives where a label is, in page px.
 async function open3D(page) {
   await open(page);
-  await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.locator("canvas")).toBeVisible({ timeout: 15_000 });
   const placeOf = (label) => middleOf(page.locator(label));
   await expect.poll(async () => (await placeOf("[data-obstacle=start]"))[0]).toBeGreaterThan(100);
@@ -706,7 +706,12 @@ test("in 3D a gate is dragged and raised, a drag on the ground turns the view, a
   expect(errors).toEqual([]);
 });
 
-test("a browser that can't do 3D says so, and 2D still works", async ({ page }) => {
+test("the page opens in 2D with nothing drawn, though the track's size is known", async ({ page }) => {
+  await serveTrack(page, { size: SIZE });
+  await expect(await open(page)).toBeVisible();
+});
+
+test("a browser that can't do 3D opens in 2D, and says so when asked for 3D", async ({ page }) => {
   await page.addInitScript(() => {
     const { getContext } = HTMLCanvasElement.prototype;
     HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
@@ -715,6 +720,7 @@ test("a browser that can't do 3D says so, and 2D still works", async ({ page }) 
   });
   await serveTrack(page, { ...COURSE, size: SIZE });
   const map = await open(page);
+  await expect(map).toBeVisible();
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.getByText("This browser can't show 3D.")).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: "2D" }).click();

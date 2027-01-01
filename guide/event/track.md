@@ -104,7 +104,7 @@ The first time, Lapstream asks for two sizes:
 - **Width of the layout image** is how far it is on the ground from one side of your plan to the other. If you drew on the plain grid, it is the width of the map. A rough guess is fine.
 - **Size of a gate** is how wide the opening is that the drones fly through.
 
-You can change both later with **Size**. The top of the page then shows roughly how long a lap is.
+You can change both later with **Size**. The top of the page then shows roughly how long a lap is, and the page opens in 3D from then on. Click **2D** to see the map from above.
 
 ![A course in 3D, with its gates, its flags and the line of the lap](/images/track-map-3d.png)
 

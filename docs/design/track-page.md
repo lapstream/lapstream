@@ -50,8 +50,10 @@ order to build it in".
    - *The start stays where it is.* The arrows never move it, and removing the gate there leaves a control point, as
      every sector is measured from it.
 5. **One course, seen two ways.** 2D is the plan from above; 3D is the same course to turn round. A
-   gate moved in one has moved in the other. The 3D library loads with the first 3D view, so a laptop that
-   never opens one never pays for it.
+   gate moved in one has moved in the other. The 3D library loads with the first 3D view, so a page that
+   never shows one goes without.
+   - *The page opens in 3D,* as it shows a track at its best. A track with no real size, which 3D has to ask for, or
+     with nothing drawn opens in 2D, and so does every track in a browser that can't do 3D.
    - *A press on something moves it, and on the ground turns the view.* The camera also has three places to go
      back to: Corner, Side and Above.
    - *2D zooms and moves too:* scrolling or pinching zooms to the pointer, as in 3D, and dragging empty ground moves the map.
