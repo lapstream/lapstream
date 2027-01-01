@@ -1,5 +1,5 @@
-// All tracks: finding a track by name, place or month, using it at an event, and what an event with no track opens on
-// (docs/design/track-page.md, 10). Its routes are answered here, so nothing is written to the database it runs on.
+// All tracks: finding a track by name, place or month, opening it, using it at an event, and what an event with no track
+// opens on (docs/design/track-page.md, 10). Its routes are answered here, so nothing is written to the database it runs on.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
@@ -12,45 +12,40 @@ const EVENTS = [
   { id: 6, name: "Club day", location: "Village green", isActive: 0 },
 ];
 const gate = (id, at, orientation) => ({ id, kind: "gate", name: "", at, orientation, high: 1, raised: 0 });
-const DRAWN = {
+const COURSE = {
   course: ["a", "b", "c"].map((obstacle) => ({ obstacle, level: 1, flown: "through" })),
   obstacles: [gate("a", [0.5, 0.8], 180), gate("b", [0.2, 0.3], 270), gate("c", [0.8, 0.3], 90)],
   loneTimingPoints: [],
-  aspect: 1.6,
 };
-const EMPTY = { course: [], obstacles: [], loneTimingPoints: [], aspect: null };
-const raced = (id, lastRaceAt, changed = false) => ({ ...EVENTS.find((event) => event.id === id), lastRaceAt, changed });
+const at = (id, lastRaceAt, usesIt = true) => ({ ...EVENTS.find((event) => event.id === id), lastRaceAt, usesIt });
 
 // A track as the server lists it, a triangle standing for its shape.
-const listed = (over) => ({ savedTrackId: null, name: null, line: [[0.5, 0.8], [0.2, 0.3], [0.8, 0.3], [0.5, 0.8]], obstacles: DRAWN.obstacles.map(({ kind, at, orientation }) => ({ kind, at, orientation })), aspect: 1.6, size: { width: 40, height: 25 }, lapMetres: 90, events: [], ...over });
-const LIST = [
-  listed({ savedTrackId: 3, name: "Hall eight", lapMetres: 80, events: [raced(5, "2026-03-11T12:00:00.000Z")] }),
-  listed({ events: [raced(6, "2026-11-08T12:00:00.000Z")] }),
-  listed({ savedTrackId: 4, name: "Bow tie", lapMetres: 66 }),
-  listed({ events: [raced(7, null)], lapMetres: null, size: null }),
-];
+const listed = (id, name, over) => ({ id, name, line: [[0.5, 0.8], [0.2, 0.3], [0.8, 0.3], [0.5, 0.8]], obstacles: COURSE.obstacles.map(({ kind, at: place, orientation }) => ({ kind, at: place, orientation })), aspect: 1.6, size: { width: 40, height: 25 }, lapMetres: 90, events: [], ...over });
+const HALL = listed(3, "Hall eight", { lapMetres: 80, events: [at(5, "2026-03-11T12:00:00.000Z")] });
+const GREEN = listed(1, "Village green", { events: [at(6, "2026-11-08T12:00:00.000Z")] });
+const BOW = listed(4, "Bow tie", { lapMetres: 66 });
+const ARENA = listed(2, "Arena", { events: [at(7, null)], lapMetres: null, size: null });
+const LIST = [HALL, GREEN, BOW, ARENA];
 
-// Answers the page's events and tracks. `tracks` is the list, which a change to it in the test replaces, and `drawn` each
-// event's own track; `asked` collects every write as [method, path, body].
-async function serve(page, { tracks = LIST, drawn = { 7: DRAWN } } = {}) {
-  const state = { tracks, drawn, asked: [], reads: [] };
+// Answers the page's events and tracks. `tracks` is the list, which a change to it in the test replaces, each of whose
+// tracks opens; `asked` collects every write as [method, path, body].
+async function serve(page, { tracks = LIST, timedPoints = [] } = {}) {
+  const state = { tracks, asked: [] };
   const reply = (route, data) => route.fulfill({ json: { data, error: null } });
-  const view = (id) => ({ ...EMPTY, size: null, layout: false, timedPoints: [], savedAs: null, points: [], ...state.drawn[id] });
+  const open = (track) => (track ? { ...COURSE, points: [], timedPoints, layout: false, nextName: `${track.name} (2)`, ...track, size: null, obstacles: COURSE.obstacles } : null);
+  const usedAt = (eventId) => state.tracks.find(({ events }) => events.some(({ id, usesIt }) => usesIt && id === eventId));
   await signInAsAdmin(page);
   await page.route("**/api/events", (route) => reply(route, EVENTS));
-  await page.route("**/api/tracks", (route) => {
-    state.reads.push(state.asked.length);
-    return reply(route, state.tracks);
-  });
-  await page.route(/\/api\/(events\/\d+\/track(\/copy)?|saved-tracks(\/\d+)?)$/, async (route) => {
+  await page.route("**/api/tracks", (route) => reply(route, state.tracks));
+  await page.route(/\/api\/(events\/\d+\/track|tracks\/\d+(\/name)?)$/, async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
-    const id = Number(pathname.match(/\d+/)?.[0]);
-    if (request.method() === "GET") return reply(route, view(id));
-    state.asked.push([request.method(), pathname, request.postDataJSON()]);
-    if (pathname.endsWith("/copy")) state.drawn[id] = DRAWN;
-    if (pathname.endsWith("/track")) state.drawn[id] = request.postDataJSON();
-    return reply(route, pathname.includes("saved-tracks") ? { id: id || 90 } : view(id));
+    const id = Number(pathname.match(/\d+/)[0]);
+    const body = request.postDataJSON();
+    if (request.method() !== "GET") state.asked.push([request.method(), pathname, body]);
+    if (body?.trackId) state.tracks = state.tracks.map((track) => ({ ...track, events: [...track.events.filter((event) => event.id !== id || event.lastRaceAt), ...(track.id === body.trackId ? [at(id, null)] : [])] }));
+    if (request.method() === "DELETE") return reply(route, { id });
+    return reply(route, open(pathname.includes("/events/") ? usedAt(id) : state.tracks.find((track) => track.id === id)));
   });
   return state;
 }
@@ -64,9 +59,9 @@ test("a track is found by the month it was flown, and Back from it comes back to
   await serve(page);
   await page.goto("/track/all");
   await expect(page.getByRole("heading", { name: "All tracks" })).toBeVisible({ timeout: 15_000 });
-  await expect(names(page), "the event's own first, then the last flown").toContainText(["Winter League", "Club day", "Hall eight", "Bow tie"]);
-  await expect(chosen(page).getByRole("heading", { name: "Winter League" })).toBeVisible();
-  await expect(chosen(page)).toContainText("Winter League has this track now.");
+  await expect(names(page), "the event's own first, then the last flown").toContainText(["Arena", "Village green", "Hall eight", "Bow tie"]);
+  await expect(chosen(page).getByRole("heading", { name: "Arena" })).toBeVisible();
+  await expect(chosen(page)).toContainText("Winter League uses this track now.");
   await shoot(page, "all-tracks/list");
 
   await page.getByLabel("Find a track").fill("march");
@@ -103,101 +98,103 @@ test("the arrow keys go from picture to picture, choosing each", async ({ page }
 test("an event with no track opens on choosing one, which it takes without being asked", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const state = await serve(page);
-  await page.goto("/track/8");
+  await page.goto("/track?event=8");
   await expect(page.getByRole("heading", { name: "Choose a track for Spring Open" })).toBeVisible({ timeout: 15_000 });
   await shoot(page, "all-tracks/new-event");
-  await names(page).filter({ hasText: "Club day" }).click();
+  await names(page).filter({ hasText: "Village green" }).click();
   await page.getByRole("button", { name: "Use at Spring Open" }).click();
-  await expect(page).toHaveURL(/\/track\/8$/);
-  await expect(page.getByText("3 obstacles")).toBeVisible();
-  expect(state.asked, "an event's own, never saved by name").toEqual([["POST", "/api/events/8/track/copy", { eventId: 6 }]]);
+  await expect(page).toHaveURL(/\/track\?event=8$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Village green" })).toBeVisible();
+  await expect(page.getByText("Spring Open's track")).toBeVisible();
+  expect(state.asked).toEqual([["PUT", "/api/events/8/track", { trackId: 1 }]]);
   expect(errors).toEqual([]);
 });
 
-test("drawing a new track goes to an empty map, and clearing it stays there", async ({ page }) => {
+test("any track opens to look round, from the list, and nothing is changed by it", async ({ page }) => {
+  const state = await serve(page);
+  await page.goto("/track/all");
+  await names(page).filter({ hasText: "Hall eight" }).click({ timeout: 15_000 });
+  await chosen(page).getByRole("link", { name: "Open" }).click();
+  await expect(page).toHaveURL(/\/track\?track=3$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Hall eight" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "3D", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Lights", exact: true }), "those are an event's").toHaveCount(0);
+  await nav(page).getByRole("link", { name: "Timing" }).click();
+  await expect(page).toHaveURL(/\/timing$/);
+  await nav(page).getByRole("link", { name: "Track", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Arena" }), "still the active event's").toBeVisible();
+  expect(state.asked).toEqual([]);
+});
+
+test("a new track is drawn for nobody from the list, and for the event one is being chosen for", async ({ page }) => {
   await serve(page);
-  await page.goto("/track/8");
-  await page.getByRole("link", { name: /Draw a new track/ }).click({ timeout: 15_000 });
-  const map = page.locator("svg.touch-none");
-  await expect(map).toBeVisible();
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByRole("button", { name: "Gate", exact: true }).first().click();
-  await map.click({ position: { x: 300, y: 200 } });
-  page.on("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Clear" }).click();
-  await expect(page.getByText("0 obstacles · Saved")).toBeVisible();
-  await expect(map).toBeVisible();
+  await page.goto("/track/all");
+  const draw = page.getByRole("link", { name: /Draw a new track/ });
+  await expect(draw).toHaveAttribute("href", "/track/new", { timeout: 15_000 });
+  await page.goto("/track?event=8");
+  await draw.click({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/track\/new\?event=8$/);
+  await expect(page.locator("svg.touch-none")).toBeVisible();
 });
 
 test("with no tracks at all, an event's opens on the map, as there is nothing to choose", async ({ page }) => {
-  await serve(page, { tracks: [], drawn: {} });
-  await page.goto("/track/8");
+  await serve(page, { tracks: [] });
+  await page.goto("/track?event=8");
   await expect(page.locator("svg.touch-none")).toBeVisible({ timeout: 15_000 });
-  await expect(page).toHaveURL(/\/track\/8$/);
+  await expect(page).toHaveURL(/\/track\/new\?event=8$/);
   await page.goto("/track/all?event=8");
   await expect(page.getByRole("link", { name: "Draw a track for Spring Open" })).toBeVisible();
 });
 
-test("using a track over one already drawn says what would be lost, and no keeps it", async ({ page }) => {
-  const state = await serve(page, { drawn: { 7: { ...DRAWN, timedPoints: ["t"], savedAs: { id: 9, name: "Old hall", changed: true } } } });
+test("an event changes track freely until it has raced, and then is told what becomes of its races", async ({ page }) => {
+  const state = await serve(page);
+  await page.goto("/track/all");
+  await names(page).filter({ hasText: "Bow tie" }).click({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Use at Winter League" }).click();
+  await expect(page).toHaveURL(/\/track$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Bow tie" })).toBeVisible();
+  expect(state.asked).toEqual([["PUT", "/api/events/7/track", { trackId: 4 }]]);
+});
+
+test("once the event has raced, no to the question keeps the track it uses", async ({ page }) => {
+  const state = await serve(page, { tracks: LIST.with(3, { ...ARENA, events: [at(7, "2026-11-14T12:00:00.000Z")] }), timedPoints: ["t"] });
   await page.goto("/track/all");
   await names(page).filter({ hasText: "Bow tie" }).click({ timeout: 15_000 });
   await page.getByRole("button", { name: "Use at Winter League" }).click();
   const question = page.getByRole("dialog");
   await expect(question).toContainText("Use Bow tie for Winter League?");
-  await expect(question).toContainText("isn't in Old hall yet, and would be lost");
-  await expect(question).toContainText("Races have already been timed here");
+  await expect(question).toContainText("Winter League has raced on Arena. Those races stay with it");
+  await expect(question, "its timing points have been timed at").toContainText("start new records");
   await shoot(page, "all-tracks/asks-first");
   await question.getByRole("button", { name: "Cancel" }).click();
   expect(state.asked).toEqual([]);
 
   await page.getByRole("button", { name: "Use at Winter League" }).click();
   await question.getByRole("button", { name: "Use it" }).click();
-  await expect(page).toHaveURL(/\/track\/7$/);
-  expect(state.asked).toEqual([["POST", "/api/events/7/track/copy", { savedTrackId: 4 }]]);
+  await expect(page).toHaveURL(/\/track$/);
+  expect(state.asked).toEqual([["PUT", "/api/events/7/track", { trackId: 4 }]]);
 });
 
-test("a track is saved by name, renamed and deleted, and stays chosen through each", async ({ page }) => {
+test("a track is renamed, and deleted unless an event has it", async ({ page }) => {
   const state = await serve(page);
-  await page.goto("/track/all?show=event");
-  await names(page).filter({ hasText: "Club day" }).click({ timeout: 15_000 });
-  await page.getByLabel("Name to save it under").fill("Green");
-  const own = LIST[1];
-  state.tracks = LIST.with(1, { ...own, savedTrackId: 90, name: "Green" });
-  await page.getByLabel("Name to save it under").press("Enter");
-  await expect(chosen(page).getByRole("heading", { name: "Green" })).toBeVisible();
-  await expect(page.getByLabel("Show"), "no longer one of those shown").toHaveValue("all");
-
+  await page.goto("/track/all");
+  await names(page).filter({ hasText: "Hall eight" }).click({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Delete" })).toBeDisabled();
+  await names(page).filter({ hasText: "Bow tie" }).click();
   await page.getByRole("button", { name: "Rename" }).click();
-  state.tracks = LIST.with(1, { ...own, savedTrackId: 90, name: "Village" });
-  await page.getByLabel("New name").fill("Village");
+  state.tracks = LIST.with(2, { ...BOW, name: "Crossover" });
+  await page.getByLabel("New name").fill("Crossover");
   await page.getByLabel("New name").press("Enter");
-  await expect(chosen(page).getByRole("heading", { name: "Village" })).toBeVisible();
+  await expect(chosen(page).getByRole("heading", { name: "Crossover" })).toBeVisible();
 
   await page.getByRole("button", { name: "Delete" }).click();
-  await expect(chosen(page)).toContainText("The events that have it keep their own copy.");
-  state.tracks = LIST;
+  await expect(chosen(page)).toContainText("Delete Crossover?");
+  state.tracks = LIST.toSpliced(2, 1);
   await chosen(page).getByRole("button", { name: "Delete", exact: true }).last().click();
-  await expect(chosen(page).getByRole("heading", { name: "Club day" })).toBeVisible();
+  await expect(names(page)).toHaveCount(3);
+  await expect(chosen(page).getByRole("heading", { name: "Arena" }), "back to the event's own").toBeVisible();
   expect(state.asked).toEqual([
-    ["POST", "/api/saved-tracks", { eventId: 6, name: "Green", replace: false }],
-    ["PUT", "/api/saved-tracks/90", { name: "Village" }],
-    ["DELETE", "/api/saved-tracks/90", null],
+    ["PUT", "/api/tracks/4/name", { name: "Crossover" }],
+    ["DELETE", "/api/tracks/4", null],
   ]);
-});
-
-test("a change made just before leaving the Track page is saved before the tracks are read", async ({ page }) => {
-  const state = await serve(page);
-  await page.goto("/track/7");
-  await expect(page.getByText("3 obstacles · Saved")).toBeVisible({ timeout: 15_000 });
-  await nav(page).getByRole("button", { name: "Pages under Track" }).click();
-  page.on("dialog", (dialog) => dialog.accept());
-  // Both in one go in the page, as the save waits less than half a second.
-  await page.getByRole("button", { name: "Clear" }).evaluate((clear) => {
-    clear.click();
-    [...document.querySelectorAll("a")].find((link) => link.textContent.startsWith("All tracks")).click();
-  });
-  await expect(page.getByRole("heading", { name: "Choose a track" }).or(page.getByRole("heading", { name: "All tracks" }))).toBeVisible();
-  expect(state.asked.map(([method, path, body]) => [method, path, body.course.length])).toEqual([["PUT", "/api/events/7/track", 0]]);
-  expect([...new Set(state.reads)], "the list is only read after it").toEqual([1]);
 });

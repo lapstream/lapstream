@@ -43,7 +43,7 @@ export default function RealSize({ size, hasLayout, saveLabel = "Show in 3D", on
       <div className="flex justify-end gap-2">
         {onCancel && <Button onClick={onCancel}>Cancel</Button>}
         <Button tone="primary" type="submit">
-          {size ? "Save" : saveLabel}
+          {size ? "Use this size" : saveLabel}
         </Button>
       </div>
     </form>

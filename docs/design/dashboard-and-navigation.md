@@ -59,8 +59,8 @@ Dashboard · Events · Roster (2) · Format · Track · Timing · Race control �
   a click on the word still goes to the active event's, which is where most visits are for. A tap opens it on a touch screen, and
   the arrow beside the word is for the keyboard. In the drawer, below `lg`, All formats and All tracks are listed under them.
   - *Only these two have one.* An earlier menu held Pilots, Teams and Aliases, which are the same kind
-    of thing and became tabs on the Roster. An event's track and every track are not: one belongs to the event and the
-    other doesn't. A button on the Track page was tried on a mock-up, and hid an important page. Nor are they tabs beside Canvas
+    of thing and became tabs on the Roster. The track an event flies and every track there is are
+    not. A button on the Track page was tried on a mock-up, and hid an important page. Nor are they tabs beside Canvas
     and Preview, which are views of one event's format.
   - *It is the same on every page,* and goes by the active event. It kept to the event the page was for at first, so a look at
     another event's format left both words leading somewhere else. Another event is got ready from the Events page, which has

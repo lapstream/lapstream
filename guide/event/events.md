@@ -35,12 +35,12 @@ You get a new event with "(copy)" after its name, open on its **Details** so tha
 |---|---|
 | The details | Any races, laps or results |
 | The same entrants, disciplines and classes, and the format | Line-ups that were locked |
-| The track map, and what the [lights](./lights) do | Any commentary |
+| The same [track](./track), and what the [lights](./lights) do | Any commentary |
 | The timers, and the [profile](../timer/levels#profiles) with their levels | The timers' backgrounds, which you [measure at each venue](../timer/levels#measure) |
 | The logo, sponsors, scene picture, colours and CSS | |
 
 The copy isn't active until you click **Make active**. Two things usually need changing after that: open the **Entrants** tab and
-[change who is entered](./pilots-and-teams#enter) to the pilots who are flying this time, and [draw the track](./track) again if it is different.
+[change who is entered](./pilots-and-teams#enter) to the pilots who are flying this time, and [choose or draw another track](./track#all-tracks) if it is different.
 
 The format is copied just as you left it. Anyone you withdrew last time is still withdrawn, and if exactly the same pilots enter, they are drawn into the same heats. To put pilots back where the draw
 places them, open the **Preview** tab of the Format page, click **Qualifying draw** to open it, and then click **Clear hand changes**.

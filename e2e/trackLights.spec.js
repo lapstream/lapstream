@@ -12,7 +12,7 @@ const EVENT = { id: 7, name: "Example Open", isActive: 1 };
 const CALM = { id: 2, name: "Calm", moments: Object.fromEntries(Object.keys(STARTER_LOOK.moments).map((moment) => [moment, { effect: "steady", colour: "#ffb070", to: "#000000", speed: 50 }])), leader: "lap" };
 // Three gates and a flag, flown in order and then the first two again.
 const GATES = [["g1", 0.2, 0.7], ["g2", 0.2, 0.2], ["g3", 0.8, 0.2], ["f4", 0.8, 0.7]].map(([id, x, y]) => ({ id, kind: id[0] === "g" ? "gate" : "flag", name: "", at: [x, y], orientation: 0, high: 1, raised: 0 }));
-const COURSE = { course: ["g1", "g2", "g3", "f4", "g2"].map((obstacle) => ({ obstacle, level: 1, flown: "through" })), obstacles: GATES, loneTimingPoints: [], points: [], timedPoints: [], aspect: 1.6, size: null, layout: false };
+const COURSE = { id: 3, name: "Club field", events: [], course: ["g1", "g2", "g3", "f4", "g2"].map((obstacle) => ({ obstacle, level: 1, flown: "through" })), obstacles: GATES, loneTimingPoints: [], points: [], timedPoints: [], aspect: 1.6, size: null, layout: false };
 const at = (obstacle) => ({ obstacle, level: 1 });
 const light = (id, over = {}) => ({ id, name: `Gate ${id.slice(-1)}`, address: `192.168.1.${id.slice(-1)}`, leds: 74, place: "course", at: null, answering: true, heardAtMs: 0, ...over });
 
@@ -51,7 +51,7 @@ async function openLights(page, { lights = [], near = [], track, moving = false 
   });
   // Every frame of an effect is drawn without a graphics card here, which leaves little time for the page.
   if (!moving) await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/track/7/lights");
+  await page.goto("/track/lights");
   await expect(page.locator("canvas")).toBeVisible({ timeout: 20_000 });
   return sent;
 }
@@ -61,7 +61,7 @@ const heading = (page, name) => page.getByRole("button", { name });
 test("opening a moment shows it on the course, and a change to it is saved and kept from tab to tab", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 700 });
   const errors = trackConsoleErrors(page);
-  const sent = await openLights(page);
+  const sent = await openLights(page, { track: COURSE });
 
   await expect(heading(page, /^Between races/), "what the course shows is open from the start").toHaveAttribute("aria-expanded", "true");
   await heading(page, /^Racing/).click();

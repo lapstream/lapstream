@@ -3,7 +3,7 @@ const { normalizeLook } = require("../lookShape");
 const { createNamedTable } = require("./namedTable");
 
 // What the lights do at each event (server/shared/looks.mjs): each has a look of its own, and those saved by name
-// are for any event to take a copy of, as saved tracks are (migrations 92 and 93).
+// are for any event to take a copy of (migrations 92 and 93).
 module.exports = (ctx) => {
   const { run, get, query } = ctx.db;
   const saved = createNamedTable(ctx.db, "saved_looks", "saved look");

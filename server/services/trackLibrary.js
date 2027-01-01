@@ -1,6 +1,5 @@
 const { setImmediate: turn } = require("node:timers/promises");
 const { courseLine } = require("../shared/trackLine.mjs");
-const { byLastRace } = require("./raceStore/utils");
 
 // How far a small picture's line may stray from the true one, as a share of the drawing area's height: too little to
 // see, and it takes a tenth of the points.
@@ -36,64 +35,40 @@ function pictureOf({ courseJson, obstaclesJson, loneTimingPointsJson, aspect }) 
   };
 }
 
-// The same for two tracks drawn alike, whoever has them. Two layout images of one type count as the same, as telling
-// them apart would mean reading every file.
-const drawingOf = (row) => JSON.stringify([row.courseJson, row.obstaclesJson, row.loneTimingPointsJson, row.aspect, row.sizeJson, row.layoutExt]);
-
 // Every track there is, for the All tracks page (docs/design/track-page.md, 10).
 function createTrackLibrary({ raceStore }) {
-  // The pictures worked out so far, by drawing.
+  // The pictures worked out so far, each with the row it is of, by track.
   let pictures = new Map();
 
-  // Puts each event under the track it has: the saved one it was copied from or saved as, or else one drawn exactly
-  // alike, or a new entry for its own.
-  function grouped({ saved, events }) {
-    const tracks = saved.map((row) => ({ row, savedTrackId: row.id, name: row.name, drawing: drawingOf(row), events: [] }));
-    const byId = new Map(tracks.map((track) => [track.savedTrackId, track]));
-    const byDrawing = new Map(tracks.map((track) => [track.drawing, track]));
-    events.forEach((row) => {
-      const drawing = drawingOf(row);
-      let track = byId.get(row.savedTrackId) ?? byDrawing.get(drawing);
-      if (!track) {
-        track = { row, savedTrackId: null, name: null, drawing, events: [] };
-        tracks.push(track);
-        byDrawing.set(drawing, track);
-      }
-      track.events.push({ id: row.eventId, name: row.name, location: row.location, lastRaceAt: row.lastRaceAt, changed: drawing !== track.drawing });
-    });
-    return tracks;
-  }
-
-  // Every saved track, and each event's own that was never saved by name: `{ savedTrackId, name }`, both null for an
-  // event's own; its picture (pictureOf); its `aspect`, its `size` on the ground, `{ width, height }`, and the length of a
-  // lap, `lapMetres`, both null until someone gives its real size; and the `events` with it, `{ id, name, location,
-  // lastRaceAt, changed }`, `changed` since it was copied or saved.
+  // Every track: its `id` and `name`, its picture (pictureOf), its `aspect`, its `size` on the ground, `{ width, height }`,
+  // and the length of a lap, `lapMetres`, both null until someone gives its real size, and the `events` that use it or
+  // have flown it (raceStore's eventsByTrack).
   //
   // A line takes milliseconds to work out, and a hundred at once would hold up the race timing, which runs in the same
   // process. So each is kept until its track changes, and the timing has a turn before each one.
   async function list() {
-    const tracks = grouped(raceStore.storedTracks());
+    const rows = raceStore.listTracks();
+    const events = raceStore.eventsByTrack();
     const used = new Map();
-    for (const { row, drawing } of tracks) {
-      if (!pictures.has(drawing)) {
-        await turn();
-        pictures.set(drawing, pictureOf(row));
-      }
-      used.set(drawing, pictures.get(drawing));
+    for (const row of rows) {
+      const drawing = JSON.stringify([row.courseJson, row.obstaclesJson, row.loneTimingPointsJson, row.aspect]);
+      const known = pictures.get(row.id);
+      if (known?.drawing !== drawing) await turn();
+      used.set(row.id, known?.drawing === drawing ? known : { drawing, ...pictureOf(row) });
     }
     pictures = used;
-    return tracks.map(({ row: { aspect, sizeJson }, savedTrackId, name, drawing, events }) => {
-      const { line, obstacles, round } = used.get(drawing);
+    return rows.map(({ id, name, aspect, sizeJson }) => {
+      const { line, obstacles, round } = used.get(id);
       const width = JSON.parse(sizeJson)?.width ?? null;
       return {
-        savedTrackId,
+        id,
         name,
         line,
         obstacles,
         aspect,
         size: width && { width, height: Math.round(width / aspect) },
         lapMetres: width && round && Math.round((round * width) / aspect),
-        events: events.sort(byLastRace),
+        events: events.get(id) ?? [],
       };
     });
   }

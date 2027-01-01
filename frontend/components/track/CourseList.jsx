@@ -239,7 +239,7 @@ export default function CourseList({ track, editing, lit }) {
         </ol>
       ) : (
         <p className="p-3 text-sm text-muted-foreground">
-          Nothing is drawn yet. Click Add, and start with the gate on the start/finish line. If you have saved this track before, click Saved tracks at the top of the page.
+          Nothing is drawn yet. Click Add, and start with the gate on the start/finish line. To start from a track you already have, open it from All tracks and save it as another.
         </p>
       )}
       <Standing track={track} editing={editing} lit={lit} />

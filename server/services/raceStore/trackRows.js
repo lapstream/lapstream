@@ -1,4 +1,4 @@
-// How a course (server/shared/trackLine.mjs) is kept in a row, the same for an event's track and a saved one.
+// How a course (server/shared/trackLine.mjs) is kept in a track's row.
 
 // What a row holds of a course, and its real size.
 const drawnIn = (row) => ({

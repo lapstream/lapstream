@@ -42,7 +42,7 @@ export default function App() {
         <Route path="/roster/:view?" element={<RosterPage />} />
         <Route path="/timing" element={<TimingPage />} />
         <Route path="/track/all" element={<AllTracksPage />} />
-        <Route path="/track/:id?/:view?" element={<TrackPage />} />
+        <Route path="/track/:view?" element={<TrackPage />} />
       </Route>
       <Route
         path="/pilot-view"

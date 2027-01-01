@@ -14,9 +14,9 @@ function entryWithAll({ key, label, active, path, isOwn, aboutAll }) {
   return { href: own, key, label, places };
 }
 
-export function trackEntry({ active, path }) {
-  const own = `/track/${active?.id}`;
-  return entryWithAll({ key: "track", label: "Track", active, path, isOwn: path === own || path.startsWith(`${own}/`), aboutAll: "Every track you have, from every event" });
+export function trackEntry({ active, path, search }) {
+  const isOwn = ["/track", "/track/lights"].includes(path) && !search;
+  return entryWithAll({ key: "track", label: "Track", active, path, isOwn, aboutAll: "Every track you have" });
 }
 
 export function formatEntry({ active, path, search }) {

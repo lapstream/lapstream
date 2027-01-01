@@ -3,7 +3,6 @@
 const fs = require("fs");
 const path = require("path");
 const express = require("express");
-const { copyImage, removeImages } = require("./imageFiles");
 const { copyBrandingImages, removeBrandingImages } = require("./branding");
 const { getById, byId, ok, fail } = require("./shared");
 const { refuseWhileTiming } = require("../services/settingsBox");
@@ -13,7 +12,7 @@ const { refuseWhileTiming } = require("../services/settingsBox");
 // before the generic "/api/events/:id" route so it wins precedence, matching the original
 // code's explicit "check /active first" branch order.
 module.exports = function createEventsRouter(deps) {
-  const { raceStore, resultsLock, scoringAgain, syncDatabaseState, settingsBox, overlayCssDir, trackLayoutDir } = deps;
+  const { raceStore, resultsLock, scoringAgain, syncDatabaseState, settingsBox, overlayCssDir } = deps;
   const router = express.Router();
 
   // --- /api/events/:id/overlay-css --------------------------------------------------
@@ -114,14 +113,13 @@ module.exports = function createEventsRouter(deps) {
   );
 
   // A copy of the event to set up another like it (raceStore.duplicateEvent), with its overlay
-  // CSS, track layout image, logo and sponsors' logos.
+  // CSS, logo and sponsors' logos.
   router.post(
     "/api/events/:id/duplicate",
     byId("event", (id) => {
       const copy = raceStore.duplicateEvent(id);
       const css = path.join(overlayCssDir(), `overlays-${id}.css`);
       if (fs.existsSync(css)) fs.copyFileSync(css, path.join(overlayCssDir(), `overlays-${copy.id}.css`));
-      copyImage(trackLayoutDir(), id, copy.id);
       copyBrandingImages(deps, id, copy.id);
       return copy;
     })
@@ -148,9 +146,8 @@ module.exports = function createEventsRouter(deps) {
         if (active) refuseWhileTiming(settingsBox.current, "the active event can't be deleted");
         const sponsors = raceStore.listSponsors(id);
         raceStore.deleteEvent(id);
-        // Its track map's, logo's and sponsors' rows go with the event (a cascade); their files are
-        // ours to remove.
-        removeImages(trackLayoutDir(), id);
+        // Its logo's and sponsors' rows go with the event (a cascade); their files are ours to remove. Its track
+        // stays, for any event to use.
         removeBrandingImages(deps, id, sponsors);
         // No event is active now, which the overlays and the race bar show.
         if (active) syncDatabaseState();

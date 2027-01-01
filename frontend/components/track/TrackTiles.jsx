@@ -3,21 +3,21 @@ import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import TrackPicture from "./TrackPicture";
-import { dayOf, isAt, racedAt, titleOf } from "@/lib/findByEvent";
-import { keyOf } from "./findTracks";
+import { dayOf, racedAt } from "@/lib/findByEvent";
+import { isUsedAt } from "./findTracks";
 
 const PICTURE = "block overflow-hidden rounded-md";
 
-// When a track in the list was flown and where, or that it is the event's now.
+// When a track in the list was flown and where, or that the event uses it now.
 function When({ item: { track, by, matched }, sort, eventId }) {
-  if (isAt(track, eventId)) return <span className="text-ok">This event&apos;s track now</span>;
+  if (isUsedAt(track, eventId)) return <span className="text-ok">In use now</span>;
   if (!by?.lastRaceAt) return "Not flown yet";
   const day = dayOf(by.lastRaceAt);
   const times = racedAt(track).length;
   if (sort === "most" && !matched && times > 1) return `Flown ${times} times · last ${day}`;
   return (
     <>
-      <span className={matched ? "text-link" : ""}>{day}</span> · {track.name ? by.name : "not saved by name"}
+      <span className={matched ? "text-link" : ""}>{day}</span> · {by.name}
     </>
   );
 }
@@ -55,7 +55,7 @@ export default function TrackTiles({ items, picked, sort, eventId, drawNew, onPi
     <ul ref={list} onKeyDown={moveBy} className="grid grid-cols-[repeat(auto-fill,minmax(186px,1fr))] gap-x-2.5 gap-y-3 max-[480px]:grid-cols-2">
       {drawNew && (
         <li>
-          <Link to={drawNew} state={{ draw: true }} className="group block rounded-md">
+          <Link to={drawNew} className="group block rounded-md">
             <span className={cn(PICTURE, "grid aspect-[200/128] place-items-center bg-button group-hover:bg-button-hover")}>
               <Plus size={26} aria-hidden="true" />
             </span>
@@ -66,11 +66,11 @@ export default function TrackTiles({ items, picked, sort, eventId, drawNew, onPi
       )}
       {items.map((item) => {
         const { track } = item;
-        const key = keyOf(track);
+        const key = String(track.id);
         const isPicked = key === picked;
         return (
           <li key={key}>
-            <button type="button" data-track={key} aria-pressed={isPicked} title={titleOf(track)} onClick={() => onPick(key)} className="group block w-full rounded-md text-left focus-visible:outline-none">
+            <button type="button" data-track={key} aria-pressed={isPicked} title={track.name} onClick={() => onPick(key)} className="group block w-full rounded-md text-left focus-visible:outline-none">
               <span
                 className={cn(
                   PICTURE,
@@ -81,7 +81,7 @@ export default function TrackTiles({ items, picked, sort, eventId, drawNew, onPi
                 <TrackPicture track={track} />
               </span>
               <span className="mt-1 flex items-baseline gap-2">
-                <span className="line-clamp-2 min-w-0 flex-1 font-cond text-[15px] font-semibold leading-tight">{titleOf(track)}</span>
+                <span className="line-clamp-2 min-w-0 flex-1 font-cond text-[15px] font-semibold leading-tight">{track.name}</span>
                 {track.lapMetres && <span className="text-[13px] text-muted-foreground">{track.lapMetres} m</span>}
               </span>
               <span className="block truncate text-[13px] leading-snug text-muted-foreground">

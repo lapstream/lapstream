@@ -25,7 +25,7 @@ function useEntered(eventId, toast) {
 function AllFormatsContent() {
   const [params] = useSearchParams();
   const toast = useToast();
-  const event = useEventAsked(toast);
+  const { event } = useEventAsked(toast);
   const entered = useEntered(event?.id, toast);
   const key = params.get("discipline");
 

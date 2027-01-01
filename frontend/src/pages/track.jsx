@@ -1,32 +1,40 @@
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
 import { ToastProvider, useToast } from "../../components/Toast";
 import TrackMapView from "../../components/track/TrackMapView";
-import useEvents from "../../hooks/useEvents";
+import useEventAsked from "../../hooks/useEventAsked";
 
-// The Track page: the course an event flies and the lights on it (docs/design/track-page.md). Any event's, at
-// /track/<id> and /track/<id>/lights, as a track is often drawn before its event is active; the bare /track opens the
-// active event's.
+const VIEWS = ["", "lights", "new"];
+
+// The Track page: a course to look at and draw, and for an event the lights on it (docs/design/track-page.md). What is
+// open is in its address (components/track/trackAddress.js).
 function TrackPageContent() {
-  const { id, view = "" } = useParams();
+  const { view = "" } = useParams();
+  const [params] = useSearchParams();
   const toast = useToast();
-  const { events, opening, loadEvents } = useEvents(toast);
+  const { event: asked, loadEvents } = useEventAsked(toast);
 
-  if (events === null) return <AdminLayout active="track" />;
-  const event = events.find((e) => e.id === Number(id));
-  if (!event && opening) return <Navigate to={`/track/${opening.id}`} replace />;
-  if (event && view && view !== "lights") return <Navigate to={`/track/${event.id}`} replace />;
+  if (asked === undefined) return <AdminLayout active="track" />;
+  const isNew = view === "new";
+  const trackId = Number(params.get("track")) || null;
+  const event = trackId || (isNew && !params.has("event")) ? null : asked;
+  if (!VIEWS.includes(view) || (view === "lights" && trackId)) return <Navigate to={`/track?${params}`} replace />;
 
   return (
     <AdminLayout active="track" fill>
-      {event ? (
-        <TrackMapView key={event.id} event={event} view={view} onChanged={loadEvents} toast={toast} />
+      {event || trackId || isNew ? (
+        <TrackMapView event={event} trackId={trackId} isNew={isNew} view={isNew ? "" : view} onChanged={loadEvents} toast={toast} />
       ) : (
         <p className="rounded-lg bg-card p-4 text-muted-foreground">
-          Each event has a track of its own, and there are no events yet.{" "}
+          There&apos;s no active event. Choose one on the{" "}
           <Link to="/events" className="text-link hover:underline">
-            Make one on the Events page
+            Events page
           </Link>
+          , or open any track from{" "}
+          <Link to="/track/all" className="text-link hover:underline">
+            All tracks
+          </Link>
+          .
         </p>
       )}
     </AdminLayout>

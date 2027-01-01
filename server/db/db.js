@@ -9,6 +9,7 @@ const { withProfile } = require("./timerProfiles");
 const { enteredIn, withoutEntrants } = require("./entrants");
 const { handChangesIn } = require("./handChanges");
 const { originsOf } = require("./builtFrom");
+const { tracksOfTheirOwn } = require("./ownTracks");
 const { STARTER_LOOK } = require("../shared/looks.mjs");
 
 let dbInstance = null;
@@ -3365,6 +3366,20 @@ const MIGRATIONS = [
         savedFormats: all("SELECT id, name FROM saved_formats"),
         events: all("SELECT id, name FROM events"),
       }).forEach((origin) => save.run(origin));
+    },
+  },
+  {
+    version: 109,
+    // Every track stands on its own, and an event uses one of them (docs/design/track-page.md, 18), where each had kept a
+    // copy that could be saved by name. A race has a track of its own once its event has changed to another.
+    up(db) {
+      db.exec(`
+        ALTER TABLE saved_tracks RENAME TO tracks;
+        ALTER TABLE events ADD COLUMN trackId INTEGER REFERENCES tracks(id);
+        ALTER TABLE heats ADD COLUMN trackId INTEGER REFERENCES tracks(id);
+      `);
+      tracksOfTheirOwn(db);
+      db.exec("DROP TABLE event_tracks;");
     },
   },
 ];

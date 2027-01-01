@@ -319,18 +319,18 @@ async function openDemoTrack(page, { layout, view = "", answers = {} }) {
   await page.setViewportSize({ width: 1280, height: 720 });
   const { file, ...track } = JSON.parse(fs.readFileSync(path.join(DEMO, "demo-track", "track.json"), "utf8"));
   const obstacles = track.obstacles.map((obstacle) => ({ raised: 0, ...obstacle }));
-  await answerReads(page, { "**/api/events": [EVENT], "**/api/events/1/track": { loneTimingPoints: [], ...track, obstacles, layout, timedPoints: [] }, ...answers });
-  await page.route("**/api/events/1/track/layout*", (route) => route.fulfill({ path: path.join(DEMO, "demo-track", file) }));
-  await page.goto(`/track/1${view}`);
+  await answerReads(page, { "**/api/events": [EVENT], "**/api/events/1/track": { id: 1, name: "Arena weave", nextName: "Arena weave (2)", loneTimingPoints: [], ...track, obstacles, layout, timedPoints: [], events: [{ ...EVENT, usesIt: true, lastRaceAt: null }] }, ...answers });
+  await page.route("**/api/tracks/1/layout*", (route) => route.fulfill({ path: path.join(DEMO, "demo-track", file) }));
+  await page.goto(`/track${view}`);
 }
 
 // Made-up tracks for All tracks, each the places of its gates in flying order, in tenths of the map, and the events that flew it.
 const CLUB_TRACKS = [
   { name: "Hall eight", width: 24, round: "3,8 1.5,5 3,2 7,8 8.5,5 7,2", flown: [["Whoop night", "Sports hall", "2026-09-23"], ["Whoop night", "Sports hall", "2026-04-15"]] },
   { name: "Long slalom", width: 90, round: "2,8 2,2 4,2 4,7 6,7 6,2 8,2 8,8", flown: [["September club day", "Village green", "2026-09-13"]] },
-  { name: null, width: 60, round: "5,8 2,6 3,2 6,3 8,2 8,6", flown: [["Summer Cup", "Riverside", "2026-07-04"]] },
+  { name: "Riverside loop", width: 60, round: "5,8 2,6 3,2 6,3 8,2 8,6", flown: [["Summer Cup", "Riverside", "2026-07-04"]] },
   { name: "Clover", width: 45, round: "5,8 3,8 3,6 5,5 2,4 3,2 5,4 7,2 8,4 6,5 8,7 6,8", flown: [["June club day", "Village green", "2026-06-14"]] },
-  { name: null, width: 75, round: "3,8 2,5 3,2 7,2 8,4 6,5 8,6 7,8", flown: [["May club day", "Quarry field", "2026-05-10"]] },
+  { name: "Quarry", width: 75, round: "3,8 2,5 3,2 7,2 8,4 6,5 8,6 7,8", flown: [["May club day", "Quarry field", "2026-05-10"]] },
   { name: "Horseshoe", width: 50, round: "3,8 2,3 5,1 8,3 7,8 6,8 6,4 5,3 4,4 4,8", flown: [["Spring Cup", "Riverside", "2026-03-28"]] },
   { name: "Bow tie", width: 30, round: "2,8 2,2 5,5 8,2 8,8 5,5", flown: [] },
 ];
@@ -339,8 +339,8 @@ const CLUB_TRACKS = [
 async function openAllTracks(page) {
   const { file: _, ...demo } = JSON.parse(fs.readFileSync(path.join(DEMO, "demo-track", "track.json"), "utf8"));
   const row = ({ course, obstacles, aspect, size }) => ({ courseJson: JSON.stringify(course), obstaclesJson: JSON.stringify(obstacles), loneTimingPointsJson: "[]", aspect, sizeJson: JSON.stringify(size), layoutExt: null });
-  const saved = [];
-  const events = [{ ...row(demo), eventId: EVENT.id, name: EVENT.name, location: EVENT.location, savedTrackId: null, lastRaceAt: null }];
+  const rows = [{ ...row(demo), id: 1, name: "Arena weave" }];
+  const events = new Map([[1, [{ ...EVENT, usesIt: true, lastRaceAt: null }]]]);
   CLUB_TRACKS.forEach(({ name, width, round, flown }, idx) => {
     const places = round.split(" ").map((place) => place.split(",").map((tenths) => tenths / 10));
     // Each gate faces along the line from the one before it to the one after.
@@ -349,11 +349,10 @@ async function openAllTracks(page) {
       return { id: `g${n}`, kind: "gate", name: "", at, orientation: Math.round((Math.atan2(y1 - y0, (x1 - x0) * 1.5) * 180) / Math.PI + 360) % 360, high: 1, raised: 0 };
     });
     const course = obstacles.map(({ id }) => ({ obstacle: id, level: 1, flown: "through" }));
-    const drawn = row({ course, obstacles, aspect: 1.5, size: { width, gate: 1.5 } });
-    if (name) saved.push({ ...drawn, id: idx + 1, name });
-    flown.forEach(([event, location, day], each) => events.push({ ...drawn, eventId: 100 + idx * 10 + each, name: event, location, savedTrackId: name && idx + 1, lastRaceAt: `${day}T15:00:00.000Z` }));
+    rows.push({ ...row({ course, obstacles, aspect: 1.5, size: { width, gate: 1.5 } }), id: idx + 2, name });
+    events.set(idx + 2, flown.map(([event, location, day], each) => ({ id: 100 + idx * 10 + each, name: event, location, isActive: 0, usesIt: true, lastRaceAt: `${day}T15:00:00.000Z` })));
   });
-  const tracks = await createTrackLibrary({ raceStore: { storedTracks: () => ({ saved, events }) } }).list();
+  const tracks = await createTrackLibrary({ raceStore: { listTracks: () => rows, eventsByTrack: () => events } }).list();
   await page.setViewportSize({ width: 1280, height: 600 });
   await answerReads(page, { "**/api/events": [EVENT], "**/api/tracks": tracks });
   await page.goto("/track/all");
@@ -513,8 +512,9 @@ Object.assign(PICTURES, {
   "track-map-trace": async (page) => {
     await openDemoTrack(page, { layout: true });
     await page.getByRole("button", { name: "2D", exact: true }).click();
-    await page.getByRole("list").getByRole("button", { expanded: false }).nth(2).click();
-    return page.getByRole("region", { name: "Course", exact: true });
+    const course = page.getByRole("region", { name: "Course", exact: true });
+    await course.getByRole("list").getByRole("button", { expanded: false }).nth(2).click();
+    return course;
   },
   // On the plain ground, where the gates stand out.
   "track-map-3d": async (page) => {

@@ -33,7 +33,7 @@ Click a light in the list to say where it is, to flash it again, to [replace it]
 
 If Lapstream knows which gate each light is on, the lights can [follow the leader](#leader) round the course. Without that, every light on the course does the same as the others, so you can leave this out.
 
-You need the event's [track](./track#draw) drawn first, with its gates. Then, once the gates are standing:
+You need the event's [track](./track#draw) drawn and saved first, with its gates. Then, once the gates are standing:
 
 1. Open **Your lights** and click **Match lights to gates**. One of your lights starts flashing.
 2. Look for it on the course, then click the same gate in the picture. You can choose it from a list instead.

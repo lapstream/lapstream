@@ -2,7 +2,7 @@ const { openingCount } = require("../../shared/openings.mjs");
 
 // The lights a club owns (migration 92): one list, whatever the event, as the pilots are. Each is known by its
 // controller's hardware address, `id`, since the router can change the network one. Which gate one is on is each
-// event's own (migration 93), as the course is.
+// event's own (migration 93).
 
 // Where a light can be, or null for not in use (docs/design/track-page.md, 13).
 const PLACES = ["course", "stands", "floor"];
@@ -40,7 +40,7 @@ module.exports = (ctx) => {
   // Puts a light on the gate `at` of the event's course, in place of any light already there.
   function putOnGate(id, { obstacle, level } = {}, eventId) {
     const gate = ctx.store.getEventTrack(eventId)?.obstacles.find((each) => each.id === obstacle);
-    if (!gate || !Number.isInteger(level) || level < 1 || level > openingCount(gate)) throw new Error("That gate isn't on the event's course");
+    if (!gate || !Number.isInteger(level) || level < 1 || level > openingCount(gate)) throw new Error("That gate isn't on the event's track. If you have just put it there, save the track first.");
     run("DELETE FROM light_gates WHERE eventId = @eventId AND obstacle = @obstacle AND level = @level", { eventId, obstacle, level });
     run("INSERT INTO light_gates (eventId, lightId, obstacle, level) VALUES (@eventId, @id, @obstacle, @level)", { eventId, id, obstacle, level });
   }

@@ -3,6 +3,7 @@ const assert = require("node:assert");
 const request = require("supertest");
 const { bootServer, testEvent } = require("./testHarness");
 const { startWledStandIn } = require("./wledStandIn");
+const { drawFor } = require("./tracedTrack");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
@@ -65,7 +66,7 @@ function eventWithGates() {
   const obstacle = (key, over) => ({ id: key, kind: "gate", name: "", orientation: 0, high: 1, raised: 0, ...over });
   const obstacles = [obstacle("tower", { at: [0.2, 0.5], high: 2 }), obstacle("flag", { at: [0.8, 0.5], kind: "flag" })];
   const pass = (key, level = 1) => ({ obstacle: key, level, flown: "through" });
-  raceStore.saveEventTrack(id, { course: [pass("tower"), { controlPoint: [0.5, 0.1] }, { ...pass("flag"), flown: "clockwise" }, pass("tower", 2)], obstacles, loneTimingPoints: [], aspect: 1, size: null });
+  drawFor(raceStore, id, { course: [pass("tower"), { controlPoint: [0.5, 0.1] }, { ...pass("flag"), flown: "clockwise" }, pass("tower", 2)], obstacles, loneTimingPoints: [], aspect: 1, size: null });
   return id;
 }
 
@@ -107,7 +108,7 @@ test("a dive gate has a second place for a light only with a side it has to be f
   const { id } = raceStore.createEvent({ name: "Diving" });
   const statusWith = async (over) => {
     const obstacles = [{ id: "dive", kind: "dive", name: "", at: [0.5, 0.5], orientation: 0, high: 1, raised: 0, ...over }];
-    raceStore.saveEventTrack(id, { course: [{ obstacle: "dive", level: 1, flown: "down" }, { controlPoint: [0.5, 0.1] }], obstacles, loneTimingPoints: [], aspect: 1, size: null });
+    drawFor(raceStore, id, { course: [{ obstacle: "dive", level: 1, flown: "down" }, { controlPoint: [0.5, 0.1] }], obstacles, loneTimingPoints: [], aspect: 1, size: null });
     return (await api("put", `/api/lights/${light.id}?event=${id}`, { place: "course", at: { obstacle: "dive", level: 2 } })).status;
   };
   assert.deepStrictEqual([await statusWith({}), await statusWith({ side: 0 })], [400, 200]);

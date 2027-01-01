@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { dayOf, isAt, racedAt, titleOf } from "@/lib/findByEvent";
+import { dayOf, racedAt } from "@/lib/findByEvent";
 import { RacesShort } from "./RaceCounts";
-import { keyOf, kindOf } from "./findFormats";
+import { isAt, keyOf, kindOf, titleOf } from "./findFormats";
 
 // The line under a format's name: the event the search found it by, or what helps to tell it from the others.
 function Note({ item: { format, by }, eventId }) {

@@ -1,23 +1,23 @@
 # The track
 
-Each event has a track of its own. The [Track Map overlay](../broadcast/overlays#track-map) shows each pilot as a dot going round it, and Lapstream needs to know its shape for that. You can skip this if you aren't going to use the
-overlay.
+Each event uses one of your tracks, and you can use the same track at as many events as you like. The [Track Map overlay](../broadcast/overlays#track-map) shows each pilot as a dot going round it, and Lapstream needs to know its shape for that. You can skip this if you aren't going to use the overlay.
 
 ## Drawing the track {#draw}
 
 You draw the track by putting down what the pilots fly through, in the order they fly it. Lapstream draws the line of the lap through it all.
 
-1. Click **Track** in the top bar. It opens the active event's track. To draw another event's, choose it on the **Events** page and click **Track**. If the event has no track yet, Lapstream shows you [the tracks you already have](#saved-tracks). Click **Draw a new track** there.
+1. Click **Track** in the top bar. It opens the active event's track. If the event has no track yet, Lapstream shows you [the tracks you already have](#all-tracks). Click **Draw a new track** there. To draw one for an event that isn't active, choose the event on the **Events** page and click **Track**.
 2. If you have a plan of the track, click **Layout image** above the map and choose the file. It can be a drawing, a photograph from above, or a screenshot from a track designer. Without one, you draw on a plain grid.
 3. Click **Add**, tick **Keep adding until I click Done**, and choose **Gate**. Then click the map where the start/finish gate is.
 4. Keep clicking round the track, in the direction the pilots fly. Each click adds another gate. To put down something else, click **Done**, then **Add** again, and choose a flag, a tunnel, a dive gate, or two or three gates stacked on top of each other.
 5. Stop at the last [obstacle](../reference/glossary#obstacle) before the start. Lapstream joins it to the first.
 6. If the line doesn't go where the pilots do, choose **Control point** under **Add**, and click the line where it should go another way.
 7. Choose **Starting grid** under **Add**, and click where the drones take off. Its arrow shows which way the drones take off. It turns by itself to face the way the lap starts, and you can turn it with **Orientation**. It isn't part of the lap. You can leave it out if you like.
+8. Click **Save** at the top of the page, and type a name for the track. See [Saving your changes](#save).
 
 ![A track drawn over its plan, with the list of its gates and flags beside it](/images/track-map-trace.png)
 
-The map needs at least three things on it, and it saves itself as you go.
+The map needs at least three things on it.
 
 If you only want a line for the overlay, and don't mind where the gates are, you can draw the whole track with **Control point**. Put more of them on the corners, and fewer on the straights.
 
@@ -31,6 +31,15 @@ If you only want a line for the overlay, and don't mind where the gates are, you
 - **Undo the last change** by clicking **Undo**, or pressing Ctrl+Z.
 
 If it is hard to see the line on top of the plan, click **Layout image** and make the plan fainter with **Fade**. All the way to the left hides it.
+
+### Saving your changes {#save}
+
+Nothing is saved, and the overlays don't change, until you click **Save** at the top of the page. Lapstream then asks how:
+
+- **Save** puts your changes in place of the track as it was. If the track has been raced on, Lapstream says at how many events, as they will show the changed track too.
+- **Save as** keeps the old track, and saves yours as a separate one. Type a name for it, or use the one Lapstream suggests. If the active event uses the old track, tick **Use the new track at** to change the event to the new one. Otherwise the event stays on the old one.
+
+If you leave the page with changes you haven't saved, Lapstream asks what to do with them first.
 
 ### How each obstacle is flown {#obstacles}
 
@@ -104,7 +113,7 @@ The first time, Lapstream asks for two sizes:
 - **Width of the layout image** is how far it is on the ground from one side of your plan to the other. If you drew on the plain grid, it is the width of the map. A rough guess is fine.
 - **Size of a gate** is how wide the opening is that the drones fly through.
 
-You can change both later with **Size**. The top of the page then shows roughly how long a lap is, and the page opens in 3D from then on. Click **2D** to see the map from above.
+You can change both later with **Size**. They are saved with the track. The top of the page then shows roughly how long a lap is, and the page opens in 3D from then on. Click **2D** to see the map from above.
 
 ![A course in 3D, with its gates, its flags and the line of the lap](/images/track-map-3d.png)
 
@@ -130,33 +139,23 @@ Pilots don't need an app or an account. The link opens a page on lapstream.org, 
 
 The whole track is inside the link, and lapstream.org doesn't keep a copy. A link always shows the track as it was when you shared it. **If you change the course, share it again.**
 
-The link has the event's name, the obstacles with their names, and the line of the lap. It leaves out the layout image, the timing points and the lights. Anyone with the link can see what is in it, and it is sent to GitHub, which hosts lapstream.org, when somebody opens it.
+The link has the track's name, the obstacles with their names, and the line of the lap. It leaves out the layout image, the timing points and the lights. Anyone with the link can see what is in it, and it is sent to GitHub, which hosts lapstream.org, when somebody opens it.
 
 The more obstacles there are, the finer the code is. With more than about 60, print it large or send the link. If a track is too big for a code, Lapstream only gives you the link.
 
-## Using a track again {#saved-tracks}
+## All your tracks {#all-tracks}
 
-Every track you draw is kept, so you only need to draw it once. To see them all, rest the mouse on **Track** in the top bar and click **All tracks**. On a tablet, tap **Track** first. On a phone, it is under **Track** in the menu.
+Every track you save is kept, so you only need to draw it once. To see them all, rest the mouse on **Track** in the top bar and click **All tracks**. On a tablet, tap **Track** first. On a phone, it is under **Track** in the menu.
 
-![The All tracks page: a picture of each track, and the chosen one large beside them, with a button to use it](/images/all-tracks.png)
+![The All tracks page: a picture of each track, and the chosen one large beside them, with buttons to use it and to open it](/images/all-tracks.png)
 
-- **To find a track**, type its name, an event that flew it, a place or a month, such as "March". You can also choose which tracks to show, and sort them by how often they were flown or how long a lap is.
-- **To use a track at an event**, click its picture, then click **Use at** with the event's name. To use it at an event that isn't the active one, open that event's track from the **Events** page and click **Use another track** there. An event with no track yet takes you there by itself.
+- **To find a track**, type its name, an event that flew it, a place or a month, such as "March". You can also sort them by when they were last flown, by how often, or by how long a lap is.
+- **To look round a track**, click its picture, then click **Open**. This doesn't change which track your event uses. You can change the track there too, or [save it as a new one](#save).
+- **To use a track at the active event**, click its picture, then click **Use at** with the event's name.
+- **To use a track at another event**, choose the event on the **Events** page and click **Track**, then **Use another track**. An event with no track yet takes you straight to your tracks.
+- **To rename or delete a track**, use the buttons beside its name. You can't delete a track that an event uses or has flown.
 
-The event gets a copy of its own. If you move a gate on the day, the track you copied stays as it was.
-
-If the event already has a track, Lapstream asks before replacing it, as you can't undo this. If races have been timed on the old one, some sector records may start again. See [timing points](#timing-points).
-
-### Giving a track a name {#track-name}
-
-A track is listed under the event that flew it last. If you use it often, give it a name of its own:
-
-- **On the event's track**, click **Save by name** at the top of the page.
-- **On All tracks**, click the track, type a name for it and click **Save**.
-
-This keeps the obstacles, the timing points, the layout image and the sizes you gave for 3D. If you change the event's track later and want the saved one to change too, click **Save by name**, then **Save the changes**.
-
-You can rename or delete a saved track on **All tracks**. If you delete it, the events that have it keep their own copy.
+If the event has already raced, Lapstream asks before it changes to another track. The races it has run stay with the track they were flown on. If races were timed part of the way round, some sector records may start again. See [timing points](#timing-points).
 
 ## If you have timers part of the way round {#timing-points}
 

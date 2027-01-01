@@ -281,10 +281,10 @@ module.exports = (ctx) => {
   });
 
   // A copy of event `id`, to set up another like it: "<name> (copy)", not active,
-  // with its settings, timing, penalty list, sessions, entrants, format, track map, the lights' look and
+  // with its settings, timing, penalty list, sessions, entrants, format, the same track, the lights' look and
   // which gate each is on, logo and sponsors; its timers' backgrounds are measured again, as the copy may be
   // somewhere else. Nothing it recorded comes: races, results, line-up locks, flags, recordings, commentary nor
-  // pilot aliases. Its files (overlay CSS, track layout image, logo and sponsors'
+  // pilot aliases. Its files (overlay CSS, logo and sponsors'
   // images) are the route's to copy.
   const duplicateEvent = transaction((id) => {
     const from = getEvent(id);
@@ -323,11 +323,7 @@ module.exports = (ctx) => {
 
     ctx.store.listPenaltyTypes(id).forEach(({ name: penalty, kind, amount }) => ctx.store.createPenaltyType(copy.id, { name: penalty, kind, amount }));
     const track = ctx.store.getEventTrack(id);
-    if (track) {
-      ctx.store.saveEventTrack(copy.id, track);
-      if (track.layoutExt) ctx.store.setEventTrackLayout(copy.id, track.layoutExt, track.aspect);
-      ctx.store.keepSavedAs(copy.id, ctx.store.savedTrackOf(id)?.id ?? null);
-    }
+    if (track) ctx.store.useTrack(copy.id, track.id);
     ctx.store.setEventLook(copy.id, ctx.store.getEventLook(id));
     ctx.store.copyLightGates(id, copy.id);
     ctx.store.copyBranding(id, copy.id);

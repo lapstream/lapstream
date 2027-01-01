@@ -33,6 +33,8 @@ each machine's own settings; without it the server runs on the defaults.
   holds, which moves to the active event at the server's start (`settingsBox.moveTimingToEvent`).
   Nor do exported saved formats go through migrations: one that changes the format graph's shape
   raises `FILE_VERSION` in `server/services/formatFile.js` and makes the same change there.
+  Images aren't in the copy, so a migration that puts them somewhere else copies them and leaves the old files: migration
+  109 did, from `track-layouts` and `saved-track-layouts` to `layout-images`.
 - To drive admin UI that **writes**, run a second server on a scratch DB and a spare port
   (`DB_PATH=... SETTINGS_PATH=... WS_PORT=3011 node server/index.js`) rather than writing
   into the working database. Overlays read a WebSocket, so they also need a second Vite
@@ -307,9 +309,10 @@ moments".
 
 ## Things saved by name
 
-Saved formats, saved tracks and saved looks are each a table any event can use, with names unique ignoring case. Saving
+Tracks, saved formats and saved looks are each a table any event can use, with names unique ignoring case. Saving
 under a taken name, renaming and deleting are the same for all of them, in `raceStore/namedTable.js`. Another kind takes a
-table, its routes and that.
+table, its routes and that. An event has a copy of a format or a look, and uses a track itself
+([`design/track-page.md`](design/track-page.md), 18), so one that an event uses or has flown can't be deleted.
 
 ## Code the server and the pages share
 

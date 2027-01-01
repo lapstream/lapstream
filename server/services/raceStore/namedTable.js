@@ -1,6 +1,15 @@
 // An error the API answers with this status and code.
 const refusal = (message, status, code) => Object.assign(new Error(message), { status, code });
 
+// `name`, or else with the first number after it that isn't `isTaken`, "Hall eight (2)", in place of one it ends in.
+function freeName(name, isTaken) {
+  if (!isTaken(name)) return name;
+  const base = name.replace(/ \(\d+\)$/, "");
+  let number = 2;
+  while (isTaken(`${base} (${number})`)) number += 1;
+  return `${base} (${number})`;
+}
+
 // What is saved by name for any event to use, a row of `table` each: formats and tracks. Names are
 // unique ignoring case, as each table's `name` column is. `what` is one of them in words, for the refusals.
 function createNamedTable({ run, get }, table, what) {
@@ -43,4 +52,4 @@ function createNamedTable({ run, get }, table, what) {
   return { save, rename, remove };
 }
 
-module.exports = { createNamedTable, refusal };
+module.exports = { createNamedTable, freeName, refusal };

@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { isAt } from "@/lib/findByEvent";
 import useLooking from "../../hooks/useLooking";
 import ChosenPanel from "../ChosenPanel";
 import FindPage, { FindBox } from "../FindPage";
@@ -8,7 +7,7 @@ import ChosenFormat from "./ChosenFormat";
 import FormatRows from "./FormatRows";
 import { ImportButton, ImportedFile } from "./ImportFile";
 import { MAX_PILOTS, PilotsBox, pilotsIn } from "./RaceCounts";
-import { findFormats, keyOf } from "./findFormats";
+import { findFormats, isAt, keyOf } from "./findFormats";
 import useFormats from "./useFormats";
 import useRaceCounts from "./useRaceCounts";
 

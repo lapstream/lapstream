@@ -5,6 +5,7 @@ import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 import { api } from "@/lib/api";
 import useRaceData from "../../hooks/useRaceData";
+import { eventTrackAt } from "../track/trackAddress";
 
 // The chosen event, at the head of the Events page's right-hand column, with what is done to it as
 // a whole: making it the active event, opening its format or its track, duplicating it and deleting it. Calls `onChanged` after a
@@ -77,7 +78,7 @@ export default function EventHeader({ event, onChanged, toast }) {
           <Workflow size={14} aria-hidden="true" />
           Format
         </Button>
-        <Button size="sm" onClick={() => navigate(`/track/${event.id}`)} title="Draw the track this event flies">
+        <Button size="sm" onClick={() => navigate(eventTrackAt(event))} title="Choose or draw the track this event flies">
           <Route size={14} aria-hidden="true" />
           Track
         </Button>

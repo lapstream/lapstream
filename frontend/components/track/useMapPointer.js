@@ -75,7 +75,7 @@ function onObstacle(held, plan, selected) {
 //
 // 2D and 3D each say where a pointer event is: `pointerAt` as fractions of the drawing area, null off it;
 // `pressedAt` what is there, as `held` below; and `lineAt` the place on the line under it (nearestOnOutline's), or
-// null. `onMoved(held)` says a drag has ended, for it to be saved. The handlers come back with `click`, for a view
+// null. `onMoved(held)` says a drag has ended. The handlers come back with `click`, for a view
 // where a press may be the start of something else.
 export default function useMapPointer({ track, editing, pointerAt, pressedAt, lineAt, onMoved }) {
   const drag = useRef(null);
@@ -111,7 +111,7 @@ export default function useMapPointer({ track, editing, pointerAt, pressedAt, li
       put = placed(track, adding, { ...where, turning });
     }
     remember();
-    edit(put.plan, { save: false });
+    edit(put.plan);
     return put;
   };
 
@@ -148,7 +148,7 @@ export default function useMapPointer({ track, editing, pointerAt, pressedAt, li
     const next = withMoved(plan, held, at);
     const index = held.kind === "obstacle" ? plan.course.findIndex(({ obstacle }) => obstacle === held.id) : held.index;
     // Once adding is done, which way things face has been seen, and only turning one by hand changes it.
-    edit(adding && index >= 0 ? facingTheLap(next, turnedAt(next, index, turning.current), aspect) : next, { save: false });
+    edit(adding && index >= 0 ? facingTheLap(next, turnedAt(next, index, turning.current), aspect) : next);
   };
 
   const onPointerUp = () => {
@@ -158,13 +158,10 @@ export default function useMapPointer({ track, editing, pointerAt, pressedAt, li
     if (held?.changed) onMoved(held);
   };
 
-  // Saves what it put down itself: `plan` is still the one before it, as nothing has been drawn since.
   const click = (e) => {
     const put = press(e);
     drag.current = null;
-    if (!put) return;
-    edit(put.plan);
-    editing.added();
+    if (put) editing.added();
   };
 
   return { click, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp } };

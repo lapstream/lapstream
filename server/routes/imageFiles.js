@@ -24,19 +24,17 @@ function removeImages(dir, id, keep = null) {
   });
 }
 
-// Makes id `to`'s image, in `toDir`, a copy of the one stored for id `from`: none, when that has none.
-function copyImage(dir, from, to, toDir = dir) {
-  removeImages(toDir, to);
-  const file = findImage(dir, from);
-  if (file) fs.copyFileSync(file, path.join(toDir, `${to}${path.extname(file)}`));
+// Stores `buffer` as an id's image, of type `ext`, in place of any it has.
+function storeImage(dir, id, ext, buffer) {
+  removeImages(dir, id, ext);
+  fs.writeFileSync(path.join(dir, `${id}.${ext}`), buffer);
 }
 
-// Whether the images stored for id `one`, and for id `other` in `otherDir`, are the same, or there is neither.
-function sameImage(dir, one, otherDir, other) {
-  const files = [findImage(dir, one), findImage(otherDir, other)];
-  if (files.includes(null)) return files[0] === files[1];
-  const [size, otherSize] = files.map((file) => fs.statSync(file).size);
-  return size === otherSize && fs.readFileSync(files[0]).equals(fs.readFileSync(files[1]));
+// Makes id `to`'s image a copy of the one stored for id `from`: none, when that has none.
+function copyImage(dir, from, to) {
+  removeImages(dir, to);
+  const file = findImage(dir, from);
+  if (file) fs.copyFileSync(file, path.join(dir, `${to}${path.extname(file)}`));
 }
 
 // Streams the image stored for an id, uncached so a replaced image shows at once. The id comes from the
@@ -110,9 +108,7 @@ function createImageUploadHandler({ kind, dir, exists, onSaved = () => {} }) {
         fail(res, `${kind[0].toUpperCase()}${kind.slice(1)} not found`, 404, "NOT_FOUND");
         return;
       }
-      const target = dir();
-      removeImages(target, id, ext);
-      fs.writeFileSync(path.join(target, `${id}.${ext}`), buffer);
+      storeImage(dir(), id, ext, buffer);
       onSaved(id, ext, req.body);
       ok(res, { success: true });
     } catch (error) {
@@ -121,4 +117,4 @@ function createImageUploadHandler({ kind, dir, exists, onSaved = () => {} }) {
   };
 }
 
-module.exports = { removeImages, copyImage, sameImage, sendImage, decodeImageData, pngSize, assertJpeg, createImageUploadHandler };
+module.exports = { removeImages, storeImage, copyImage, sendImage, decodeImageData, pngSize, assertJpeg, createImageUploadHandler };

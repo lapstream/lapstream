@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 // not hundreds.
 const SAVE_EVERY_MS = 300;
 
-// The event's look (server/shared/looks.mjs), null until it is read, saved as it changes: `change(look)` replaces
+// The event's look (server/shared/looks.mjs), null until it is read and with no event, saved as it changes: `change(look)` replaces
 // it, `reload()` reads it again, and `saved` is whether the server has it as it is here.
 export default function useLook(eventId, toast) {
   const [look, setLook] = useState(null);
@@ -17,11 +17,12 @@ export default function useLook(eventId, toast) {
 
   const reload = useCallback(
     () =>
+      eventId &&
       api
         .get(path)
         .then(setLook)
         .catch((error) => toast(error.message, "error")),
-    [path, toast]
+    [eventId, path, toast]
   );
   useEffect(() => {
     reload();

@@ -10,13 +10,13 @@ const raceStore = require("../services/raceStore");
 testEvent(raceStore);
 const auth = require("../services/auth");
 const { oneGroupFormat } = require("./formatFixture");
-const { tracedTrack } = require("./tracedTrack");
+const { drawFor, tracedTrack } = require("./tracedTrack");
 
 test("GET /api/readiness lists the active event's areas, from what the server holds", async () => {
   const eventId = raceStore.resolveEventId(null);
   const sessionId = raceStore.listSessions(eventId)[0].id;
   raceStore.saveFormatVersion(eventId, oneGroupFormat(sessionId));
-  raceStore.saveEventTrack(eventId, tracedTrack([[0.1, 0.1], [0.9, 0.1], [0.5, 0.9]]));
+  drawFor(raceStore, eventId, tracedTrack([[0.1, 0.1], [0.9, 0.1], [0.5, 0.9]]));
 
   const res = await request(server).get("/api/readiness");
   assert.strictEqual(res.status, 200);

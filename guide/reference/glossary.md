@@ -504,12 +504,6 @@ of the sessions, disciplines and classes. It leaves out the entrants and any han
 the **All formats** page, which also has the built-in formats and those your past events used. See [All
 formats](./format#all-formats).
 
-## Saved track {#saved-track}
-
-A track you have given a name, so that it is easy to find and use at other events. Each event gets a copy of its own. Tracks
-without a name are on the **All tracks** page too, under the event that flew them. See [Using a track
-again](../event/track#saved-tracks).
-
 ## Scored on {#scored-on}
 
 The setting that decides how one race is scored. The choices are [Race result](#race-result), [Best

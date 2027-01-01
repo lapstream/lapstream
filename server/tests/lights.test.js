@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { scratchStore } = require("./testHarness");
 const { startWledStandIn } = require("./wledStandIn");
+const { drawFor } = require("./tracedTrack");
 
 const { raceStore } = scratchStore("lights-");
 const { createStore } = require("../services/normalizedStore");
@@ -117,7 +118,7 @@ async function leaderRace(t, look) {
   const corners = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]];
   const gates = corners.slice(1).map((at, idx) => ({ id: `gate${idx + 1}`, kind: "flag", name: "", at, orientation: 0, high: 1, raised: 0 }));
   const course = [{ controlPoint: corners[0] }, ...gates.map(({ id }) => ({ obstacle: id, level: 1, flown: "clockwise", ...(id === "gate2" ? { timingPoint: "half" } : {}) }))];
-  raceStore.saveEventTrack(event.id, { course, obstacles: gates, loneTimingPoints: [], aspect: 1, size: null });
+  drawFor(raceStore, event.id, { course, obstacles: gates, loneTimingPoints: [], aspect: 1, size: null });
   raceStore.setEventLook(event.id, { ...STARTER_LOOK, ...look });
   t.after(() => raceStore.setEventLook(event.id, STARTER_LOOK));
   lights.forEach(({ id }, idx) => service.place(id, "course", { at: { obstacle: `gate${idx + 1}`, level: 1 }, eventId: event.id }));

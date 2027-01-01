@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { dayOf, isAt, racedAt, titleOf } from "@/lib/findByEvent";
+import { dayOf, racedAt } from "@/lib/findByEvent";
 import ChosenPanel, { AskDelete, NameButtons } from "../ChosenPanel";
-import SaveAs from "../SaveAs";
 import { Button, buttonClass } from "../ui/button";
 import { inputClass } from "../ui/input";
 import TrackPicture from "./TrackPicture";
 import UseTrack from "./UseTrack";
 import { obstacleCount } from "./coursePlan";
+import { isUsedAt } from "./findTracks";
+import { eventTrackAt, trackAt } from "./trackAddress";
 
-const WIDE = "h-10 w-full whitespace-normal leading-tight";
+const WIDE = "h-auto min-h-10 w-full whitespace-normal py-1.5 leading-tight";
 
-// Its name, which for a saved one can be changed, and deleting it. Both are asked for in place.
-function Name({ track, list, onRemove }) {
+// Its name, which can be changed, and deleting it. Both are asked for in place. One that an event uses or has flown is that
+// event's track too, so the server keeps it.
+function Name({ track, list }) {
   const [asking, setAsking] = useState(null);
   const [draft, setDraft] = useState("");
   const close = () => setAsking(null);
@@ -34,21 +36,20 @@ function Name({ track, list, onRemove }) {
   return (
     <>
       <div className="flex items-center gap-1.5">
-        <h2 className="min-w-0 flex-1 font-cond text-[21px] font-semibold leading-tight wrap-anywhere">{titleOf(track)}</h2>
-        {track.name && (
-          <NameButtons
-            change="Rename"
-            onChange={() => {
-              setDraft(track.name);
-              setAsking("name");
-            }}
-            onDelete={() => setAsking("delete")}
-          />
-        )}
+        <h2 className="min-w-0 flex-1 font-cond text-[21px] font-semibold leading-tight wrap-anywhere">{track.name}</h2>
+        <NameButtons
+          change="Rename"
+          onChange={() => {
+            setDraft(track.name);
+            setAsking("name");
+          }}
+          onDelete={() => setAsking("delete")}
+          keptFor={track.events.length ? "It can't be deleted, as an event uses it or has flown it" : null}
+        />
       </div>
       {asking === "delete" && (
-        <AskDelete busy={list.busy} onDelete={onRemove} onKeep={close}>
-          Delete {track.name}? The events that have it keep their own copy.
+        <AskDelete busy={list.busy} onDelete={() => list.remove(track)} onKeep={close}>
+          Delete {track.name}?
         </AskDelete>
       )}
     </>
@@ -60,65 +61,55 @@ const EventList = ({ heading, events }) => (
   <div>
     <h3 className="font-cond text-[15px] font-semibold">{heading}</h3>
     <ul className="grid gap-2 pt-1 text-sm">
-      {events.map(({ id, name, location, lastRaceAt, changed }) => (
+      {events.map(({ id, name, location, lastRaceAt }) => (
         <li key={id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5">
           <span>{name}</span>
           {lastRaceAt && <span className="text-[13px] text-muted-foreground">{dayOf(lastRaceAt)}</span>}
-          {(location || changed) && <span className="col-span-full text-[13px] text-muted-foreground">{[location, changed && "changed there since"].filter(Boolean).join(" · ")}</span>}
+          {location && <span className="col-span-full text-[13px] text-muted-foreground">{location}</span>}
         </li>
       ))}
     </ul>
   </div>
 );
 
-// What can be done with the track for `event`: use it, or open it where the event has it already.
-function ForEvent({ event, track, shared, busy, toast }) {
-  const here = track.events.find(({ id }) => id === event.id);
-  const use = { event, track, shared, disabled: busy, toast };
-  if (!here) {
-    return (
-      <UseTrack tone="primary" {...use}>
-        Use at {event.name}
-      </UseTrack>
-    );
-  }
+// Opening the track, and using it at `event`, where there is one and it uses another.
+function Buttons({ event, track, busy, toast }) {
+  const isUsed = Boolean(event) && isUsedAt(track, event.id);
+  const canUse = Boolean(event) && !isUsed;
   return (
-    <>
-      <p className="text-sm text-muted-foreground">{here.changed ? `${event.name} has this track now, but it has been changed there.` : `${event.name} has this track now.`}</p>
-      <Link to={`/track/${event.id}`} className={buttonClass({ tone: "primary", size: "lg", className: WIDE })}>
-        Open this track
+    <div className="grid gap-1.5">
+      {isUsed && <p className="text-sm text-muted-foreground">{event.name} uses this track now.</p>}
+      {canUse && (
+        <UseTrack tone="primary" event={event} track={track} className={WIDE} disabled={busy} toast={toast}>
+          Use at {event.name}
+        </UseTrack>
+      )}
+      <Link to={isUsed ? eventTrackAt(event) : trackAt(track.id)} title="Look round it, or change it" className={buttonClass({ tone: canUse ? "plain" : "primary", size: "lg", className: WIDE })}>
+        Open
       </Link>
-      {here.changed && <UseTrack {...use}>Go back to {track.name} as it was saved</UseTrack>}
-    </>
+    </div>
   );
 }
 
-// The track chosen on the All tracks page, large: what it is, using it at `event` (null when there are no events), and
-// the events that have flown it. At the foot of a small screen there is no room for the picture. `list` is useTracks',
-// and `onSave(name)` and `onRemove()` keep it chosen through the change.
-export default function ChosenTrack({ track, event, shared, list, toast, onSave, onRemove }) {
+// The track chosen on the All tracks page, large: what it is, opening it, using it at `event` (null when none is active),
+// and the events that have flown it. At the foot of a small screen there is no room for the picture. `list` is useTracks'.
+export default function ChosenTrack({ track, event, list, toast }) {
   const flown = racedAt(track);
-  const others = track.events.filter((other) => !flown.includes(other) && other.id !== event?.id);
+  const waiting = track.events.filter((other) => !other.lastRaceAt && other.id !== event?.id);
   const { size, lapMetres } = track;
   // A line drawn with control points alone has none.
   const facts = [track.obstacles.length > 0 && obstacleCount(track.obstacles.length), lapMetres && `about ${lapMetres} m a lap`, size && `${size.width} × ${size.height} m`];
   return (
     <ChosenPanel label="The track chosen" className="gap-3">
       <div className="hidden rounded-md bg-field roomy:block">
-        <TrackPicture large track={track} label={`The track ${titleOf(track)}`} />
+        <TrackPicture large track={track} label={`The track ${track.name}`} />
       </div>
-      <Name track={track} list={list} onRemove={onRemove} />
+      <Name track={track} list={list} />
       <p className="text-sm text-muted-foreground">{facts.filter(Boolean).join(" · ")}</p>
-      {event && <ForEvent event={event} track={track} shared={shared} busy={list.busy} toast={toast} />}
-      {!track.name && (
-        <div className="grid gap-1.5">
-          <p className="text-sm text-muted-foreground">Nobody has saved this track by name. It&apos;s kept with the event it was drawn for.</p>
-          <SaveAs label="Name to save it under" placeholder="A name for it" tone="plain" disabled={list.busy} onSave={onSave} />
-        </div>
-      )}
+      <Buttons event={event} track={track} busy={list.busy} toast={toast} />
       {flown.length > 0 && <EventList heading={`Flown at ${flown.length} ${flown.length === 1 ? "event" : "events"}`} events={flown} />}
-      {flown.length === 0 && !(event && isAt(track, event.id)) && <p className="text-sm text-muted-foreground">No event has flown this track yet.</p>}
-      {others.length > 0 && <EventList heading="Also drawn at" events={others} />}
+      {flown.length === 0 && <p className="text-sm text-muted-foreground">No event has flown this track yet.</p>}
+      {waiting.length > 0 && <EventList heading="Also chosen for" events={waiting} />}
     </ChosenPanel>
   );
 }

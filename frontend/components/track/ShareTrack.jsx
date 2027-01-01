@@ -100,10 +100,10 @@ function Sharing({ name, track, toast, onClose }) {
   );
 }
 
-// Shares the event's track with pilots (docs/design/track-page.md, 16), asking for its real size first when it has none,
+// Shares a track with pilots under its `name` (docs/design/track-page.md, 16), asking for its real size first when it has none,
 // as they see it in 3D. `track` is useTrackEditor's, with a line to fly.
-export default function ShareTrack({ event, track, toast, onClose }) {
-  if (track.size) return <Sharing name={event.name} track={track} toast={toast} onClose={onClose} />;
+export default function ShareTrack({ name, track, toast, onClose }) {
+  if (track.size) return <Sharing name={name} track={track} toast={toast} onClose={onClose} />;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Share this track">
       <RealSize size={null} hasLayout={Boolean(track.layoutUrl)} saveLabel="Next" onSave={track.giveSize} onCancel={onClose} />

@@ -19,13 +19,14 @@ export default function ChosenPanel({ label, className, children }) {
   );
 }
 
-// The buttons after the name of one that is the user's own, `change` saying what the first does.
-export const NameButtons = ({ change, onChange, onDelete }) => (
+// The buttons after the name of one that is the user's own, `change` saying what the first does, and `keptFor` why it can't
+// be deleted, if it can't.
+export const NameButtons = ({ change, onChange, onDelete, keptFor = null }) => (
   <>
     <Button size="icon" aria-label={change} title={change} onClick={onChange}>
       <Pencil size={14} aria-hidden="true" />
     </Button>
-    <Button size="icon" tone="danger" aria-label="Delete" title="Delete" onClick={onDelete}>
+    <Button size="icon" tone="danger" aria-label="Delete" title={keptFor ?? "Delete"} disabled={Boolean(keptFor)} onClick={onDelete}>
       <Trash2 size={14} aria-hidden="true" />
     </Button>
   </>

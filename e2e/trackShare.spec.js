@@ -1,11 +1,12 @@
 // Sharing an event's track with pilots: the Share window on the Track page, and what a pilot sees when they open the
 // link (docs/design/track-page.md, 16 and 17). The website shows that page; the app has it at /pilot-view.
 //
-// The track's routes are answered here, so nothing is written. Each test writes a PNG to .screenshots/track-share/.
+// The track's routes are answered by trackPage.js. Each test writes a PNG to .screenshots/track-share/.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { shoot } = require("./fixtures/shoot");
+const { serveTrack } = require("./fixtures/trackPage");
 
 const SIZE = { width: 40, gate: 1.5 };
 const gate = (id, at, orientation, over = {}) => ({ id, kind: "gate", name: "", at, orientation, high: 1, raised: 0, ...over });
@@ -14,28 +15,20 @@ const TRACK = {
   course: [pass("start"), { controlPoint: [0.2, 0.8] }, pass("tower"), pass("tower", 2), pass("flag", 1, "clockwise")],
   obstacles: [gate("start", [0.5, 0.8], 180, { name: "Start gate" }), gate("tower", [0.2, 0.3], 0, { high: 2 }), { ...gate("flag", [0.8, 0.4], 0), kind: "flag" }],
   loneTimingPoints: [],
-  timedPoints: [],
-  points: [],
   aspect: 1.6,
   size: SIZE,
-  layout: false,
 };
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const said = (page) => page.getByRole("region", { name: "Flying the course" });
 
-// Opens the Track page on `track`. Gives the last track it saved, as `saved.track`.
+// Opens the Track page on `track`, and gives what serveTrack does.
 async function openTrack(page, track) {
-  const saved = {};
   await signInAsAdmin(page);
-  await page.route("**/api/events", (route) => route.fulfill({ json: { data: [{ id: 7, name: "Winter Open", isActive: 1 }], error: null } }));
-  await page.route("**/api/events/7/track", (route) => {
-    if (route.request().method() === "PUT") saved.track = route.request().postDataJSON();
-    return route.fulfill({ json: { data: { ...track, ...saved.track }, error: null } });
-  });
-  await page.goto("/track/7");
-  await expect(button(page, "Share")).toBeVisible();
-  return saved;
+  const state = await serveTrack(page, track, [{ id: 7, name: "Winter Open", isActive: 1 }]);
+  await page.goto("/track");
+  await expect(page.getByRole("heading", { level: 1, name: "Club field" })).toBeVisible({ timeout: 15_000 });
+  return state;
 }
 
 // Opens the Share window's link as a pilot does: in a browser that isn't signed in, on a phone. Gives that page and
@@ -58,7 +51,7 @@ test("a pilot opens the link and goes round the course", async ({ page, browser 
 
   const { phone, asked, context } = await openAsPilot(page, browser);
   const errors = trackConsoleErrors(phone);
-  await expect(phone.getByRole("heading", { name: "Winter Open" })).toBeVisible();
+  await expect(phone.getByRole("heading", { name: "Club field" })).toBeVisible();
   await expect(said(phone)).toContainText("3 obstacles, about");
   await expect(phone.getByText("S/F · 1", { exact: true })).toBeVisible();
   await shoot(phone, "track-share/whole");
@@ -109,18 +102,18 @@ test("only the code is printed", async ({ page }) => {
   await button(page, "Share").click();
   await expect(button(page, "Print the code")).toBeVisible();
   await page.emulateMedia({ media: "print" });
-  await expect(page.getByRole("heading", { name: "Winter Open" })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Club field" })).toHaveCount(1);
   await expect(page.getByText("Scan this with your phone to learn the track in 3D")).toBeVisible();
   await expect(page.getByRole("img", { name: "Code for the track's link" })).toHaveCount(1);
 });
 
 test("a track with no real size is asked for one before it is shared", async ({ page }) => {
-  const saved = await openTrack(page, { ...TRACK, size: null });
+  await openTrack(page, { ...TRACK, size: null });
   await button(page, "Share").click();
   await page.getByLabel(/Width of the map/).fill("40");
   await button(page, "Next").click();
   await expect(button(page, "Copy the link")).toBeVisible();
-  await expect.poll(() => saved.track?.size).toEqual(SIZE);
+  await expect(page.getByText("Changes not saved yet"), "the track has it too, to be saved").toBeVisible();
 });
 
 test("a track with no line yet can't be shared, and one too big for a code has only its link", async ({ page }) => {
@@ -152,11 +145,11 @@ test("a link that isn't whole says so, and a good one put in its place opens", a
   // As links from 0.5.0 have it.
   const good = `#${searchParams.get("t")}`;
   await phone.goto(`/pilot-view${good}`);
-  await expect(phone.getByRole("heading", { name: "Winter Open" })).toBeVisible();
+  await expect(phone.getByRole("heading", { name: "Club field" })).toBeVisible();
   await phone.evaluate((hash) => window.location.replace(hash.slice(0, -10)), good);
   await expect(phone.getByRole("heading", { name: "This link is broken" })).toBeVisible();
   await phone.evaluate((hash) => window.location.replace(hash), good);
-  await expect(phone.getByRole("heading", { name: "Winter Open" })).toBeVisible();
+  await expect(phone.getByRole("heading", { name: "Club field" })).toBeVisible();
   await phone.goto("/pilot-view");
   await phone.reload();
   await expect(phone.getByRole("heading", { name: "No track here" })).toBeVisible();

@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
 const { asChosen, bootServer, testEvent } = require("./testHarness");
-const { tracedTrack } = require("./tracedTrack");
+const { drawFor, tracedTrack } = require("./tracedTrack");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
@@ -179,7 +179,7 @@ test("overlay-order video slots round-trip and derive the shared order", async (
 
 test("split timers take the track map's timing points as they are saved, and keep them while the timing runs", async () => {
   const { eventId } = await settingsNow();
-  const drawn = (...ids) => raceStore.saveEventTrack(eventId, tracedTrack([[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], ids.map((id, idx) => ({ id, at: [0.2 + 0.1 * idx, 0.1] }))));
+  const drawn = (...ids) => drawFor(raceStore, eventId, tracedTrack([[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], ids.map((id, idx) => ({ id, at: [0.2 + 0.1 * idx, 0.1] }))));
   const [first, second] = [{ type: "virtual", number: 2 }, { type: "virtual", number: 3 }];
   const save = async (fields) => (await request(server).post("/api/settings").send({ source: "race-control", ...fields })).body.data.raceControlTimers.slice(1).map(({ timingPoint }) => timingPoint);
   drawn("a", "b", "c");
@@ -194,7 +194,7 @@ test("split timers take the track map's timing points as they are saved, and kee
   assert.deepStrictEqual(await save({ sourceEnabled: false }), ["a", "c"]);
   assert.deepStrictEqual(await save({}), ["b", "c"]);
 
-  raceStore.saveEventTrack(eventId, tracedTrack([]));
+  drawFor(raceStore, eventId, tracedTrack([]));
   assert.deepStrictEqual(await save({ raceControlTimers: [{ type: "virtual" }] }), []);
 });
 

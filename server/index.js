@@ -94,9 +94,8 @@ const eventSceneDir = () => dataDir("event-scenes");
 const overlayCssDir = () => dataDir("overlay-css");
 // Per-race recordings, by event id.
 const raceRecordingDir = (eventId) => dataDir("race-recordings", String(eventId));
-// The layout images tracks are drawn over, by event id, and the saved tracks' own, by theirs.
-const trackLayoutDir = () => dataDir("track-layouts");
-const savedTrackLayoutDir = () => dataDir("saved-track-layouts");
+// The layout images tracks are drawn over, by track id. Older versions kept them in two other folders (db/ownTracks.js).
+const layoutImageDir = () => dataDir("layout-images");
 // Race control's race logs, a file a race (docs/design/race-log.md); re-scoring a race reads it.
 const raceLogDir = () => dataDir("race-logs");
 
@@ -396,8 +395,7 @@ const app = createApp({
   eventSceneDir,
   overlayCssDir,
   raceRecordingDir,
-  trackLayoutDir,
-  savedTrackLayoutDir,
+  layoutImageDir,
   raceLogDir,
   finishedRaces,
   scoringAgain,

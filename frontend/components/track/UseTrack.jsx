@@ -1,26 +1,20 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
-import { titleOf } from "@/lib/findByEvent";
 import { AskToUse } from "../ChosenPanel";
 import { Button } from "../ui/button";
+import { eventTrackAt } from "./trackAddress";
 
-// What using another track asks first, over the one the event has, as GET /api/events/:id/track gives it: null when there
-// is nothing there to lose. `shared` is whether another event has the same one.
-function replacingWords({ course, loneTimingPoints, layout, timedPoints, savedAs }, shared) {
-  if (!course.length && !loneTimingPoints.length && !layout) return null;
-  const kept = () => {
-    if (savedAs?.changed) return `What you changed there isn't in ${savedAs.name} yet, and would be lost.`;
-    if (savedAs) return `${savedAs.name} is still in your tracks.`;
-    return course.length && !shared ? "That one isn't saved by name, so it would be lost." : "";
-  };
-  const records = timedPoints.length ? "Races have already been timed here, so where a timing point is in a different place, the sectors on either side of it start new records." : "";
-  return ["It replaces the track drawn there now, with its layout image, and Undo can't bring them back.", kept(), records].filter(Boolean).join(" ");
+// What changing `event` to another track asks first, once it has raced on the one it uses, which is as
+// GET /api/events/:id/track gives it. Null before that, as it can change back.
+function changingWords(event, used) {
+  if (!used?.events.find(({ id }) => id === event.id)?.lastRaceAt) return null;
+  const records = used.timedPoints.length ? " Where a timing point is in a different place, the sectors on either side of it start new records." : "";
+  return `${event.name} has raced on ${used.name}. Those races stay with it, and the ones from now on are flown on this track.${records}`;
 }
 
-// The button that gives `event` a copy of `track`, one of useTracks', then opens it. Asks first where the event has a track
-// already. `shared` is whether another event has the event's track too, and `children` the button's words.
-export default function UseTrack({ event, track, shared, tone, disabled, toast, children }) {
+// The button that has `event` use `track`, one of useTracks', then opens it. `children` are its words.
+export default function UseTrack({ event, track, tone, className, disabled, toast, children }) {
   const navigate = useNavigate();
   const [asking, setAsking] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -34,23 +28,24 @@ export default function UseTrack({ event, track, shared, tone, disabled, toast, 
     }
     setBusy(false);
   };
-  const copy = async () => {
-    await api.post(`/api/events/${event.id}/track/copy`, track.savedTrackId ? { savedTrackId: track.savedTrackId } : { eventId: track.events[0].id });
-    navigate(`/track/${event.id}`);
-  };
+  const path = `/api/events/${event.id}/track`;
   const use = async () => {
-    const words = replacingWords(await api.get(`/api/events/${event.id}/track`), shared);
+    await api.put(path, { trackId: track.id });
+    navigate(eventTrackAt(event));
+  };
+  const ask = async () => {
+    const words = changingWords(event, await api.get(path));
     if (words) setAsking(words);
-    else await copy();
+    else await use();
   };
 
   return (
     <>
-      <Button tone={tone} size="lg" className="h-auto min-h-10 w-full whitespace-normal py-1.5 leading-tight" disabled={disabled || busy} onClick={() => during(use)}>
+      <Button tone={tone} size="lg" className={className} disabled={disabled || busy} onClick={() => during(ask)}>
         {children}
       </Button>
       {asking && (
-        <AskToUse name={titleOf(track)} event={event} busy={busy} onUse={() => during(copy)} onClose={() => setAsking(null)}>
+        <AskToUse name={track.name} event={event} busy={busy} onUse={() => during(use)} onClose={() => setAsking(null)}>
           {asking}
         </AskToUse>
       )}

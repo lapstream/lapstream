@@ -1555,8 +1555,9 @@ paths:
       description: >
         A new event, "<name> (copy)" and not active, set up like this one: its settings, penalty
         list, timing (its timers' backgrounds left out, as they are the venue's), entrants,
-        current format and its sessions, track map and layout image, lights' look, and overlay CSS. Nothing the event recorded is copied (races, results, line-up locks, judging flags,
-        recordings, commentary, pilot aliases), nor its published results URL.
+        current format and its sessions, lights' look, and overlay CSS. It uses the same track. Nothing the event recorded is
+        copied (races, results, line-up locks, judging flags, recordings, commentary, pilot aliases), nor its published
+        results URL.
       parameters:
         - name: id
           in: path
@@ -1816,176 +1817,35 @@ paths:
 
   /api/events/{id}/track:
     get:
-      summary: The event's track map
+      summary: The track the event uses
       description: >
-        What the event's Track page edits: `data` is
-        `{ course, obstacles, loneTimingPoints, points, aspect, size, layout, timedPoints, savedAs }`.
-        `course` is the lap in flying order from the start/finish line, each entry a control point the line goes through or a
-        pass through one of the `obstacles`; `loneTimingPoints` are the timing points that are at no
-        obstacle. Every place is an `[x, y]` fraction (0..1) of the drawing area. `points` is the line worked
-        out from the course, in the same fractions, as the feed carries it;
-        `aspect` is that area's width over its height, null until a layout or a first save sets
-        it; `size` is its real size in metres, null until someone gives it; `layout` is whether a layout image
-        is stored; `timedPoints` are the ids of the timing points where
-        race control has timed a split; `savedAs` is the saved track this one was last saved as or copied from,
-        `{ id, name, changed }`, where `changed` is whether the two are no longer the same, or null. The active event's
-        track is on the feed
-        as `event.track` once its course has three entries.
+        One of the tracks (GET /api/tracks/{id} says what `data` has), or null where it uses none yet. The active event's is on
+        the feed as `event.track` once its course has three entries.
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
+        - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
-        "200":
-          description: The track
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/DataResponse" }
+        "200": { $ref: "#/components/responses/Track" }
         "404": { description: No event with that id (NOT_FOUND) }
     put:
-      summary: Save the event's course and its obstacles
+      summary: Have the event use a track
       description: >
-        Replaces the course, the obstacles, the timing points and the drawing area's aspect and size, keeping the
-        layout image; answers as GET does. An obstacle that isn't in the course only stands there, and the first entry, at the
-        start/finish line, has no timing point. A timing point keeps its id for as
-        long as it is the same place: its sector times are compared by it. Moved along with its timer, it
-        is a new place, whose id is the old one's up to any dash, then a dash and a new last part, so that
-        the split timer standing there goes with it. Coordinates are kept to five decimal places. Saving the active event's track
-        republishes the event on the feed.
+        The races it has run stay with the track they were flown on. A timing point where the event's races have been timed,
+        and which this track has in another place, gets a new id, as one moved with its timer does. Answers as GET does. For the
+        active event, it is republished on the feed.
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
+        - { name: id, in: path, required: true, schema: { type: integer } }
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [course, obstacles, loneTimingPoints, aspect]
+              required: [trackId]
               properties:
-                course:
-                  type: array
-                  maxItems: 500
-                  items:
-                    oneOf:
-                      - type: object
-                        required: [controlPoint]
-                        properties:
-                          controlPoint: { $ref: "#/components/schemas/TrackSpot" }
-                          height: { type: number, minimum: 0, maximum: 50, description: "How many metres up the line is here. Left out for as high as it is there anyway, between what is before and after it." }
-                      - type: object
-                        required: [obstacle]
-                        properties:
-                          obstacle: { type: string, description: "The id of the obstacle passed." }
-                          level: { type: integer, minimum: 1, maximum: 3, default: 1, description: "Which of a stack of gates, 1 the lowest." }
-                          flown:
-                            type: string
-                            enum: [through, back, clockwise, anticlockwise, down, up]
-                            description: >
-                              A gate or a tunnel is flown `through`, in the direction of its orientation, or `back` against
-                              it; `through` unless given. This counts only where the lap leaves it open: otherwise it is flown
-                              from the side of the entry before it to the side of the one after. A flag is passed `clockwise` as seen from above, so on the pilot's
-                              right, or `anticlockwise`; `clockwise` unless given. A dive gate is flown `down`, in through its top and out of
-                              a side, or `up`, in by a side and out of the top; `down` unless given.
-                          entered: { type: string, enum: [straight, left, right, over], description: "How the line comes to a gate or a tunnel: straight in, past the left or right side of it, as the pilot sees it, and back through it, or over the top of it and back through it, which a tunnel can't have. Left out for what the lap needs there, and for anything else. It says which way the gate is flown, over `flown`." }
-                          exited: { type: string, enum: [straight, left, right, over], description: "How the line goes on from a gate or a tunnel, likewise: `left` turns left out of it and comes back past it." }
-                          round: { type: boolean, default: false, description: "Whether the line loops round a flag, and doesn't go past it by the shortest way. Only for a flag." }
-                          reach: { type: number, minimum: 0.005, maximum: 0.2, description: "How far from a flag the line goes round it, as a share of the drawing area's shorter side. Left out for the usual distance, and for anything else." }
-                          timingPoint: { type: string, description: "The id of the timing point here, if a split timer can stand at it." }
-                obstacles:
-                  type: array
-                  maxItems: 500
-                  items:
-                    type: object
-                    required: [id, kind, at, orientation]
-                    properties:
-                      id: { type: string, pattern: "^[A-Za-z0-9_-]{1,40}$" }
-                      kind: { type: string, enum: [gate, flag, tunnel, grid, dive], description: "`dive` is a dive gate, a flat or sloped opening on four legs. `grid` is the starting grid, where the drones take off. A track has one at most, and it can't be in the course." }
-                      name: { type: string, maxLength: 60, description: "Empty until one is typed, and the page says what kind it is." }
-                      at: { $ref: "#/components/schemas/TrackSpot" }
-                      orientation:
-                        type: integer
-                        minimum: 0
-                        maximum: 359
-                        description: Degrees clockwise from flying to the right. A flag in the course leans over the line, whatever this is.
-                      high: { type: integer, minimum: 1, maximum: 3, default: 1, description: "How many gates are stacked, and 1 for anything else." }
-                      raised: { type: number, minimum: 0, maximum: 50, default: 0, description: "How many metres off the ground a gate, a tunnel or a flag stands, and 0 for anything else." }
-                      stand: { type: string, enum: [block, hung], description: "What a raised gate or tunnel is on: something solid, or cables from above. Left out for legs, and for anything else." }
-                      tall: { type: number, minimum: 0.1, maximum: 20, description: "How many metres tall a flag is, or how high the top of a dive gate, at its low side if it slopes. Left out until someone has said, when it goes by the size of a gate, and for anything else." }
-                      rise: { type: number, minimum: 0.1, maximum: 20, description: "How many metres higher the high side of a dive gate's top is, at side 0. Left out for a flat one, and for anything else." }
-                      side: { type: integer, minimum: 0, maximum: 3, description: "The side of a dive gate it has to be left through, or entered by when flown up, in quarter turns clockwise from its orientation. Left out for any, and for anything else." }
-                loneTimingPoints:
-                  type: array
-                  maxItems: 500
-                  items:
-                    type: object
-                    required: [id, at]
-                    properties:
-                      id: { type: string, pattern: "^[A-Za-z0-9_-]{1,40}$" }
-                      at: { $ref: "#/components/schemas/TrackSpot" }
-                aspect: { type: number, minimum: 0.1, maximum: 10 }
-                size:
-                  type: object
-                  nullable: true
-                  required: [width, gate]
-                  description: The track's real size in metres, which the 3D view needs. Left out or null, it has none.
-                  properties:
-                    width: { type: number, minimum: 1, maximum: 5000, description: "How wide the drawing area is on the ground." }
-                    gate: { type: number, minimum: 0.1, maximum: 20, description: "One side of a gate's opening." }
+                trackId: { type: integer }
       responses:
-        "200":
-          description: Saved
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: "No such event; a place, an orientation, a level, a height, the size or the aspect out of range; a pass through an obstacle that isn't there, or through the starting grid; two starting grids; or two obstacles or two timing points with one id" }
-
-  /api/events/{id}/track/layout:
-    get:
-      summary: The image the event's track is drawn over
-      description: Only ever shown on the event's Track page, never on air. Served uncached.
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
-      responses:
-        "200":
-          description: The image (PNG, JPEG or WebP)
-        "404": { description: No layout image for that event (NOT_FOUND) }
-    post:
-      summary: Store the event's layout image
-      description: >
-        `imageData` is a PNG, JPEG or WebP data URL; `aspect` is the image's width over its
-        height, which the drawing area takes from now on. What is already drawn keeps its
-        fractions. A bad `aspect` is refused before the file is written. `data` is
-        `{ success: true }`.
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [imageData, aspect]
-              properties:
-                imageData: { type: string }
-                aspect: { type: number, minimum: 0.1, maximum: 10 }
-      responses:
-        "200":
-          description: Stored
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/SuccessResponse" }
-        "400": { description: "A missing or malformed data URL, an unsupported image type, or a bad aspect" }
-        "404": { description: No event with that id (NOT_FOUND) }
+        "200": { $ref: "#/components/responses/Track" }
+        "404": { description: No event or no track with that id (NOT_FOUND) }
 
   /api/sessions/{id}/activate:
     post:
@@ -2565,44 +2425,11 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "400": { description: A parameter is out of range (BAD_DRY_RUN) }
-  /api/events/{id}/track/copy:
-    post:
-      summary: Give the event a copy of another track
-      description: >
-        Replaces the event's course, obstacles, timing points, aspect and layout image with those of a saved track,
-        `savedTrackId`, or of another event, `eventId` (no layout image, when that has none); answers as
-        GET /api/events/{id}/track does. A timing point where this event's races have been timed, and which the other track
-        has in another place, gets a new id, as one moved with its timer does.
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              description: One of the two.
-              properties:
-                savedTrackId: { type: integer }
-                eventId: { type: integer }
-      responses:
-        "200":
-          description: The event's track as it now is
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: "No such event, neither track given, or the event's own" }
-        "404": { description: "No such saved track, or nothing drawn at the other event (NOT_FOUND)" }
   /api/tracks:
     get:
       summary: Every track there is
       description: >
-        Those saved by name, and each event's own that was never saved, in no order. Events with the same
-        drawing are under one track. An event with nothing drawn has none. The first answer after the server starts takes
-        longer, as it works out each track's line.
+        In no order. The first answer after the server starts takes longer, as it works out each track's line.
       responses:
         "200":
           description: The tracks
@@ -2616,8 +2443,8 @@ paths:
                     items:
                       type: object
                       properties:
-                        savedTrackId: { type: integer, nullable: true, description: Null for an event's own. }
-                        name: { type: string, nullable: true }
+                        id: { type: integer }
+                        name: { type: string }
                         line:
                           type: array
                           description: The line from the start/finish, to draw small. Empty until the course makes a loop.
@@ -2642,45 +2469,71 @@ paths:
                         lapMetres: { type: integer, nullable: true }
                         events:
                           type: array
-                          description: The events with this track, by their last race, the latest first, and then those with no race.
-                          items:
-                            type: object
-                            properties:
-                              id: { type: integer }
-                              name: { type: string }
-                              location: { type: string, nullable: true }
-                              lastRaceAt: { type: string, format: date-time, nullable: true, description: When its last race finished. }
-                              changed: { type: boolean, description: Whether it has changed there since it was saved or copied. }
+                          description: The events that use the track or have flown it, by their last race on it, the latest first, and then those with no race.
+                          items: { $ref: "#/components/schemas/TrackEvent" }
                   error: { $ref: "#/components/schemas/ErrorInfo" }
-  /api/saved-tracks:
     post:
-      summary: Save an event's track for other events to use
-      description: >-
-        Keeps a copy of the event's course, obstacles, timing points and layout image. Names are unique,
-        ignoring case (400 DUPLICATE), unless `replace` overwrites the track of that name. Other events with exactly
-        the same track, never saved, count as having the saved one too.
+      summary: Save a new track
+      description: >
+        Answers as GET /api/tracks/{id} does, with the new track. Its layout image is `imageData`, or else a copy of the one
+        on the track `from`.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [eventId, name]
-              properties:
-                eventId: { type: integer }
-                name: { type: string }
-                replace: { type: boolean, description: "Overwrite a saved track of this name, keeping its id." }
+              allOf:
+                - $ref: "#/components/schemas/TrackDrawing"
+                - type: object
+                  required: [name]
+                  properties:
+                    name: { type: string, description: Trimmed; unique ignoring case. }
+                    from: { type: integer, description: The track it was made from. Only its layout image is read. }
+                    imageData: { type: string, description: "The layout image, as a PNG, JPEG or WebP data URL." }
+                    useAt: { type: array, items: { type: integer }, description: The ids of the events that use it from now on. }
       responses:
-        "200": { description: "`id` of the saved track" }
-        "400": { description: "No name (BAD_VALUE), one already taken without `replace` (DUPLICATE), or nothing drawn at the event" }
-  /api/saved-tracks/{id}:
+        "200": { $ref: "#/components/responses/Track" }
+        "400": { description: "No name (BAD_VALUE), one already taken (DUPLICATE), an image that can't be read, or a drawing refused as PUT /api/tracks/{id} says" }
+        "404": { description: No track `from` or event in `useAt` (NOT_FOUND) }
+  /api/tracks/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: A track
+      responses:
+        "200": { $ref: "#/components/responses/Track" }
+        "404": { description: No track with that id (NOT_FOUND) }
     put:
-      summary: Rename a saved track
+      summary: Save over a track
+      description: >
+        Replaces its drawing, for every event that uses it or has flown it, and keeps its name. Answers as GET does. Without
+        `imageData` it keeps its layout image. What is already drawn keeps its fractions under an image of another shape.
+        Republishes the active event on the feed when that uses it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/TrackDrawing"
+                - type: object
+                  properties:
+                    imageData: { type: string, description: "A new layout image, as a PNG, JPEG or WebP data URL." }
+      responses:
+        "200": { $ref: "#/components/responses/Track" }
+        "400": { description: "A place, an orientation, a level, a height, the size or the aspect out of range; a pass through an obstacle that isn't there, or through the starting grid; two starting grids; two obstacles or two timing points with one id; or an image that can't be read" }
+        "404": { description: No track with that id (NOT_FOUND) }
+    delete:
+      summary: Delete a track
+      responses:
+        "200": { description: "`id` of the track" }
+        "404": { description: No track with that id (NOT_FOUND) }
+        "409": { description: An event uses it or has flown it (IN_USE) }
+  /api/tracks/{id}/name:
+    put:
+      summary: Rename a track
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
+        - { name: id, in: path, required: true, schema: { type: integer } }
       requestBody:
         required: true
         content:
@@ -2691,20 +2544,18 @@ paths:
               properties:
                 name: { type: string, description: Trimmed; unique ignoring case. }
       responses:
-        "200": { description: "`id` of the saved track" }
-        "400": { description: "No name (BAD_VALUE), or one another saved track has (DUPLICATE)" }
-        "404": { description: No such saved track }
-    delete:
-      summary: Delete a saved track
-      description: Events that used it keep their own copy.
+        "200": { description: "`id` of the track" }
+        "400": { description: "No name (BAD_VALUE), or one another track has (DUPLICATE)" }
+        "404": { description: No track with that id (NOT_FOUND) }
+  /api/tracks/{id}/layout:
+    get:
+      summary: The image the track is drawn over
+      description: Only ever shown on the Track page, never on air. Served uncached.
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
+        - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
-        "200": { description: "`id` of the saved track" }
-        "404": { description: No such saved track }
+        "200": { description: "The image (PNG, JPEG or WebP)" }
+        "404": { description: No layout image for that track (NOT_FOUND) }
   /api/lights:
     parameters:
       - $ref: "#/components/parameters/LightsEvent"
@@ -4319,6 +4170,30 @@ components:
                   classes: { type: array, items: { type: string } }
                   entrants: { type: array, items: { $ref: "#/components/schemas/Entrant" } }
               error: { $ref: "#/components/schemas/ErrorInfo" }
+    Track:
+      description: >
+        A track: its drawing with the `points` of the line worked out from it, `layout` for whether it has a layout image,
+        `timedPoints`, the ids of the timing points where race control has timed a split, its `events`, and `nextName`, the first
+        name free for another made from it ("Hall eight (2)").
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                nullable: true
+                allOf:
+                  - $ref: "#/components/schemas/TrackDrawing"
+                  - type: object
+                    properties:
+                      id: { type: integer }
+                      name: { type: string }
+                      points: { type: array, items: { $ref: "#/components/schemas/TrackSpot" } }
+                      layout: { type: boolean }
+                      timedPoints: { type: array, items: { type: string } }
+                      events: { type: array, items: { $ref: "#/components/schemas/TrackEvent" } }
+                      nextName: { type: string }
+              error: { $ref: "#/components/schemas/ErrorInfo" }
     FormatView:
       description: The format and its evaluation after the change
       content:
@@ -5535,6 +5410,96 @@ components:
               colour: { type: string, example: "#35d0e5" }
               to: { type: string, description: "The second colour, for an effect that has one.", example: "#001a33" }
               speed: { type: integer, minimum: 0, maximum: 100 }
+    TrackDrawing:
+      type: object
+      description: >
+        What is drawn of a track. Every place is an `[x, y]` fraction (0..1) of the drawing area, kept to five decimal places.
+        `course` is the lap in flying order from the start/finish line, each entry a control point the line goes through or a
+        pass through one of the `obstacles`. An obstacle that isn't in the course only stands there, and the first entry, at
+        the start/finish line, has no timing point. `loneTimingPoints` are the timing points that are at no obstacle. A timing
+        point keeps its id for as long as it is the same place: its sector times are compared by it. Moved along with its
+        timer, it is a new place, whose id is the old one's up to any dash, then a dash and a new last part, so that the split
+        timer standing there goes with it. `aspect` is the drawing area's width over its height.
+      required: [course, obstacles, loneTimingPoints, aspect]
+      properties:
+        course:
+          type: array
+          maxItems: 500
+          items:
+            oneOf:
+              - type: object
+                required: [controlPoint]
+                properties:
+                  controlPoint: { $ref: "#/components/schemas/TrackSpot" }
+                  height: { type: number, minimum: 0, maximum: 50, description: "How many metres up the line is here. Left out for as high as it is there anyway, between what is before and after it." }
+              - type: object
+                required: [obstacle]
+                properties:
+                  obstacle: { type: string, description: "The id of the obstacle passed." }
+                  level: { type: integer, minimum: 1, maximum: 3, default: 1, description: "Which of a stack of gates, 1 the lowest." }
+                  flown:
+                    type: string
+                    enum: [through, back, clockwise, anticlockwise, down, up]
+                    description: >
+                      A gate or a tunnel is flown `through`, in the direction of its orientation, or `back` against
+                      it; `through` unless given. This counts only where the lap leaves it open: otherwise it is flown
+                      from the side of the entry before it to the side of the one after. A flag is passed `clockwise` as seen from above, so on the pilot's
+                      right, or `anticlockwise`; `clockwise` unless given. A dive gate is flown `down`, in through its top and out of
+                      a side, or `up`, in by a side and out of the top; `down` unless given.
+                  entered: { type: string, enum: [straight, left, right, over], description: "How the line comes to a gate or a tunnel: straight in, past the left or right side of it, as the pilot sees it, and back through it, or over the top of it and back through it, which a tunnel can't have. Left out for what the lap needs there, and for anything else. It says which way the gate is flown, over `flown`." }
+                  exited: { type: string, enum: [straight, left, right, over], description: "How the line goes on from a gate or a tunnel, likewise: `left` turns left out of it and comes back past it." }
+                  round: { type: boolean, default: false, description: "Whether the line loops round a flag, and doesn't go past it by the shortest way. Only for a flag." }
+                  reach: { type: number, minimum: 0.005, maximum: 0.2, description: "How far from a flag the line goes round it, as a share of the drawing area's shorter side. Left out for the usual distance, and for anything else." }
+                  timingPoint: { type: string, description: "The id of the timing point here, if a split timer can stand at it." }
+        obstacles:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [id, kind, at, orientation]
+            properties:
+              id: { type: string, pattern: "^[A-Za-z0-9_-]{1,40}$" }
+              kind: { type: string, enum: [gate, flag, tunnel, grid, dive], description: "`dive` is a dive gate, a flat or sloped opening on four legs. `grid` is the starting grid, where the drones take off. A track has one at most, and it can't be in the course." }
+              name: { type: string, maxLength: 60, description: "Empty until one is typed, and the page says what kind it is." }
+              at: { $ref: "#/components/schemas/TrackSpot" }
+              orientation:
+                type: integer
+                minimum: 0
+                maximum: 359
+                description: Degrees clockwise from flying to the right. A flag in the course leans over the line, whatever this is.
+              high: { type: integer, minimum: 1, maximum: 3, default: 1, description: "How many gates are stacked, and 1 for anything else." }
+              raised: { type: number, minimum: 0, maximum: 50, default: 0, description: "How many metres off the ground a gate, a tunnel or a flag stands, and 0 for anything else." }
+              stand: { type: string, enum: [block, hung], description: "What a raised gate or tunnel is on: something solid, or cables from above. Left out for legs, and for anything else." }
+              tall: { type: number, minimum: 0.1, maximum: 20, description: "How many metres tall a flag is, or how high the top of a dive gate, at its low side if it slopes. Left out until someone has said, when it goes by the size of a gate, and for anything else." }
+              rise: { type: number, minimum: 0.1, maximum: 20, description: "How many metres higher the high side of a dive gate's top is, at side 0. Left out for a flat one, and for anything else." }
+              side: { type: integer, minimum: 0, maximum: 3, description: "The side of a dive gate it has to be left through, or entered by when flown up, in quarter turns clockwise from its orientation. Left out for any, and for anything else." }
+        loneTimingPoints:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [id, at]
+            properties:
+              id: { type: string, pattern: "^[A-Za-z0-9_-]{1,40}$" }
+              at: { $ref: "#/components/schemas/TrackSpot" }
+        aspect: { type: number, minimum: 0.1, maximum: 10 }
+        size:
+          type: object
+          nullable: true
+          required: [width, gate]
+          description: The track's real size in metres, which the 3D view needs. Left out or null, it has none.
+          properties:
+            width: { type: number, minimum: 1, maximum: 5000, description: "How wide the drawing area is on the ground." }
+            gate: { type: number, minimum: 0.1, maximum: 20, description: "One side of a gate's opening." }
+    TrackEvent:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        location: { type: string, nullable: true }
+        isActive: { type: boolean }
+        usesIt: { type: boolean, description: False for one that has changed to another track since it flew this one. }
+        lastRaceAt: { type: string, format: date-time, nullable: true, description: When its last race on this track finished. }
     TrackSpot:
       type: array
       description: "A place on the track's drawing area, `[x, y]`: fractions across and down it."

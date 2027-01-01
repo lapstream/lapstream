@@ -35,6 +35,9 @@ function tempDb() {
   };
 }
 
+// Migration 109 does away with each event's own copy of a track, which the ones before it are about.
+const EVENT_TRACKS_UNTIL = 108;
+
 test("lap_sectors table and heats index exist after migrations", () => {
   const tmp = tempDb();
   const db = tmp.open();
@@ -600,7 +603,7 @@ test("migration 53 keeps a track's sector timers under their new name", () => {
   seed.prepare("INSERT INTO events (id, name) VALUES (912, 'Timed')").run();
   seed.prepare("INSERT INTO event_tracks (eventId, pointsJson, gatesJson, aspect) VALUES (912, '[]', '[[0.5,0.2]]', 1.5)").run();
   seed.close();
-  const db = tmp.open();
+  const db = tmp.at(EVENT_TRACKS_UNTIL);
 
   assert.deepStrictEqual(JSON.parse(db.prepare("SELECT loneTimingPointsJson FROM event_tracks WHERE eventId = 912").get().loneTimingPointsJson).map(({ at }) => at), [[0.5, 0.2]]);
   const cols = db.prepare("PRAGMA table_info('event_tracks')").all().map((c) => c.name);
@@ -1232,7 +1235,7 @@ test("migration 87 puts a track's sector timers in the order the lap meets them,
   insert.run(931, "[[0.1,0.9],[0.1,0.1],[0.9,0.1],[0.9,0.9]]", "[[0.9,0.5],[0.12,0.5],[0.5,0.9]]");
   insert.run(932, "[]", "[]");
   seed.close();
-  const db = tmp.open();
+  const db = tmp.at(EVENT_TRACKS_UNTIL);
 
   const saved = (id) => JSON.parse(db.prepare("SELECT loneTimingPointsJson FROM event_tracks WHERE eventId = ?").get(id).loneTimingPointsJson);
   assert.deepStrictEqual(saved(931), [{ id: "1", at: [0.12, 0.5] }, { id: "2", at: [0.9, 0.5] }, { id: "3", at: [0.5, 0.9] }]);
@@ -1249,7 +1252,7 @@ test("migration 89 keeps each traced point on the line, and its timing points", 
   seed.prepare("INSERT INTO events (id, name) VALUES (941, 'Traced')").run();
   seed.prepare("INSERT INTO event_tracks (eventId, pointsJson, timingPointsJson, aspect) VALUES (941, ?, ?, 2)").run(JSON.stringify(points), JSON.stringify([{ id: "a-2nd", at: [0.5, 0.1] }]));
   seed.close();
-  const db = tmp.open();
+  const db = tmp.at(EVENT_TRACKS_UNTIL);
 
   const { courseJson, obstaclesJson, loneTimingPointsJson } = db.prepare("SELECT * FROM event_tracks WHERE eventId = 941").get();
   const line = courseLine({ course: JSON.parse(courseJson), obstacles: JSON.parse(obstaclesJson), loneTimingPoints: JSON.parse(loneTimingPointsJson) }, 2);
@@ -1268,7 +1271,7 @@ test("migration 91 stands every obstacle on the ground, and leaves the size to b
   seed.prepare("INSERT INTO event_tracks (eventId, courseJson, obstaclesJson, loneTimingPointsJson, aspect) VALUES (951, '[]', ?, '[]', 2)").run(JSON.stringify([gate]));
   seed.prepare("INSERT INTO saved_tracks (name, courseJson, obstaclesJson, loneTimingPointsJson, aspect) VALUES ('Kept', '[]', ?, '[]', 2)").run(JSON.stringify([gate]));
   seed.close();
-  const db = tmp.open();
+  const db = tmp.at(EVENT_TRACKS_UNTIL);
 
   for (const table of ["event_tracks", "saved_tracks"]) {
     const { obstaclesJson, sizeJson } = db.prepare(`SELECT obstaclesJson, sizeJson FROM ${table}`).get();
@@ -1320,7 +1323,7 @@ test("migration 95 has control points for bends and passes over the top, and eac
   seed.prepare("INSERT INTO event_tracks (eventId, courseJson, obstaclesJson, loneTimingPointsJson, aspect, sizeJson) VALUES (981, ?, ?, '[]', 1, '{\"width\":50,\"gate\":2}')").run(...values);
   seed.prepare("INSERT INTO saved_tracks (name, courseJson, obstaclesJson, loneTimingPointsJson, aspect) VALUES ('Bent', ?, ?, '[]', 1)").run(...values);
   seed.close();
-  const db = tmp.open();
+  const db = tmp.at(EVENT_TRACKS_UNTIL);
 
   const [ours, saved] = ["event_tracks", "saved_tracks"].map((table) => JSON.parse(db.prepare(`SELECT courseJson FROM ${table}`).get().courseJson));
   const place = ({ obstacle: id, controlPoint }) => id ?? controlPoint;
@@ -1614,5 +1617,45 @@ test("migration 108 reads what an event's format was built from in its versions'
     [4, 1, null, null, unknown],
     [5, 1, null, null, copyOfUnknown],
   ]);
+  tmp.done(db);
+});
+
+test("migration 109 gives each event one of the tracks: the saved one like its own, another event's, or one named after it", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(108);
+  const fileOf = (folder, id) => path.join(path.dirname(tmp.file), folder, `${id}.png`);
+  const keepImage = (folder, id, bytes) => {
+    fs.mkdirSync(path.dirname(fileOf(folder, id)), { recursive: true });
+    fs.writeFileSync(fileOf(folder, id), bytes);
+  };
+  const course = (x) => JSON.stringify([{ controlPoint: [x, 0.5] }]);
+  const { lastInsertRowid: hall } = seed.prepare("INSERT INTO saved_tracks (name, courseJson, obstaclesJson, loneTimingPointsJson, aspect, layoutExt) VALUES ('Hall eight', ?, '[]', '[]', 1, 'png')").run(course(0.1));
+  keepImage("saved-track-layouts", hall, "the hall");
+  const addEvent = (id, name, { at = null, from = null, image = null } = {}) => {
+    seed.prepare("INSERT INTO events (id, name) VALUES (?, ?)").run(id, name);
+    if (at === null) return;
+    seed.prepare("INSERT INTO event_tracks (eventId, courseJson, loneTimingPointsJson, aspect, layoutExt, savedTrackId) VALUES (?, ?, '[]', 1, ?, ?)").run(id, at ? course(at) : "[]", image && "png", from);
+    if (image) keepImage("track-layouts", id, image);
+  };
+  addEvent(1, "As saved", { at: 0.1, from: hall, image: "the hall" });
+  addEvent(2, "Changed there", { at: 0.2, from: hall, image: "the hall" });
+  addEvent(3, "The same as that", { at: 0.2, image: "the hall" });
+  addEvent(4, "hall eight", { at: 0.3 });
+  addEvent(5, "Another picture", { at: 0.1, from: hall, image: "a tent" });
+  addEvent(6, "Nothing drawn", { at: 0 });
+  addEvent(7, "Never opened");
+  addEvent(8, "Only a picture", { at: 0, image: "a field" });
+  seed.close();
+
+  const db = tmp.open();
+  const used = db.prepare("SELECT e.id, t.id AS trackId, t.name, t.courseJson FROM events e LEFT JOIN tracks t ON t.id = e.trackId WHERE e.id < 9 ORDER BY e.id").all();
+  assert.deepStrictEqual(
+    used.map(({ name, courseJson }) => [name, courseJson]),
+    [["Hall eight", course(0.1)], ["Changed there", course(0.2)], ["Changed there", course(0.2)], ["hall eight (2)", course(0.3)], ["Another picture", course(0.1)], [null, null], [null, null], ["Only a picture", "[]"]]
+  );
+  assert.strictEqual(used[2].trackId, used[1].trackId);
+  const pictures = used.map(({ trackId }) => (trackId && fs.existsSync(fileOf("layout-images", trackId)) ? fs.readFileSync(fileOf("layout-images", trackId), "utf8") : null));
+  assert.deepStrictEqual(pictures, ["the hall", "the hall", "the hall", null, "a tent", null, null, "a field"]);
+  assert.ok(fs.existsSync(fileOf("track-layouts", 5)) && fs.existsSync(fileOf("saved-track-layouts", hall)), "the copy from before the upgrade still has its images");
   tmp.done(db);
 });

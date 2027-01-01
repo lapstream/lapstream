@@ -5,7 +5,7 @@ const path = require("path");
 const express = require("express");
 const { createDemoEvent } = require("../services/demoEvent");
 const { PILOTS, TEAMS, headshotFile } = require("../services/demoRoster");
-const { pngSize, removeImages } = require("./imageFiles");
+const { pngSize, storeImage } = require("./imageFiles");
 const { ok, fail } = require("./shared");
 const { refuseWhileTiming } = require("../services/settingsBox");
 
@@ -16,12 +16,6 @@ const ASSETS = path.join(__dirname, "../assets");
 const DEMO_LOGOS = path.join(ASSETS, "demo-logos");
 const DEMO_HEADSHOTS = path.join(ASSETS, "demo-headshots");
 const DEMO_TRACK = path.join(ASSETS, "demo-track");
-
-// Writes `bytes` as id's image of type `ext` in `dir`, as an upload would.
-function storeImage(dir, id, ext, bytes) {
-  removeImages(dir, id, ext);
-  fs.writeFileSync(path.join(dir, `${id}.${ext}`), bytes);
-}
 
 // Gives event `eventId` the demo's logo and sponsors, stored as an upload would be.
 function giveDemoLogos({ raceStore, eventLogoDir, sponsorLogoDir }, eventId) {
@@ -46,13 +40,19 @@ function giveDemoFaces({ raceStore, headshotDir, teamLogoDir }, { pilotIds, team
   });
 }
 
-// Gives event `eventId` the demo's track: its layout image and the course drawn over it.
-function giveDemoTrack({ raceStore, trackLayoutDir }, eventId) {
-  const { file, aspect, size, course, obstacles } = JSON.parse(fs.readFileSync(path.join(DEMO_TRACK, "track.json"), "utf8"));
-  const ext = path.extname(file).slice(1);
-  storeImage(trackLayoutDir(), eventId, ext, fs.readFileSync(path.join(DEMO_TRACK, file)));
-  raceStore.setEventTrackLayout(eventId, ext, aspect);
-  raceStore.saveEventTrack(eventId, { course, obstacles, loneTimingPoints: [], aspect, size });
+// Has event `eventId` use the demo's track, its course drawn over its layout image: the one an earlier demo made, unless
+// someone has changed that since.
+function giveDemoTrack({ raceStore, layoutImageDir }, eventId) {
+  const { file, ...drawn } = JSON.parse(fs.readFileSync(path.join(DEMO_TRACK, "track.json"), "utf8"));
+  const drawing = { ...drawn, loneTimingPoints: [] };
+  const known = raceStore.trackDrawnAs(drawing);
+  if (known) {
+    raceStore.useTrack(eventId, known);
+    return;
+  }
+  const layoutExt = path.extname(file).slice(1);
+  const id = raceStore.createTrack(raceStore.freeTrackName("Demo track"), drawing, { layoutExt, useAt: [eventId] });
+  storeImage(layoutImageDir(), id, layoutExt, fs.readFileSync(path.join(DEMO_TRACK, file)));
 }
 
 // POST /api/demo: the Dashboard's "Try the demo". Makes the demo event (services/demoEvent.js) with its

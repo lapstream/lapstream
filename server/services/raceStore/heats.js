@@ -309,7 +309,7 @@ module.exports = (ctx) => {
 
   // A green for a run that never got going. `startedAt` is refreshed: an aborted green is early
   // by however long staging took, and the corrected time only arrives with the second green. A
-  // race set up by hand becomes a timed race (claimForFeed).
+  // race set up by hand becomes a timed race (claimForFeed). Either way it is flown on the event's track as it is now.
   function rearm(race, context, latest) {
     run(
       `
@@ -319,6 +319,7 @@ module.exports = (ctx) => {
           raceName = COALESCE(NULLIF(@raceName, ''), raceName),
           roundName = COALESCE(roundName, @roundName),
           eventId = @eventId,
+          trackId = NULL,
           source = 'feed'
         WHERE id = @id
       `,
@@ -345,7 +346,7 @@ module.exports = (ctx) => {
   function startControlledRun({ heatId = null, sessionId, slotKey, seats, roundNumber, heatInRound, className, startedAtMs, raceLog }) {
     const startedAt = new Date(startedAtMs).toISOString();
     if (heatId) {
-      run("UPDATE heats SET startedAt = @startedAt, feedStartUtc = @startedAt WHERE id = @id", { id: heatId, startedAt });
+      run("UPDATE heats SET startedAt = @startedAt, feedStartUtc = @startedAt, trackId = NULL WHERE id = @id", { id: heatId, startedAt });
       return heatRow(heatId);
     }
     const session = ctx.store.getSession(sessionId);

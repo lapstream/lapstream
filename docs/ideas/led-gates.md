@@ -1,7 +1,7 @@
 # LED gates and other lights: what isn't built
 
 Lights that follow the race are built: finding them, saved looks, matching them to gates and following the
-leader, along with saved tracks, the 3D view and the pilots' link. How those work is in
+leader, along with All tracks, the 3D view and the pilots' link. How those work is in
 [`../design/track-page.md`](../design/track-page.md). This doc keeps the ideas not taken up yet.
 
 The lights run on [WLED](https://kno.wled.ge/), open-source software for LED controllers that takes commands over

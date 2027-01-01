@@ -179,15 +179,15 @@ function StopTimerButton({ timer, stopped, onStopped }) {
   );
 }
 
-// Says which split timers have no timing point on the track map of event `eventId`, when it is drawn.
-function PointsShort({ timers, places, mapped, eventId }) {
+// Says which split timers have no timing point on the event's track map, when it is drawn.
+function PointsShort({ timers, places, mapped }) {
   const without = places.filter(({ timer, number }) => timer > 0 && number === null).map(({ timer }) => timers[timer].role);
   if (!mapped || !without.length) return null;
   const one = without.length === 1;
   return (
     <p className="border-t border-secondary px-4 py-3 text-[13px] text-warn">
       {new Intl.ListFormat("en-GB").format(without)} {one ? "has" : "have"} no timing point on the track map. {one ? "Its" : "Their"} sector times still count, but the dots on the map won&apos;t be corrected as pilots pass it.{" "}
-      <Link to={`/track/${eventId}`} className="text-link underline-offset-2 hover:underline">
+      <Link to="/track" className="text-link underline-offset-2 hover:underline">
         Add one on the track map
       </Link>
     </p>
@@ -396,7 +396,7 @@ function RaceControlTimers({ settings, save, reload, startAt, onChooseTimer, pro
         lockedBy={lockedBy}
         onAdd={edits.add}
       >
-        <PointsShort timers={timers} places={places} mapped={mapped} eventId={settings.eventId} />
+        <PointsShort timers={timers} places={places} mapped={mapped} />
       </TimerList>
       <TimerPanel
         timer={timer}

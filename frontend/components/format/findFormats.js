@@ -1,4 +1,4 @@
-import { eventKey, finder } from "@/lib/findByEvent";
+import { finder } from "@/lib/findByEvent";
 
 // The All formats page's list and its search, over the formats as GET /api/formats gives them.
 
@@ -15,10 +15,15 @@ export function kindOf({ savedFormatId, preset }) {
   return preset === null ? "event" : "builtin";
 }
 
-// What tells one from another, the same however its events change.
+// What one is called: its own name, or else the event's that raced with it last.
+export const titleOf = ({ name, events }) => name ?? events[0].name;
+
+export const isAt = ({ events }, eventId) => events.some(({ id }) => id === eventId);
+
+// What tells one from another, the same however its events change and whichever of them raced last.
 export const keyOf = (format) => {
   const kind = kindOf(format);
-  return kind === "event" ? eventKey(format) : `${kind}-${format.savedFormatId ?? format.preset}`;
+  return kind === "event" ? `event-${Math.min(...format.events.map(({ id }) => id))}` : `${kind}-${format.savedFormatId ?? format.preset}`;
 };
 
 // What the Format page opens for one (formatAddress.js): an event's own in the event that raced with it last.

@@ -8,7 +8,7 @@ module.exports = [
   require("./timerProfiles"),
   require("./customThresholds"),
   require("./tracks"),
-  require("./savedTracks"),
+  require("./eventTracks"),
   require("./looks"),
   require("./lights"),
   require("./branding"),

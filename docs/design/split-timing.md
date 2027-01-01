@@ -149,6 +149,8 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
       every sector's records again.
     - *Another timing system's sectors* are known by number, as it says nothing of where its timers are, and
       are never compared with race control's.
+    - *Changing the event to another track* (the Track page, [`track-page.md`](track-page.md), 18) makes a new place of each
+      point there that its races were timed at elsewhere.
     - *Dragging a timing point asks whether the timer has moved too,* once races have been timed there.
       "Only the drawing" keeps the records; "the timer has moved" makes it a new place, and the timer
       goes with it. Closing the question puts the point back. Before then points drag freely.

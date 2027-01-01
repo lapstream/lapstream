@@ -1,25 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
-const nothing = () => {};
-
 // A list the server has at `path`, and the changes a page makes to what is in it: `list`, null until it loads, and
 // `busy` while a change is on its way. `during(work)` makes a change and resolves to what `work` does, and
 // `send(request, message)` to the request's answer, or null where it was refused, having said why; `message` is what to
-// say once it is done, or makes that of the answer. Each reads the list again. `ready`, where given, is waited for
-// before the list is read.
-export default function useEditedList(path, toast, ready = nothing) {
+// say once it is done, or makes that of the answer. Each reads the list again.
+export default function useEditedList(path, toast) {
   const [list, setList] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      await ready();
       setList(await api.get(path));
     } catch (error) {
       toast(error.message, "error");
     }
-  }, [path, toast, ready]);
+  }, [path, toast]);
   useEffect(() => {
     load();
   }, [load]);

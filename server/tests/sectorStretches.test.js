@@ -3,6 +3,7 @@ const assert = require("node:assert");
 const { scratchStore } = require("./testHarness");
 
 const { raceStore } = scratchStore("sector-stretches-");
+const { drawFor, tracedTrack } = require("./tracedTrack");
 
 // Sector times compared only over the same stretch of track, as split timers come, go and move through an
 // event (docs/design/split-timing.md, 11).
@@ -14,9 +15,11 @@ function eventOf(name) {
   const event = raceStore.createEvent({ name, isActive: true });
   const pilot = raceStore.createPilot({ name: `Pilot of ${name}` });
   let races = 0;
+  drawFor(raceStore, event.id, tracedTrack([]));
+  const trackId = raceStore.getEventTrack(event.id).id;
   const standings = (timingPoints) => raceStore.getStandings(event.id, null, timingPoints === undefined ? null : { timingPoints });
   return {
-    pointsTimed: () => raceStore.timedPointIds(event.id).sort(),
+    pointsTimed: () => raceStore.timedPointIds(trackId).sort(),
     fly(timingPoints, seconds) {
       races += 1;
       const heat = raceStore.createHeat({ eventId: event.id, source: "feed", label: `Heat ${races}`, roundNumber: races, heatInRound: 1 });

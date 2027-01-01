@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
-import { dayOf, isAt, racedAt, titleOf } from "@/lib/findByEvent";
+import { dayOf, racedAt } from "@/lib/findByEvent";
 import { useToast } from "../Toast";
 import { AskDelete, AskToUse, NameButtons } from "../ChosenPanel";
 import { Button, buttonClass } from "../ui/button";
@@ -10,7 +10,7 @@ import { BuildQuestions, useBuildQuestions } from "./BuildQuestions";
 import { About, FormatName, PictureOf } from "./FormatSummary";
 import { RacesInFull } from "./RaceCounts";
 import SaveFormat from "./SaveFormat";
-import { kindOf, placeOf, sourceOf } from "./findFormats";
+import { isAt, kindOf, placeOf, sourceOf, titleOf } from "./findFormats";
 import { ACTIVE_EVENT, addressOf } from "./formatAddress";
 import useCopyBuiltIn from "./useCopyBuiltIn";
 
