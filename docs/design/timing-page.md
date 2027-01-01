@@ -48,8 +48,8 @@ The maintainer's sketch:
    picker**, so race control never exists without a timer. As today, nothing is changed or
    removed while a source runs; the page says why and offers Stop.
    *It is the active event's choice,* as each event keeps its own timing
-   ([`split-timing.md`](split-timing.md), decision 7). With no event active the page leads to the
-   Events page instead, and when another event is made active it shows that one's.
+   ([`split-timing.md`](split-timing.md), decision 7). With no event active the page leads to
+   All events instead, and when another event is made active it shows that one's.
 3. **The choice itself.** Titled "How are the races timed?", with "Choose how this event's races are
    timed. Each event keeps its own choice, and you can come back and change it whenever the timing is
    stopped." Under the two cards, when another event has timers, "Or use the timers from another
@@ -96,7 +96,7 @@ The maintainer's sketch:
    only while the install has no events, and takes the place of the small "Try the demo" button
    while it does; after that the small button keeps its rule, beside the next step while the
    active event has no format. Under the bar, a smaller card, "Or start your own event", leads to
-   the Events page.
+   All events.
 9. **The demo never overrides a timing choice.** It sets race control on the virtual LapRF at its own
    event and starts it, leaving every other event's timing as it was. With a source running or
    paused, the server refuses it, as it does making any event active.

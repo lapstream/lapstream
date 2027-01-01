@@ -209,7 +209,7 @@ function SponsorsSection({ event, sponsors, busy, act }) {
         sponsor by its grip to move it.
       </p>
       {sponsors.length > 0 ? (
-        <ol className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3">
+        <ol className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
           {orderOf(sponsors).map((sponsor, slot) =>
             sponsor ? (
               <SponsorCard

@@ -509,14 +509,14 @@ test("the pads check saves on the active event, with race control running", asyn
 
 // Each event keeps its own timing (docs/design/split-timing.md, decision 7), so without one there is
 // nothing to choose.
-test("with no event active, the page leads to the Events page", async ({ page }) => {
+test("with no event active, the page leads to All events", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   await answerSettings(page, { eventId: null, source: "none", ...STOPPED, raceControlTimers: [] });
   await page.goto("/timing");
   await expect(heading(page, "Make an event first")).toBeVisible({ timeout: 15_000 });
   await expect(raceControlChoice(page)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Go to the Events page" })).toHaveAttribute("href", "/events");
+  await expect(page.getByRole("link", { name: "Go to All events" })).toHaveAttribute("href", "/events/all");
   await shoot(page, "timing/no-event");
   expect(errors).toEqual([]);
 });

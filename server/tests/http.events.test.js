@@ -2,10 +2,11 @@ const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
 const { bootServer, testEvent } = require("./testHarness");
-const { tracedTrack } = require("./tracedTrack");
+const { drawFor, tracedTrack } = require("./tracedTrack");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
+const { run } = require("../db/db");
 
 test("GET /api/events/active is null while no event is active, and makes none", async () => {
   const res = await request(server).get("/api/events/active");
@@ -43,6 +44,32 @@ test("full events CRUD round-trip", async () => {
   assert.strictEqual(getAfterDelete.status, 404);
   assert.strictEqual(getAfterDelete.body.data, null);
   assert.strictEqual(getAfterDelete.body.error.code, "NOT_FOUND");
+});
+
+test("the list says what each event came to: its pilots, its finished races, the last of them and its track", async () => {
+  const create = async (name) => (await request(server).post("/api/events").send({ name })).body.data.id;
+  const id = await create("Raced");
+  const waiting = await create("Waiting");
+  const pilotIds = ["ONE", "TWO"].map((code) => raceStore.createPilot({ name: `Counted ${code}`, code }).id);
+  const entered = await request(server).patch(`/api/events/${id}/entrants`).send({ enter: pilotIds.map((pilotId) => ({ pilotId })) });
+  assert.strictEqual(entered.status, 200, entered.body.error?.message);
+  const race = (finishedAt, notARace = 0) => {
+    const heat = raceStore.createHeat({ eventId: id, source: "feed", label: `Race at ${finishedAt}` });
+    run("UPDATE heats SET finishedAt = @finishedAt, notARace = @notARace WHERE id = @id", { id: heat.id, finishedAt, notARace });
+  };
+  race("2026-05-02T14:00:00.000Z");
+  race("2026-05-02T11:00:00.000Z");
+  race("2026-05-03T09:00:00.000Z", 1);
+  race(null);
+  drawFor(raceStore, id, tracedTrack([[0.2, 0.2], [0.8, 0.2], [0.5, 0.8]]));
+
+  const { data } = (await request(server).get("/api/events")).body;
+  const cameTo = (eventId) => {
+    const { pilots, races, lastRaceAt, trackName } = data.find((event) => event.id === eventId);
+    return { pilots, races, lastRaceAt, trackName };
+  };
+  assert.deepStrictEqual(cameTo(id), { pilots: 2, races: 2, lastRaceAt: "2026-05-02T14:00:00.000Z", trackName: "Drawn" });
+  assert.deepStrictEqual(cameTo(waiting), { pilots: 0, races: 0, lastRaceAt: null, trackName: null });
 });
 
 test("an event's channels, minimum lap and countdown save, blank puts back a new event's, a copy has them, and nonsense is refused", async () => {

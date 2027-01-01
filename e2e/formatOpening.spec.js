@@ -1,4 +1,4 @@
-// Opening the format of an event that isn't the active one, from the Events page, and what then says which event the
+// Opening the format of an event that isn't the active one, from that event's page, and what then says which event the
 // races use. The formats are answered here, as their evaluation is the server's.
 const { test, expect } = require("@playwright/test");
 const { EVENTS, reply, signInWithEvents } = require("./fixtures/formatEvents");
@@ -16,7 +16,7 @@ const viewOf = ({ id, name }) =>
     evaluation: { checks: [{ level: "warn", code: "leftover", text: "A race counts nowhere.", heatId: 7 }], runningOrder: { slots: [], repeats: [] }, nodes: {} },
   });
 
-test("another event's format opens from the Events page, says it isn't the active one, and goes back to it", async ({ page }) => {
+test("another event's format opens from that event's page, says it isn't the active one, and goes back to it", async ({ page }) => {
   await signInWithEvents(page);
   const errors = trackConsoleErrors(page);
   const restored = [];
@@ -32,7 +32,7 @@ test("another event's format opens from the Events page, says it isn't the activ
   await page.goto("/format/preview");
   await expect(page.getByRole("heading", { name: "Winter Open", exact: true })).toBeVisible({ timeout: 15_000 });
   await page.goto("/events/2");
-  await page.getByRole("button", { name: "Format", exact: true }).click({ timeout: 15_000 });
+  await page.getByTitle("Set out what this event is meant to run").click({ timeout: 15_000 });
 
   await expect(page).toHaveURL(/\/format\/canvas\?event=2$/);
   await page.getByRole("link", { name: "Preview" }).click();

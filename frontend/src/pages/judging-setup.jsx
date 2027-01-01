@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ToastProvider, useToast } from "../../components/Toast";
 import AdminLayout from "../../components/AdminLayout";
+import NoActiveEvent from "../../components/events/NoActiveEvent";
 import { Card, CardHeader, CardTitle, CardContent } from "../../components/ui/card";
 import { ExperimentalTag } from "../../components/ui/experimental-tag";
 import JudgingViews from "../../components/judging/JudgingViews";
@@ -48,7 +49,7 @@ function JudgingSetupPage() {
               <PenaltyList eventId={event.id} toast={toast} />
             </>
           ) : (
-            <p className="text-muted-foreground">{event === null ? "No event is active. Make one active on the Events page." : "Loading…"}</p>
+            <p className="text-muted-foreground">{event === null ? <NoActiveEvent /> : "Loading…"}</p>
           )}
         </CardContent>
       </Card>

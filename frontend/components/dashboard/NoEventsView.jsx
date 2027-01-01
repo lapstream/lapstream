@@ -59,9 +59,9 @@ export default function NoEventsView({ onDemo }) {
         <CardContent className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-2">
           <div className="min-w-0 flex-[999_1_420px]">
             <h2 className="mb-1 font-cond text-2xl font-semibold">Or start your own event</h2>
-            <p className="text-muted-foreground">Make an event on the Events page, start its format from a preset, and the Dashboard walks you through the rest.</p>
+            <p className="text-muted-foreground">Make an event, start its format from a preset, and the Dashboard walks you through the rest.</p>
           </div>
-          <Link to="/events" className={buttonClass({ size: "lg", className: "h-11 flex-none px-5" })}>
+          <Link to="/events/all" className={buttonClass({ size: "lg", className: "h-11 flex-none px-5" })}>
             Make an event
           </Link>
         </CardContent>

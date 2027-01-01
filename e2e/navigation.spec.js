@@ -6,6 +6,7 @@ const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
+const { feedSockets } = require("./fixtures/feedSockets");
 const { formatView } = require("./fixtures/formatView");
 const { shoot } = require("./fixtures/shoot");
 const { repository } = require("../package.json");
@@ -131,6 +132,26 @@ test("Track has a menu that opens under a resting mouse, by its arrow, or by a t
   await pages(tablet).getByRole("link", { name: /^All tracks/ }).tap();
   await expect(tablet).toHaveURL(/\/track\/all$/);
   await context.close();
+});
+
+test("Events' menu marks the active event only while that is the one open", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const frame = buildFeedFrame();
+  frame.normalized.event = { ...frame.normalized.event, id: 3, name: "Winter League" };
+  await feedSockets(page, frame);
+  await page.route("**/api/events", (route) => route.fulfill({ json: { data: [{ id: 3, name: "Winter League", isActive: 1 }, { id: 33, name: "Spring Open", isActive: 0 }], error: null } }));
+  await page.goto("/events/33/colours");
+  const nav = pages(page);
+  await nav.getByRole("button", { name: "Pages under Events" }).click({ timeout: 15_000 });
+  await expect(nav.locator("[data-places] a")).toHaveText([/^The active event\s*Winter League/, /^All events/]);
+  await expect(nav.locator("[data-places] a[aria-current]")).toHaveCount(0);
+
+  await nav.getByRole("link", { name: /^The active event/ }).click();
+  await expect(page).toHaveURL(/\/events\/3$/);
+  await nav.getByRole("button", { name: "Pages under Events" }).click();
+  await expect(nav.getByRole("link", { name: /^The active event/ })).toHaveAttribute("aria-current", "page");
+  expect(errors).toEqual([]);
 });
 
 // A judge has the judge panel only: the tab opens it, and there is no switch of views.

@@ -9,15 +9,15 @@ to the page that does it.
 
 ## Make the event {#event}
 
-1. Click **Events** in the top bar. The list of events is down the right.
-2. Under **New event**, at the top of the list, type the event's name, leave **Make it the
-   active event** ticked, and click **Add**. Its **Details** open on the left.
+1. Rest the mouse on **Events** in the top bar and click **All events**.
+2. Click **New event**, type the event's name, leave **Make it the active event** ticked, and
+   click **Make event**. It opens on its **Details**.
 
 If you tried the demo, its timing may still be running, and **Make it the active event** is greyed out until you
-stop it. Click **Timing** in the top bar, click **Stop**, and come back to the Events page.
+stop it. Click **Timing** in the top bar, click **Stop**, and come back to All events.
 
 Only one event is active at a time, and races and results go to the active one. The demo stays as
-it is: to go back to it, stop the timing, choose the demo in the list and click **Make active**.
+it is: to go back to it, stop the timing, choose the demo on All events and click **Make active**.
 
 [Events](../event/events) explains the rest of what an event can have, such as a logo, sponsors and a map of the track.
 

@@ -420,7 +420,7 @@ was inside that. Format's menu in the navigation leads to it
 - **The event it is for is in the address** (`?event=<id>`), as a format is often chosen before its event is active. That event's Format
   page leads to it with **Use another format**, and the menu in the navigation to the active event's.
 - **The events that used a format are only to read.** Each was a link to that event's format, and a click meant as a look
-  around had moved on to another event. An event's format is opened from the Events page.
+  around had moved on to another event. An event's format is opened from the event's own page.
 - **A file is looked at in the place of the format chosen,** before it is added to the user's own.
 - **The Pilots box says how many races each format makes** for that many pilots, or that it has too few or no room for them
   (`raceCounts.js`). That and the time it takes are what an organiser chooses by, and only the user guide had it. The box starts at how many

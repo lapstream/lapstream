@@ -11,7 +11,7 @@ import { useSession } from "./auth/SessionGate";
 import ScoringProblems from "./ScoringProblems";
 import HealthPill from "./HealthPill";
 import NavMenu from "./NavMenu";
-import { formatEntry, trackEntry } from "./navEntries";
+import { eventsEntry, formatEntry, trackEntry } from "./navEntries";
 
 // The top bar on every admin page: the pages the sign-in can open, the health pill (what is
 // switched on and how it is doing; nothing while none is), the user guide, and who is signed in. Below `lg` the pages move into a drawer. `race` is the page's live feed
@@ -30,7 +30,7 @@ export default function HeaderBar({ active = "dashboard", race }) {
   // is how many things there wait for someone.
   const entries = [
     { href: "/", key: "dashboard", label: "Dashboard" },
-    { href: "/events", key: "events", label: "Events" },
+    eventsEntry(place),
     // Its Aliases tab counts the feed names waiting to be matched (pages/roster.jsx).
     { href: "/roster", key: "roster", label: "Roster", count: aliasesToReview, countWhat: "feed names to match" },
     formatEntry(place),

@@ -121,8 +121,8 @@ function NoEvent() {
       <p className="mt-2 mb-6 max-w-[900px] text-base leading-snug text-muted-foreground">
         No event is active. Each event keeps its own timers and how its races are timed, so make an event, or make one active, and then choose them here.
       </p>
-      <Link to="/events" className={buttonClass({ tone: "primary", size: "lg", className: "h-11 px-5" })}>
-        Go to the Events page
+      <Link to="/events/all" className={buttonClass({ tone: "primary", size: "lg", className: "h-11 px-5" })}>
+        Go to All events
       </Link>
     </section>
   );

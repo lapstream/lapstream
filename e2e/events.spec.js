@@ -1,13 +1,9 @@
-// The Events page: the chosen event and the list of events down the right, and the event's views
-// on the left (Details, Images, Colours, Overlay CSS). Every write is answered in the
-// test, never sent.
+// An event's own page: which event it is, over its views (Details, Images, Colours, Overlay CSS). Every write is
+// answered in the test, never sent. Finding, making and deleting events is in allEvents.spec.js.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { shoot } = require("./fixtures/shoot");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
-const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
-const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
-const { controlStatus } = require("./fixtures/raceBarStatus");
 
 const EVENT = { id: 1, name: "BDRA Champs", spokenName: "B D R A Champs", organiser: "BDRA", location: "Buckminster", spokenOrganiser: null, spokenLocation: null, isActive: 1, scoringLaps: 3, createdAt: "2026-10-31" };
 const CLUB_NIGHT = { id: 9, name: "Club night", isActive: 1, overlayTheme: "green-and-gold", overlayThemeValues: {}, createdAt: "2026-11-20" };
@@ -20,25 +16,35 @@ const viewPanel = (page) => page.locator("section", { has: page.getByRole("navig
 
 test.beforeEach(({ page }) => signInAsAdmin(page));
 
-test("the bare address opens the active event, and choosing another in the list keeps the view", async ({ page }) => {
+test("the bare address opens the active event, and another one says it isn't active and can be made it", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const other = { ...CLUB_NIGHT, id: 2, name: "Spring Cup", isActive: 0 };
-  await serveEvents(page, [other, EVENT]);
+  let events = [other, EVENT];
+  await page.route("**/api/events", (route) => route.fulfill({ json: { data: events, error: null } }));
+  await page.route("**/api/events/2/activate", (route) => {
+    events = [{ ...other, isActive: 1 }, { ...EVENT, isActive: 0 }];
+    return route.fulfill({ json: { data: events[0], error: null } });
+  });
   await page.goto("/events");
   await expect(page).toHaveURL(/\/events\/1$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "BDRA Champs" })).toBeVisible();
   await expect(page.getByLabel("Event name")).toHaveValue("BDRA Champs");
-
-  await page.getByRole("navigation", { name: "Event settings" }).getByRole("link", { name: "Colours" }).click();
-  await expect(page).toHaveURL(/\/events\/1\/colours$/);
-  await page.getByRole("navigation", { name: "Events" }).getByRole("link", { name: /Spring Cup/ }).click();
-  await expect(page).toHaveURL(/\/events\/2\/colours$/);
-  await expect(page.getByRole("heading", { name: "Spring Cup" })).toBeVisible();
-  await expect(page.getByText("until you make it active")).toBeVisible();
-  await shoot(page, "events/colours-not-active");
+  await expect(page.getByText("Active", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Choose or draw the track this event flies")).toHaveAttribute("href", "/track");
 
   await page.goto("/events/2/nonsense");
   await expect(page).toHaveURL(/\/events\/2$/);
+  await page.getByRole("navigation", { name: "Event settings" }).getByRole("link", { name: "Colours" }).click();
+  await expect(page).toHaveURL(/\/events\/2\/colours$/);
+  await expect(page.getByText("This isn't the active event")).toBeVisible();
+  await expect(page.getByTitle("Choose or draw the track this event flies")).toHaveAttribute("href", "/track?event=2");
+  await shoot(page, "events/colours-not-active");
+  await page.getByRole("button", { name: "Make active" }).click();
+  await expect(page.getByText("This isn't the active event")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/events\/2\/colours$/);
+
+  await page.goto("/events/77");
+  await expect(page, "an event that is gone").toHaveURL(/\/events\/all$/);
   expect(errors).toEqual([]);
 });
 
@@ -99,51 +105,6 @@ test("the event's channels, minimum lap and countdown are saved together, and wi
   await settings.getByRole("button", { name: "R1" }).click();
   await save.click();
   await expect.poll(() => held.channelsMhz).toBe(null);
-  expect(errors).toEqual([]);
-});
-
-test("Duplicate makes a copy of the event and opens its Details to rename it", async ({ page }) => {
-  const copy = { ...EVENT, id: 2, name: "BDRA Champs (copy)", isActive: 0 };
-  let duplicated = false;
-  await page.route("**/api/events", (route) => route.fulfill({ json: { data: duplicated ? [EVENT, copy] : [EVENT], error: null } }));
-  await page.route("**/api/events/1/duplicate", async (route) => {
-    duplicated = route.request().method() === "POST";
-    await route.fulfill({ json: { data: copy, error: null } });
-  });
-  await page.goto("/events/1");
-  await page.getByRole("button", { name: "Duplicate" }).click();
-
-  await expect(page).toHaveURL(/\/events\/2$/);
-  await expect(page.getByLabel("Event name")).toHaveValue("BDRA Champs (copy)");
-  await expect(page.getByRole("navigation", { name: "Events" }).getByRole("link")).toHaveCount(2);
-});
-
-// The server refuses to delete the active event while a timing source runs, which the feed shows.
-test("the active event deletes after a confirm saying it's the active one, though not while the timing runs", async ({ page }) => {
-  const errors = trackConsoleErrors(page);
-  const sockets = await feedSockets(page, controlFrame(controlStatus()));
-  let deleted = false;
-  await page.route("**/api/events", (route) => route.fulfill({ json: { data: deleted ? [] : [EVENT], error: null } }));
-  await page.route("**/api/events/1", async (route) => {
-    if (route.request().method() !== "DELETE") return route.fallback();
-    deleted = true;
-    await route.fulfill({ json: { data: { success: true }, error: null } });
-  });
-  const asked = [];
-  page.on("dialog", (dialog) => {
-    asked.push(dialog.message());
-    dialog.accept();
-  });
-  await page.goto("/events/1");
-  const remove = page.getByRole("button", { name: "Delete", exact: true });
-  await expect(remove).toBeDisabled({ timeout: 15_000 });
-  await expect(remove).toHaveAttribute("title", "Stop the timing before deleting the active event");
-
-  sockets.send(buildFeedFrame());
-  await expect(remove).toBeEnabled();
-  await remove.click();
-  await expect(page.getByText("No events yet. Create one to start.")).toBeVisible();
-  expect(asked).toEqual(["Delete BDRA Champs? This removes its sessions and races. It's the active event, so no event will be active until you make one active."]);
   expect(errors).toEqual([]);
 });
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ToastProvider } from "../../components/Toast";
 import AdminLayout from "../../components/AdminLayout";
+import NoActiveEvent from "../../components/events/NoActiveEvent";
 import { Card, CardContent } from "../../components/ui/card";
 import RaceDayView from "../../components/dashboard/RaceDayView";
 import NewerRelease from "../../components/dashboard/NewerRelease";
@@ -59,7 +60,9 @@ function DashboardPage() {
   } else if (!summary.event) {
     body = (
       <Card className="mb-2">
-        <CardContent className="text-sm text-muted-foreground">No event is active. Make one active on the Events page.</CardContent>
+        <CardContent className="text-sm text-muted-foreground">
+          <NoActiveEvent />
+        </CardContent>
       </Card>
     );
   } else if (progress.phase === "racing") {

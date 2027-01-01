@@ -78,7 +78,7 @@ async function answer(page, { formats = LIST(), asks = {} } = {}) {
 }
 
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
-const rows = (page) => page.locator("[data-format]");
+const rows = (page) => page.locator("[data-row]");
 const row = (page, name) => rows(page).filter({ has: page.getByText(name, { exact: true }) });
 const chosen = (page) => page.getByRole("complementary", { name: "The format chosen" });
 const LOADED = { timeout: 15_000 };

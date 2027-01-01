@@ -6,7 +6,7 @@ Each event uses one of your tracks, and you can use the same track at as many ev
 
 You draw the track by putting down what the pilots fly through, in the order they fly it. Lapstream draws the line of the lap through it all.
 
-1. Click **Track** in the top bar. It opens the active event's track. If the event has no track yet, Lapstream shows you [the tracks you already have](#all-tracks). Click **Draw a new track** there. To draw one for an event that isn't active, choose the event on the **Events** page and click **Track**.
+1. Click **Track** in the top bar. It opens the active event's track. If the event has no track yet, Lapstream shows you [the tracks you already have](#all-tracks). Click **Draw a new track** there. To draw one for an event that isn't active, open the event from [All events](./events#all-events) and click **Track**.
 2. If you have a plan of the track, click **Layout image** above the map and choose the file. It can be a drawing, a photograph from above, or a screenshot from a track designer. Without one, you draw on a plain grid.
 3. Click **Add**, tick **Keep adding until I click Done**, and choose **Gate**. Then click the map where the start/finish gate is.
 4. Keep clicking round the track, in the direction the pilots fly. Each click adds another gate. To put down something else, click **Done**, then **Add** again, and choose a flag, a tunnel, a dive gate, or two or three gates stacked on top of each other.
@@ -152,7 +152,7 @@ Every track you save is kept, so you only need to draw it once. To see them all,
 - **To find a track**, type its name, an event that flew it, a place or a month, such as "March". You can also sort them by when they were last flown, by how often, or by how long a lap is.
 - **To look round a track**, click its picture, then click **Open**. This doesn't change which track your event uses. You can change the track there too, or [save it as a new one](#save).
 - **To use a track at the active event**, click its picture, then click **Use at** with the event's name.
-- **To use a track at another event**, choose the event on the **Events** page and click **Track**, then **Use another track**. An event with no track yet takes you straight to your tracks.
+- **To use a track at another event**, open the event from [All events](./events#all-events) and click **Track**, then **Use another track**. An event with no track yet takes you straight to your tracks.
 - **To rename or delete a track**, use the buttons beside its name. You can't delete a track that an event uses or has flown.
 
 If the event has already raced, Lapstream asks before it changes to another track. The races it has run stay with the track they were flown on. If races were timed part of the way round, some sector records may start again. See [timing points](#timing-points).

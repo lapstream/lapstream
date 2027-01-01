@@ -206,7 +206,7 @@ export default function ThemeValuesPanel({ event, onChanged, toast }) {
         <p className="max-w-3xl text-xs text-muted-foreground">
           The colours and shapes every overlay draws in. Change any of the values below to make it the event&apos;s own; each starts from the theme&apos;s, and every change saves straight away.
         </p>
-        <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 2xl:grid-cols-4">
+        <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-4">
           {GROUPS.map((group) => (
             <section key={group.title} aria-label={group.title} className="space-y-3">
               <Eyebrow>{group.title}</Eyebrow>

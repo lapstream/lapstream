@@ -3,10 +3,9 @@ import AdminLayout from "../../components/AdminLayout";
 import { ToastProvider, useToast } from "../../components/Toast";
 import { ViewSwitch } from "../../components/ui/view-switch";
 import EventDetails from "../../components/events/EventDetails";
-import EventHeader from "../../components/events/EventHeader";
+import EventHeading from "../../components/events/EventHeading";
 import EventImagesPanel from "../../components/events/EventImagesPanel";
 import EntrantsView from "../../components/events/EntrantsView";
-import EventList from "../../components/events/EventList";
 import OverlayCssOverride from "../../components/events/OverlayCssOverride";
 import ThemeValuesPanel from "../../components/events/ThemeValuesPanel";
 import useEvents from "../../hooks/useEvents";
@@ -21,50 +20,32 @@ const VIEWS = [
   ["overlay-css", "Overlay CSS", OverlayCssOverride],
 ];
 
-// The Events page, split as the Format page is: the chosen event's views on the left, under their
-// tabs, and down the right the event itself (Make active, Duplicate, Delete) over the list of
-// events. Everything that belongs to one event is set here, for any event, not only the active
-// one; settings tied to a task stay where it is done (its track on Track, the pads check on Timing, the
-// penalty list on Judging's setup). The bare /events opens the active event.
+// An event's own page: which event it is, over its views under their tabs. Everything that belongs to one event is set
+// here, for any event, not only the active one; settings tied to a task stay where it is done (its track on Track, the
+// pads check on Timing, the penalty list on Judging's setup). The bare /events opens the active event, and All events
+// where none is active.
 function EventsPageContent() {
   const { id, view = "" } = useParams();
   const toast = useToast();
-  const { events, opening, loadEvents } = useEvents(toast);
+  const list = useEvents(toast);
+  const { events, loadEvents } = list;
 
   if (events === null) return <AdminLayout active="events" />;
-  const event = events.find((e) => e.id === Number(id));
+  const event = events.find((each) => (id ? each.id === Number(id) : each.isActive));
+  if (!event) return <Navigate to="/events/all" replace />;
   const shown = VIEWS.find(([key]) => key === view);
-  if (!event) {
-    if (opening) return <Navigate to={`/events/${opening.id}`} replace />;
-  } else if (!shown) {
-    return <Navigate to={`/events/${event.id}`} replace />;
-  }
+  if (!id || !shown) return <Navigate to={`/events/${event.id}`} replace />;
 
-  const Content = shown?.[2];
+  const [, , Content] = shown;
   return (
     <AdminLayout active="events">
-      <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section className="min-w-0 self-start rounded-lg bg-card">
-          {event ? (
-            <>
-              <ViewSwitch
-                look="attached"
-                label="Event settings"
-                views={VIEWS.map(([key, label]) => [`/events/${event.id}${key ? `/${key}` : ""}`, label])}
-              />
-              <div className="p-4">
-                <Content key={event.id} event={event} onChanged={loadEvents} toast={toast} />
-              </div>
-            </>
-          ) : (
-            <p className="p-4 text-muted-foreground">No events yet. Create one to start.</p>
-          )}
-        </section>
-        <aside className="flex flex-col gap-4 self-start rounded-lg bg-card p-3">
-          {event && <EventHeader event={event} onChanged={loadEvents} toast={toast} />}
-          <EventList events={events} selectedId={event?.id} view={view} onCreated={loadEvents} toast={toast} />
-        </aside>
-      </div>
+      <EventHeading event={event} list={list} />
+      <section aria-label="The event's settings" className="rounded-lg bg-card">
+        <ViewSwitch look="attached" label="Event settings" views={VIEWS.map(([key, label]) => [`/events/${event.id}${key ? `/${key}` : ""}`, label])} />
+        <div className="p-4">
+          <Content key={event.id} event={event} onChanged={loadEvents} toast={toast} />
+        </div>
+      </section>
     </AdminLayout>
   );
 }

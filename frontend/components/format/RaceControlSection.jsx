@@ -33,14 +33,18 @@ function ChannelsField({ n, event, set }) {
 // bracket's races take the bracket's, so they are set there. The channels, minimum lap and
 // countdown are the event's (`event`, the node's view's `eventRaceRules`) until the node has its
 // own. The time to finish a lap applies only with a time limit.
-export default function RaceControlSection({ n, event, set }) {
+export default function RaceControlSection({ n, event, eventId, set }) {
   return (
     <FoldingSection kind={n.type} title="Race control" summary={raceControlSummary(n, event)}>
       <p className="mb-1 text-[13px] text-faint-foreground">
         Used when our own timing runs the race. The channels, minimum lap and countdown are{" "}
-        <Link to="/events" className="text-link hover:underline">
-          the event&apos;s
-        </Link>{" "}
+        {eventId === null ? (
+          "the event's"
+        ) : (
+          <Link to={`/events/${eventId}`} className="text-link hover:underline">
+            the event&apos;s
+          </Link>
+        )}{" "}
         unless you set them here.
       </p>
       <ChannelsField n={n} event={event} set={set} />

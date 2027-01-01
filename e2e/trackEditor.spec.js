@@ -830,7 +830,7 @@ test("the page opens the active event's track, and another event's says it isn't
 
   await page.route(`**/api/events/${later.id}/track`, (route) => route.fulfill({ json: { data: { ...TRACED, id: 5, name: "Show field", obstacles: [], loneTimingPoints: [], timedPoints: [], size: null, layout: false, events: [withTrack(later)], nextName: "Show field (2)" }, error: null } }));
   await page.goto(`/events/${later.id}`);
-  await page.getByRole("button", { name: "Track", exact: true }).click();
+  await page.getByTitle("Choose or draw the track this event flies").click();
   await expect(page.getByRole("heading", { level: 1, name: "Show field" })).toBeVisible();
   await expect(elsewhere).toBeVisible();
   await expect(page.getByRole("link", { name: "Use another track" })).toHaveAttribute("href", `/track/all?event=${later.id}`);
@@ -849,6 +849,6 @@ test("with no active event, the Track page leads to choosing one, or any track",
   await page.route("**/api/events", (route) => route.fulfill({ json: { data: [{ ...EVENT, isActive: 0 }], error: null } }));
   await page.goto("/track");
   await expect(page.getByText("There's no active event.")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("link", { name: "Events page" })).toHaveAttribute("href", "/events");
+  await expect(page.getByRole("link", { name: "All events" }).last()).toHaveAttribute("href", "/events/all");
   await expect(page.getByRole("link", { name: "All tracks" }).last()).toHaveAttribute("href", "/track/all");
 });

@@ -42,7 +42,7 @@ Use a photo with some space around the head. Ask before you put anyone's photo o
 
 Adding a pilot to the Roster doesn't enter them in anything. You choose who is flying on the event's **Entrants** tab:
 
-1. Click **Events** in the top bar, choose the event, and open its **Entrants** tab.
+1. Click **Events** in the top bar, and open the **Entrants** tab. For an event that isn't the active one, open it from [All events](./events#all-events) first.
 2. Click **Add pilots**.
 3. Tick the pilots who are flying. Type part of a name to find someone, or click **Tick all shown**. If you type a name that nobody has, you can add them as a new pilot.
 4. Click **Add**.

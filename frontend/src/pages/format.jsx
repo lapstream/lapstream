@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
+import NoActiveEvent from "../../components/events/NoActiveEvent";
 import { ToastProvider, useToast } from "../../components/Toast";
 import { Button } from "../../components/ui/button";
 import { api } from "@/lib/api";
@@ -121,7 +122,7 @@ function FormatEditor({ layout, asked }) {
 
   if (loadError && live === undefined) return <p className="p-4 text-sm text-destructive">Couldn't load the format: {loadError}</p>;
   if (open === undefined) return <p className="p-4 text-sm text-muted-foreground">Loading...</p>;
-  if (!open) return <p className="p-4 text-sm text-muted-foreground">There's no active event. Choose one on the Events page.</p>;
+  if (!open) return <p className="p-4 text-sm text-muted-foreground"><NoActiveEvent /></p>;
 
   const { base } = open;
   const isActive = open.kind === "active";

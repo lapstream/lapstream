@@ -121,13 +121,13 @@ export default function EventDetails({ event, onChanged, toast }) {
   return (
     <>
       <form
-        className="max-w-6xl space-y-6"
+        className="max-w-[1600px] space-y-6"
         onSubmit={(e) => {
           e.preventDefault();
           save();
         }}
       >
-        <div className="grid items-start gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid items-start gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
           {/* Each field beside how the voice says it, a row each, so the pair reads as one. */}
           <section aria-label="The event" className="grid grid-cols-2 gap-x-4 gap-y-3">
             <Eyebrow>On screen</Eyebrow>
@@ -146,20 +146,18 @@ export default function EventDetails({ event, onChanged, toast }) {
               Spelled as it sounds, for when the voice welcomes everyone to the event. Leave empty to say it as written.
             </p>
           </section>
-          <div className="space-y-6">
-            <section className="space-y-3">
-              <Eyebrow>Scoring</Eyebrow>
-              <div className="max-w-40">
-                <Field id="event-scoring-laps" label="Laps counted" type="number" min="1" value={fields.scoringLaps} onChange={set("scoringLaps")} disabled={saving} placeholder="3" />
-              </div>
-              <p className="text-xs text-faint-foreground">
-                How many laps this event scores and compares on &mdash; the yardstick every pilot&apos;s personal best is measured at, so it rarely changes
-                within an event. A ranking group uses this unless it sets its own. Not the same thing as the race distance, also set on the ranking group:
-                a race can score best-3-consecutive while letting pilots fly five or six.
-              </p>
-            </section>
-            <RaceControlFields fields={fields} set={set} disabled={saving} />
-          </div>
+          <section className="space-y-3">
+            <Eyebrow>Scoring</Eyebrow>
+            <div className="max-w-40">
+              <Field id="event-scoring-laps" label="Laps counted" type="number" min="1" value={fields.scoringLaps} onChange={set("scoringLaps")} disabled={saving} placeholder="3" />
+            </div>
+            <p className="text-xs text-faint-foreground">
+              How many laps this event scores and compares on &mdash; the yardstick every pilot&apos;s personal best is measured at, so it rarely changes
+              within an event. A ranking group uses this unless it sets its own. Not the same thing as the race distance, also set on the ranking group:
+              a race can score best-3-consecutive while letting pilots fly five or six.
+            </p>
+          </section>
+          <RaceControlFields fields={fields} set={set} disabled={saving} />
         </div>
         <div className="flex items-center gap-3">
           <Button type="submit" tone="primary" disabled={saving || !changed}>

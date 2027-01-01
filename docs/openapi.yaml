@@ -5369,6 +5369,10 @@ components:
           type: boolean
           description: On the events list only. Whether any race of the event's format is judged; the mode is set per format group.
         hasFormat: { type: boolean, description: On the events list only. Whether the event has a format yet. }
+        pilots: { type: integer, description: On the events list only. How many pilots are entered. }
+        races: { type: integer, description: "On the events list only. How many races have finished, not counting any marked Not a race." }
+        lastRaceAt: { type: string, format: date-time, nullable: true, description: On the events list only. When the last of those finished. }
+        trackName: { type: string, nullable: true, description: On the events list only. The track it uses. }
         createdAt: { type: string }
 
     Light:

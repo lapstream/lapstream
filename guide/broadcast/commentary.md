@@ -38,7 +38,7 @@ happened a while ago.
 A computer voice often gets callsigns wrong. You can write a name as it should sound, and the voice uses that. The overlays still show the normal name.
 
 - **For a pilot,** click **Roster**, open the pilot, and fill in **Say it as**. For example, a pilot called SUP3RN0VA could be "Super Nova".
-- **For the event,** click **Events**, choose your event, and open **Details**. You can do the same for its name, its organiser and its location, which are read out when the voice welcomes everyone.
+- **For the event,** click **Events** and open **Details**. You can do the same for its name, its organiser and its location, which are read out when the voice welcomes everyone.
 
 ## Have it read out {#voice}
 

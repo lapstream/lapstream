@@ -3,6 +3,7 @@ const { fitLineups } = require("../formatEngine/fitLineups");
 const { dealAfresh } = require("../formatEngine/lateEntries");
 const { NEW_EVENT_RULES, sharedRuleErrors } = require("../formatEngine/raceRules");
 const { withoutBackgrounds } = require("../timing/timerSetup");
+const { lastRaceAt } = require("./utils");
 
 // The race director's estimated lap time, coerced to whole milliseconds or null.
 //
@@ -154,12 +155,17 @@ module.exports = (ctx) => {
   const setEventTiming = (id, timing) => run("UPDATE events SET timing = @timing WHERE id = @id", { id, timing: timing && JSON.stringify(timing) });
 
   // Every event, the active one first, each saying whether any of its races is judged (its
-  // format's groups decide; see eventUsesJudging).
+  // format's groups decide; see eventUsesJudging), and what it came to: how many pilots are entered, how many races
+  // have finished, when the last of them did, and its track's name.
   function listEvents() {
     return query(
       `
         SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, channelsMhz, minLapSeconds, countdown, isActive, checkPads, overlayTheme, overlayThemeValues, createdAt,
-               EXISTS (SELECT 1 FROM format_versions WHERE eventId = events.id) AS hasFormat
+               EXISTS (SELECT 1 FROM format_versions WHERE eventId = events.id) AS hasFormat,
+               (SELECT COUNT(*) FROM event_entrants n WHERE n.eventId = events.id) AS pilots,
+               (SELECT COUNT(h.finishedAt) FROM heats h WHERE h.eventId = events.id AND h.notARace = 0) AS races,
+               ${lastRaceAt("events.id")} AS lastRaceAt,
+               (SELECT name FROM tracks WHERE id = events.trackId) AS trackName
         FROM events
         ORDER BY isActive DESC, createdAt DESC
       `

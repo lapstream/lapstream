@@ -10,7 +10,7 @@ Windows or Linux,[\*](#notes) and OBS Studio if you want to try the step that pu
 
 ::: tip The demo is safe to experiment with
 The demo is an event of its own, with made-up pilots. Its races are saved to it and nowhere else,
-and you can switch to another event at any time from the Events page.
+and you can switch to another event at any time from All events.
 :::
 
 ## Install and start Lapstream {#install}
@@ -53,7 +53,7 @@ set a new one with the code it shows.
 A new install has no events yet, so the Dashboard opens on **Try the demo**: a big bar that says
 what the demo sets up. Under it, **Or start your own event** is for later, when you set up an
 event of your own from one of the built-in formats. For now, click **Try the demo**. The bar is
-there whenever there are no events, so deleting them all on the Events page brings it back.
+there whenever there are no events, so deleting them all on All events brings it back.
 
 The demo makes an event called Demo event, with twelve made-up pilots in four teams, and a format
 that runs qualifying into one final. The first round of qualifying has already been raced, so

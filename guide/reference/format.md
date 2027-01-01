@@ -996,8 +996,8 @@ buttons below. The Canvas and Preview tabs head the main column.
 
 ### Another event's format {#other-events}
 
-The page opens on the active event's. To open another event's format, choose the event on the [Events
-page](../event/events) and click **Format**, or find it on [All formats](#all-formats). You can do everything to it that you can to
+The page opens on the active event's. To open another event's format, open the event from [All
+events](../event/events#all-events) and click **Format**, or find it on [All formats](#all-formats). You can do everything to it that you can to
 the active event's, so next month's format can be made ready while this month's event is running.
 
 Races and overlays still use the active event. So that you don't change the wrong format, one that isn't the active
@@ -1021,7 +1021,7 @@ The list has three parts:
 
 **To find one**, type its name, an event that used it, a place or a month, such as "March". Click a format to see what it is for,
 what it looks like and which events used it. **Open** shows it on this page, to look round it or change it. To see the format an
-event had, choose the event on the [Events page](../event/events) and click **Format**.
+event had, open the event from [All events](../event/events#all-events) and click **Format**.
 
 **To see how many races each would be**, look at the right of the list. The numbers are for the pilots you have entered, or for 24 if
 nobody is entered yet. Type how many you expect in the **Pilots** box, and they change. [Open](./glossary#open) sessions are counted

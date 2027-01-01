@@ -174,7 +174,7 @@ and the rest another.
 Everything opens in the one Format page. The look is settled in a clickable mock-up.
 
 - **Every format is listed on a page of its own,** All formats ([`format-graph.md`](../design/format-graph.md#all-formats)), with the
-  events that used each, and opens from there. The Events page has a Format button for each event. Format in the main
+  events that used each, and opens from there. Each event's page has a Format button. Format in the main
   navigation opens the format of the event the page is for, and has the way back to the active event's.
 - **What isn't the active event's is marked without taking up room:** a coloured frame round the canvas or Preview, and
   a label beside the name (Not active, Saved format or Built-in). For another event, a line says which event the races and

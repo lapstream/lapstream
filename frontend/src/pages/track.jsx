@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
+import NoActiveEvent from "../../components/events/NoActiveEvent";
 import { ToastProvider, useToast } from "../../components/Toast";
 import TrackMapView from "../../components/track/TrackMapView";
 import useEventAsked from "../../hooks/useEventAsked";
@@ -26,11 +27,7 @@ function TrackPageContent() {
         <TrackMapView event={event} trackId={trackId} isNew={isNew} view={isNew ? "" : view} onChanged={loadEvents} toast={toast} />
       ) : (
         <p className="rounded-lg bg-card p-4 text-muted-foreground">
-          There&apos;s no active event. Choose one on the{" "}
-          <Link to="/events" className="text-link hover:underline">
-            Events page
-          </Link>
-          , or open any track from{" "}
+          <NoActiveEvent /> You can open any track from{" "}
           <Link to="/track/all" className="text-link hover:underline">
             All tracks
           </Link>

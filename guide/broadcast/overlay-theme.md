@@ -16,7 +16,8 @@ The overlays need OBS 31 or later.
 
 ## Choose a theme {#theme}
 
-1. Click **Events** in the top bar and choose the event in the list.
+1. Click **Events** in the top bar. For an event that isn't the active one, open it from
+   [All events](../event/events#all-events) instead.
 2. Click **Colours**.
 3. Choose a **Theme**. It saves straight away.
 

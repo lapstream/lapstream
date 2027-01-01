@@ -54,17 +54,17 @@ Dashboard · Events · Roster (2) · Format · Track · Timing · Race control �
   count of feed names waiting to be matched, so a new one from another timing system isn't missed. Pilots and
   teams are tiles, as headshots let a pilot be spotted by face. They become a table when a tile needs more fields
   than it can show at a glance.
-- **Format and Track have a menu,** of the active event's and all of them ([`format-graph.md`](format-graph.md#all-formats) and
-  [`track-page.md`](track-page.md), 10). Resting the mouse on the word opens it, and
+- **Events, Format and Track have a menu,** of the active event's and all of them ([All events](#all-events),
+  [`format-graph.md`](format-graph.md#all-formats) and [`track-page.md`](track-page.md), 10). Resting the mouse on the word opens it, and
   a click on the word still goes to the active event's, which is where most visits are for. A tap opens it on a touch screen, and
-  the arrow beside the word is for the keyboard. In the drawer, below `lg`, All formats and All tracks are listed under them.
-  - *Only these two have one.* An earlier menu held Pilots, Teams and Aliases, which are the same kind
+  the arrow beside the word is for the keyboard. In the drawer, below `lg`, All events, All formats and All tracks are listed under them.
+  - *Only these three have one.* An earlier menu held Pilots, Teams and Aliases, which are the same kind
     of thing and became tabs on the Roster. The track an event flies and every track there is are
     not. A button on the Track page was tried on a mock-up, and hid an important page. Nor are they tabs beside Canvas
     and Preview, which are views of one event's format.
   - *It is the same on every page,* and goes by the active event. It kept to the event the page was for at first, so a look at
-    another event's format left both words leading somewhere else. Another event is got ready from the Events page, which has
-    a Format and a Track button for each.
+    another event's format left both words leading somewhere else. Another event is got ready from its own page, which has
+    a Format and a Track button.
   - *A Library entry,* for tracks, formats and light looks together, cut across three pages that have entries of their own, and made
     the bar longer.
 - **Broadcast** is what goes out to the audience: the graphics' launchers, the video wall and the commentary. Not
@@ -78,14 +78,28 @@ of the worst reading and names it, and a click lists each with the way to its pa
 colours: race control publishes only while a race is staged, so between races the feed's last update grows while
 nothing is wrong. A colour comes from a state something reported.
 
+## All events
+
+A page of its own (`/events/all`, `components/events/AllEvents.jsx`), built as All formats and All tracks are: a search over a
+list, with the chosen one beside it. The list stood down the right of the page it was choosing for, which does for five events
+and not for a hundred.
+
+- **A list, not pictures,** as events look alike. What tells two club nights apart is when they were, where, and how many flew.
+- **The active event first, then those not raced yet,** the newest first, as they are the ones being got ready. The rest are under
+  the year they last raced. An event has no date of its own, and its races say when it was.
+- **Making an event active is apart from looking at it,** in a part of the panel that says what it does and names the event that
+  is active now. Opening one changes nothing. Making one active changes what the overlays show and where the races go.
+- **No Save as,** as a track has: Duplicate starts an event from an earlier one, and an event's settings are its own.
+- **What was given up:** another event is a click further away, and two events' colours or images can't be compared by going down the
+  list with the view kept open. Finding one event among many matters more.
+
 ## An event's settings in one place
 
 - **Branding belongs to the event, not to the app.** An organiser running events for two clubs keeps each club's,
   and duplicating a past event is the quick way to start the next. So the theme, colours, logos, sponsors and
-  overlay CSS are views of the event on the Events page, each at an address of its own: Details, Images, Colours
+  overlay CSS are views on the event's own page, each at an address of its own: Details, Images, Colours
   and Overlay CSS.
-- **Any event can be edited, not only the active one.** The event's header says when the overlays won't show it
-  until it is active. Choosing another event keeps the view, so two events' branding can be compared.
+- **Any event can be edited, not only the active one.** The heading says when it isn't active, with the button that makes it so.
 - **Details saves with its button,** since a half-typed name would otherwise reach the overlays. The rest save as they change.
 - **A setting tied to a task stays where the task is done:** the pads check on Timing, the penalty list on
   Judging's Setup, the estimated lap time on Track.
@@ -94,5 +108,5 @@ nothing is wrong. A colour comes from a state something reported.
 
 **Tabs head the surface whose content they switch,** as Material's secondary tabs do, rather than sitting on a
 card of their own, which cut them off from what they control. Inside, sections are told apart by headings, not
-more cards. Events and Format are split alike: the views on the left, and on the right the event or the format
-itself over its list or side panel. Judging doesn't follow this yet ([`TODO.md`](../../TODO.md), "Judging's tab row").
+more cards. An event's page is laid out as the Track page is: a heading with the name and what is done to the whole of it,
+over the panel, at the full width. Judging doesn't follow this yet ([`TODO.md`](../../TODO.md), "Judging's tab row").

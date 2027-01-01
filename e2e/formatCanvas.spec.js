@@ -177,7 +177,7 @@ test("a discipline with no races yet is started from a format of its own, from t
   await expect(panel.getByRole("link", { name: /from a format/ })).toHaveText(["Start Tinywhoop from a format"]);
   await panel.getByRole("link", { name: "Start Tinywhoop from a format" }).click();
   await expect(page.getByRole("heading", { name: "Choose a format for Tinywhoop" })).toBeVisible();
-  await expect(page.locator("[data-format]"), "one for several disciplines can't be for one of them").toHaveText([/^Practice/]);
+  await expect(page.locator("[data-row]"), "one for several disciplines can't be for one of them").toHaveText([/^Practice/]);
   await expect(page.getByLabel("Pilots", { exact: true }), "those in this discipline").toHaveValue("1");
   const use = page.getByRole("button", { name: "Use for Tinywhoop" });
   await use.click();

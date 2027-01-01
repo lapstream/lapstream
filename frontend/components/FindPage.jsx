@@ -3,9 +3,9 @@ import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { inputClass } from "./ui/input";
 
-// The parts of a page that lists everything of one kind, to find one and look at it: All tracks and All formats. The
-// tools for finding it stand over the list, and what is chosen beside them, or at the foot of a small screen
-// (ChosenPanel.jsx).
+// The parts of a page that lists everything of one kind, to find one and look at it: All events, All tracks and All
+// formats. The tools for finding it stand over the list, and what is chosen beside them, or at the foot of a small
+// screen (ChosenPanel.jsx).
 
 export const PAGE_TITLE = "font-cond text-[26px] font-bold leading-tight";
 
@@ -15,7 +15,7 @@ export function FindBox({ what, placeholder, value, onChange, className }) {
   return (
     <div className={cn("relative", className)}>
       <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-2 text-faint-foreground" />
-      <input id={id} aria-label={`Find a ${what}`} placeholder={placeholder} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, "px-8")} />
+      <input id={id} aria-label={`Find ${/^[aeiou]/.test(what) ? "an" : "a"} ${what}`} placeholder={placeholder} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, "px-8")} />
       {value && (
         <button
           type="button"

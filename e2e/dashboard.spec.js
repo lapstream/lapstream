@@ -100,7 +100,7 @@ test("with no events the Dashboard opens on the demo bar, which starts the demo"
 
   await expect(page.getByRole("heading", { name: "Try the demo" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("list", { name: "What the demo sets up" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Make an event" })).toHaveAttribute("href", "/events");
+  await expect(page.getByRole("link", { name: "Make an event" })).toHaveAttribute("href", "/events/all");
   await startsTheDemo(page, page.getByRole("button", { name: "Try the demo" }), counts);
   expect(errors).toEqual([]);
 });

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
+import NoActiveEvent from "../../components/events/NoActiveEvent";
 import { ToastProvider, useToast } from "../../components/Toast";
 import { useSharedRaceData } from "../../components/raceDataContext";
 import { PageGrid, RaceLayout, SideColumn } from "../../components/raceControl/Block";
@@ -232,7 +233,7 @@ function usePilotName(pilots) {
 // Why nothing shows under the strip: no event, no format, or a slot the running order has lost.
 function noticeOf(event, view) {
   if (event === undefined || view === undefined) return "Loading the event...";
-  if (!event) return "There's no active event. Choose one on the Events page.";
+  if (!event) return <NoActiveEvent />;
   if (!view) return "The event has no format yet, so there are no races to list. Build it on the Format page.";
   return "That race isn't in the running order any more. Jump to now to carry on.";
 }

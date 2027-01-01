@@ -335,6 +335,15 @@ const CLUB_TRACKS = [
   { name: "Bow tie", width: 30, round: "2,8 2,2 5,5 8,2 8,8 5,5", flown: [] },
 ];
 
+// The event with those the made-up tracks were flown at, and one to come.
+const EVERY_EVENT = [
+  { ...EVENT, pilots: 12, races: 0, lastRaceAt: null, trackName: "Arena weave" },
+  { ...EVENT, id: 3, name: "Spring Open", location: "Showground", isActive: 0, createdAt: "2026-10-01", pilots: 8, races: 0, lastRaceAt: null, trackName: "Long field" },
+  ...CLUB_TRACKS.flatMap(({ name, flown }, idx) =>
+    flown.map(([event, location, day], each) => ({ ...EVENT, id: 100 + idx * 10 + each, name: event, location, isActive: 0, pilots: 9 + idx * 2 + each, races: 14 + idx * 3 + each, lastRaceAt: `${day}T15:00:00.000Z`, trackName: name }))
+  ),
+];
+
 // Opens All tracks at the event, which has the demo's track, among the made-up ones, the lines worked out by the server's own code.
 async function openAllTracks(page) {
   const { file: _, ...demo } = JSON.parse(fs.readFileSync(path.join(DEMO, "demo-track", "track.json"), "utf8"));
@@ -489,11 +498,12 @@ Object.assign(PICTURES, {
     await page.goto(`/events/${EVENT.id}/entrants`);
     return [button(page, "Add pilots"), page.getByRole("table", { name: "Entrants" }), page.getByRole("region", { name: "Classes" })];
   },
-  "event-actions": async (page) => {
-    await page.setViewportSize({ width: 1200, height: 900 });
-    await answerReads(page, { "**/api/events": [EVENT, PAST_EVENT] });
-    await page.goto(`/events/${PAST_EVENT.id}`);
-    return page.getByRole("complementary").filter({ has: button(page, "Duplicate") });
+  "all-events": async (page) => {
+    await page.setViewportSize({ width: 1200, height: 640 });
+    await answerReads(page, { "**/api/events": EVERY_EVENT });
+    await page.goto("/events/all");
+    await page.getByRole("button", { name: /^Spring Open/ }).click();
+    return page.getByRole("region", { name: "Events" });
   },
   "pilot-details": async (page) => {
     const [havoc, ...others] = ROSTER;

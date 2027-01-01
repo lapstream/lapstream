@@ -5,29 +5,36 @@ logos of the overlays. This page shows how to make one and get it ready.
 
 ## Making an event {#new}
 
-1. Click **Events** in the top bar. Your events are listed down the right.
-2. Under **New event**, type a name.
+1. Rest the mouse on **Events** in the top bar and click **All events**. On a tablet, tap **Events** first. On a phone, it is under **Events** in the menu.
+2. Click **New event**, and type a name.
 3. Leave **Make it the active event** ticked if this is the one you are going to run next.
-4. Click **Add**.
+4. Click **Make event**.
 
 The event opens on its **Details**. The tabs beside that are **Entrants**, **Images**, **Colours** and **Overlay CSS**. You can fill in as much or as little as you like: an event only needs a name
 before you can race.
+
+## All events {#all-events}
+
+**Events** in the top bar opens the active event. Every event you have is on **All events**, under it in the same menu. The active one comes first, then those that haven't raced yet, and then the rest by when they last raced.
+
+![The All events page: a list of events with their dates, places, pilots and races, and the chosen one beside it with buttons to open it and to make it active](/images/all-events.png)
+
+- **To find an event**, type its name, its place, who ran it or a month, such as "March".
+- **To look at an event**, click it, then click **Open**. This doesn't change which event is active. You can change anything about it there, whether it is active or not.
 
 ## The active event {#active}
 
 Only one event is **active** at a time. Every race that is flown is recorded in the active event, and the overlays show it. So check that the right one is active before you start racing.
 
-To change it, choose the event in the list and click **Make active**. The timing has to be stopped first, because each event
+To change it, choose the event on [All events](#all-events) and click **Make active**. The same button is at the top of the event's own page. The timing has to be stopped first, because each event
 [keeps its own timers](../timer/#each-event): click **Stop** on the **Timing** page.
 
-![An event called Summer Cup, with buttons for Make active, Format, Track, Duplicate and Delete, above the list of events](/images/event-actions.png){width=430}
-
-You can prepare an event without making it active. Its details, entrants, images, colours, format and [track](./track) can all be set up in advance while another event is being run. To open its
-format, click **Format** beside its name. The timing is the exception, because the **Timing** page always shows the active event.
+You can prepare an event without making it active. Its details, entrants, images, colours, format and [track](./track) can all be set up in advance while another event is being run. Open the event, and
+click **Format** or **Track** at the top for those two. The timing is the exception, because the **Timing** page always shows the active event.
 
 ## Copying an earlier event {#duplicate}
 
-If you run the same kind of event every month, you don't need to set it up again each time. Choose the last one in the list and click **Duplicate**.
+If you run the same kind of event every month, you don't need to set it up again each time. Choose the last one on [All events](#all-events) and click **Duplicate**.
 
 You get a new event with "(copy)" after its name, open on its **Details** so that you can rename it.
 
@@ -84,6 +91,6 @@ Colours and Overlay CSS are explained in [Choosing the overlays' look](../broadc
 
 ## Deleting an event {#delete}
 
-Choose it in the list and click **Delete**. This deletes all its races and results too, and you can't undo it. The pilots stay, because they belong to Lapstream and not to an event.
+Choose it on [All events](#all-events), click **Delete**, and click **Delete** again when it asks. This deletes all its races and results too, and you can't undo it. The pilots stay, because they belong to Lapstream and not to an event.
 
 You can't delete the active event while the timing is running.
