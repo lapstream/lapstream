@@ -4,7 +4,7 @@ const { scoreRace } = require("./scoreRace");
 const { scoreSplits } = require("./scoreSplits");
 const { changeLine, changeable, decisionsOf, undoLine } = require("./raceChanges");
 const { lateLapsOf, stoppedTimingDuring } = require("./lateLaps");
-const { usableSlots, sparesOf } = require("./seating");
+const { usableSlots, levelsOnSlots, sparesOf } = require("./seating");
 const { createTimerTuning } = require("./timerTuning");
 const { thresholdFor } = require("./customThresholds");
 
@@ -17,7 +17,7 @@ const { thresholdFor } = require("./customThresholds");
 // The warning before the window closes: "10 seconds remaining".
 const WARNING_MS = 10000;
 // With one timer, no split timers (splitTimers.js) to stage beside it.
-const NO_SPLITS = { stage() {}, rechannel() {}, resume() {}, clear() {}, customise() {}, status: () => [] };
+const NO_SPLITS = { stage() {}, rechannel() {}, resume() {}, clear() {}, retune() {}, status: () => [] };
 // How long "starting on the tone in less than five" takes to say, taken as this until something
 // says it (the plan's decision 4: what plays the sounds, and when they come out).
 const ANNOUNCEMENT_MS = 3000;
@@ -322,22 +322,24 @@ function createRaceControl({ clock, timer, splits = NO_SPLITS, timerHearing, ope
     rescore();
   }
 
-  // Puts every timer on the custom thresholds `next`, the same race with others, gives its pilots, from this moment. Not once the
+  // Puts every timer on the levels of `next`, the same race with others, from this moment: its pilots' custom thresholds, and its
+  // timer slots' default thresholds and backgrounds. Not once the
   // race has ended, as the timer has judged every crossing by then: they are the next race's, or a re-run's. As
   // rechannel, not a command of the race director's.
-  function customise({ race: next }) {
-    if (state !== "staged" && state !== "armed" && state !== "racing") throw new Error(`Custom thresholds go to the timers while a race is staged or under way, not while it is ${state}`);
+  function retune({ race: next }) {
+    if (state !== "staged" && state !== "armed" && state !== "racing") throw new Error(`Levels go to the timers while a race is staged or under way, not while it is ${state}`);
     const customIn = (given, pilotId) => given.customThresholds?.find((custom) => custom.pilotId === pilotId) ?? null;
     const changed = next.lineup.filter(({ pilotId }) => JSON.stringify(customIn(next, pilotId)) !== JSON.stringify(customIn(race, pilotId)));
+    const levelled = (given) => ({ profile: given.profile, slots: levelsOnSlots(given) });
+    if (JSON.stringify(levelled(next)) !== JSON.stringify(levelled(race))) write({ kind: "levels", ...levelled(next) });
     race = next;
-    if (!changed.length) return;
     changed.forEach(({ pilotId }) => write({ kind: "custom-threshold", pilotId, custom: customIn(race, pilotId) }));
     tuning.adjustAll(seats.map(tunedFor));
-    splits.customise(race);
+    splits.retune(race);
     publish();
   }
 
-  const COMMANDS = { stage: (message) => stage(message.race, message.seats), seat, rechannel, customise, start, end, "re-run": rerun, finalise, change };
+  const COMMANDS = { stage: (message) => stage(message.race, message.seats), seat, rechannel, retune, start, end, "re-run": rerun, finalise, change };
 
   // Takes down a race staged and never started, as the running order no longer runs it next: its
   // session stopped, or another made active. Its log ends with the state going back to idle. Not a

@@ -6,6 +6,7 @@ const { linesOf } = require("./raceLog");
 const { createSilences } = require("./splitGaps");
 const { thresholdFor } = require("./customThresholds");
 const { levelsOf, timerSlotsInUse } = require("./timerSetup");
+const { levelsOnSlots, withLevelsOnSlots } = require("./seating");
 
 // The timers part of the way round the course (docs/design/split-timing.md). They divide laps into sectors
 // and nothing else, so nothing here can refuse, hold up or change a race: that is all the start/finish
@@ -81,6 +82,13 @@ function statusOf(device, part, pilotIds) {
   };
 }
 
+// A pilot's timer slot on a split timer as it is tuned for them in `race`, of which it has `part`: their channel, and their threshold on it.
+const tunedIn = (race, part) => (entry) => ({
+  timerSlot: entry.timerSlot,
+  frequencyMhz: race.lineup.find(({ pilotId }) => pilotId === entry.pilotId).frequencyMhz,
+  threshold: thresholdFor(race, entry.pilotId, entry, part.levels.threshold),
+});
+
 // Split timer `split`, as `given` (as above, with whether it is `stopped`; timers.js). Its
 // part in the race staged is `partNow()`, null for none, and its lines go to `record`.
 function createSplitTimer({ clock, random, split, given, race, partNow, record, onChange }) {
@@ -113,20 +121,13 @@ function createSplitTimer({ clock, random, split, given, race, partNow, record, 
   const device = createStoppableTimer({ clock, random, given, race, onLine, onHealth, write });
   if (!given.stopped) device.start();
 
-  // A pilot's timer slot here as it is tuned for them in `race`: their channel, and their threshold on it.
-  const tunedFor = (race) => (entry) => ({
-    timerSlot: entry.timerSlot,
-    frequencyMhz: race.lineup.find(({ pilotId }) => pilotId === entry.pilotId).frequencyMhz,
-    threshold: thresholdFor(race, entry.pilotId, entry, partNow().levels.threshold),
-  });
-
   // Puts the pilots of `race` with a timer slot here on it, the thresholds it has had this race kept.
   function tune(race) {
     const part = partNow();
     if (!device.now() || !part) return;
     const { tuning } = device.now();
     tuning.begin({ ownLevels: part.levels.threshold.automatic, thresholds: part.thresholds });
-    tuning.tuneAll(part.lineup.map(tunedFor(race)));
+    tuning.tuneAll(part.lineup.map(tunedIn(race, part)));
   }
 
   return {
@@ -139,10 +140,19 @@ function createSplitTimer({ clock, random, split, given, race, partNow, record, 
     // The pilots `changed` put on their new channels in `race` here too.
     rechannel(race, changed) {
       const here = (device.now() && partNow()?.lineup) || [];
-      here.filter(({ pilotId }) => changed.some((entry) => entry.pilotId === pilotId)).forEach((entry) => device.now().tuning.tune(tunedFor(race)(entry)));
+      here.filter(({ pilotId }) => changed.some((entry) => entry.pilotId === pilotId)).forEach((entry) => device.now().tuning.tune(tunedIn(race, partNow())(entry)));
     },
-    // The custom thresholds of `race`, changed, here too.
-    customise: (race) => device.now() && partNow() && device.now().tuning.adjustAll(partNow().lineup.map(tunedFor(race))),
+    // `part`, its part in a race, on the levels it is set up with now.
+    atLevelsNow: (part) => withLevelsOnSlots(part, timerSlotsInUse(device.setup())),
+    // The custom thresholds of `race`, and its timer slots' levels here, changed, here too.
+    retune(race) {
+      const part = partNow();
+      if (!part) return;
+      const { lineup } = race.splits.find((given) => given.split === split);
+      if (JSON.stringify(levelsOnSlots({ lineup })) !== JSON.stringify(levelsOnSlots(part))) write({ kind: "levels", slots: levelsOnSlots({ lineup }), atMs: clock.now() });
+      part.lineup = lineup;
+      device.now()?.tuning.adjustAll(lineup.map(tunedIn(race, part)));
+    },
     recall(lines) {
       device.now()?.timer.timer.recall(lines);
       device.now()?.timer.health.recall(lines);
@@ -242,9 +252,11 @@ function createSplitTimers({ clock, random, given, race, onChange, onSignal = ()
       raceNow = raceGiven;
       timers.forEach((timer) => timer.rechannel(raceNow, changed));
     },
-    customise(raceGiven) {
+    // `given`, the parts of a race already staged, on the levels the timers are set up with now.
+    atLevelsNow: (given) => given.map((part) => timers.find(({ split, key }) => split === part.split && key === part.key)?.atLevelsNow(part) ?? part),
+    retune(raceGiven) {
       raceNow = raceGiven;
-      timers.forEach((timer) => timer.customise(raceNow));
+      timers.forEach((timer) => timer.retune(raceNow));
     },
     // Each part's seats, crossings and thresholds, as race control's status has the start/finish line's, and
     // when its timer was silent (splitGaps.js).

@@ -102,7 +102,7 @@ test("once the race has ended, the panel says what it was flown at, and a change
   const { sent } = await openRaceControl(page, { state: "ended", customs: [{ seat: 0, ofDefault: 0.75, on: true }] });
   await iconOf(page, "KPV").click();
   const panel = panelOf(page, "KPV");
-  await expect(panel).toContainText("This race was flown at 600. A change now is for the next race.");
+  await expect(panel).toContainText("This race was flown at 600. A change now is for the next race or a re-run.");
   await press(panel, "Raise");
   await press(panel, "Send");
   await expect.poll(() => sent.length).toBe(1);

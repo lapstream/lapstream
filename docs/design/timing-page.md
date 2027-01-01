@@ -295,7 +295,7 @@ field and back meant typing them in again.
     event's timers, start on that event's.
 37. **A timer the profile has no levels for** is at its type's starting values.
 38. **Changing profile follows the rule for the rest of the setup.** It is refused while a race is counting down or racing, and while
-    backgrounds are being measured. A race staged and not yet run is staged again. Every timer changes or none does, a stopped split
+    backgrounds are being measured. A race staged and not yet run is staged again, and one being re-run takes the new levels. Every timer changes or none does, a stopped split
     timer included. The page holds the choice while something typed isn't saved, which it would lose.
 39. **A change of gain asks for the backgrounds to be measured again** on a timer whose backgrounds move with its gain, an
     FPVGate's. The event keeps the gain they were measured at (`measuredGain`), and the server works out from it whether they need it, so going

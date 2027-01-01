@@ -1,10 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert");
+const path = require("node:path");
 const { scratchStore, testEvent } = require("./testHarness");
 
 const { run, query, raceStore } = scratchStore("custom-thresholds-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
+const { raceFromLog } = require("../services/timing/raceFromLog");
+const { readRaceLog } = require("../services/timing/raceLog");
 const { customThresholdsOf, keptFrom, thresholdFor } = require("../services/timing/customThresholds");
 const { FPVGATE_SHAPE, LAPRF_SHAPE, levelsOf } = require("../services/timing/timerSetup");
 const { handDrawnFormat, saveFormat } = require("./formatFixture");
@@ -96,6 +99,37 @@ test("a re-run starts on what was sent once the race was over", () => {
   source.command({ kind: "threshold", pilotId: WEAK, value: 600 });
   source.command({ kind: "re-run" });
   assert.strictEqual(source.raceControl().thresholds[1].at(-1).value, 600);
+  source.stop();
+});
+
+test("a re-run takes the default thresholds saved since, before or after Re-run, the custom ones moving with them, and its log says so", () => {
+  query("SELECT id FROM heats").forEach(({ id }) => raceStore.deleteHeat(id));
+  const { source, clock, logDir } = scratchRaceControl(test, { raceStore, start: Date.parse("2026-12-31T14:00:00Z"), customs: new Map([[WEAK, { pilotId: WEAK, ofDefault: 0.75, on: true }]]) });
+  const later = (ms) => clock.runUntil(clock.now() + ms);
+  const flownAt = () => [1, 2].map((timerSlot) => source.raceControl().thresholds[timerSlot].at(-1).value);
+  const setDefaults = (threshold) => {
+    const { timerSlots, receivers } = source.timerSetup();
+    source.saveTimerSetup({ receivers, timerSlots: timerSlots.map(({ inUse }) => ({ inUse, threshold })) });
+  };
+  const fly = () => {
+    source.command({ kind: "start" });
+    later(5000);
+    source.command({ kind: "end" });
+  };
+  source.start();
+  later(10_000);
+  fly();
+  const { raceId } = source.raceControl();
+  setDefaults(1200);
+  assert.deepStrictEqual(flownAt(), [600, 800], "the race flown keeps what it was flown at");
+  source.command({ kind: "re-run" });
+  assert.deepStrictEqual(flownAt(), [900, 1200]);
+  setDefaults(1000);
+  assert.deepStrictEqual(flownAt(), [750, 1000]);
+  assert.strictEqual(source.raceControl().raceId, raceId, "it is still the same race");
+  fly();
+  const { lines } = readRaceLog(path.join(logDir, `${raceId}.ndjson`));
+  assert.deepStrictEqual(raceFromLog(lines).race.lineup.map(({ threshold }) => threshold), [1000, 1000]);
   source.stop();
 });
 

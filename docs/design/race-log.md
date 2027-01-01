@@ -239,6 +239,7 @@ writes these among the driver's, in the order things happen:
 | `timer` | `command`, and `timerSlot` with `mhz` or `value` | What race control sent the timer: `frequency`, `threshold`, `start` or `stop`; at staging, and again for the timer slots a move changes. |
 | `channel` | `pilotId`, `frequencyMhz` | A pilot put on another channel before the start ([`channels.md`](channels.md)). The latest for a pilot replaces the one in the `race` line. |
 | `custom-threshold` | `pilotId`, `custom` | A pilot's custom threshold changed: `{ pilotId, ofDefault, on }`, or null once removed. The latest for a pilot replaces theirs in the `race` line. What it came to on each timer is in the `timer` lines after it. |
+| `levels` | `slots`, and `profile` | A race being re-run put on the levels its timer has now: each of its timer slots' `timerSlot`, `threshold` (the default), `gain` and `background`. The latest replaces those in the `race` line. A split timer's has its `split` and no `profile`. |
 | `state` | `state`, `attempt`, and `toneAtMs` or `endedBy` | The race's state changing. A re-run is the next attempt, on the same seats. |
 | `sound` | `sound`, and `pilotId` for `done` | A sound race control played. |
 | `resumed` | `state`, `attempt` | Race control picked the race back up, in the state the log ended in. The timer is told its channels and thresholds again after it. |

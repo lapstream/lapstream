@@ -178,7 +178,7 @@ a race back up", below), and a settings save that changes nothing about the sour
   staging had left the race running without one, with no way to stage it again. With nothing
   staged because nothing could be, a change that makes a race next (the next session set active)
   stages it. A race staged again after Re-run is the same race and keeps what it was staged with,
-  except a channel given by hand since.
+  except a channel given by hand since, and the timers' levels ("Custom thresholds", below).
 - **A timer slot out of use is parked, not switched off**. The LapRF driver tunes it
   to 5945 MHz, off Raceband (`PARKED_MHZ`), and leaves it on. There is no setting for it. Why:
   - *The timer slot itself doesn't matter.* Its crossings go to no pilot (scored `no-pilot`), and
@@ -263,8 +263,10 @@ a race back up", below), and a settings save that changes nothing about the sour
     `exit` percentage (`setExitBelow`), and is kept. Changing the event's profile does the same for every timer at
     once (`useSavedSetups`). A race staged and not yet
     run is staged again, so it starts at what was saved; the timer's setup otherwise reaches a
-    race only at its staging. A race staged again after Re-run is the same race, and keeps what it
-    was staged with, or a new heat would leave the first attempt's behind.
+    race only at its staging or its Re-run. A race staged again after Re-run is the same race, as a new heat would leave the first
+    attempt's behind, so it isn't staged anew but put on the levels there are now (`retune`), then and at each save until it starts.
+    Its line-up and timer slots stay. It used to keep the levels of its first staging: a default lowered because laps were
+    missed wasn't used in the re-run, and nothing said so.
   - *Measure backgrounds* reads every timer slot for 5 seconds and keeps each one's middle reading.
     Over a minute with every transmitter off, a 5-second average strayed at most 5 from the
     minute's on a LapRF, whose gain doesn't move a background, so nothing needs measuring again after a gain

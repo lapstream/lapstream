@@ -53,7 +53,7 @@ function Editing({ name, own, step, flown, ended, pending, onPending, send, setO
       <p className="text-muted-foreground">{pending === null ? whichOne(name, own) : `Not sent yet. It will be saved for ${name}, on every timer.`}</p>
       {ended && (
         <p className="text-faint-foreground">
-          {flown.length > 0 && `This race was flown at ${inOrder(flown)}. `}A change now is for the next race.
+          {flown.length > 0 && `This race was flown at ${inOrder(flown)}. `}A change now is for the next race or a re-run.
         </p>
       )}
       <div className="flex gap-2">

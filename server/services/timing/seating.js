@@ -13,6 +13,15 @@ const pilotOn = (seats, timerSlot) => seats.find((seat) => seat.timerSlot === ti
 // have none.
 const usableSlots = (race) => [...race.lineup, ...(race.spares ?? [])];
 
+// The levels of each timer slot of `part`, a staged race or a split timer's part in one: its default threshold, gain and background.
+const levelsOnSlots = (part) => usableSlots(part).map(({ timerSlot, threshold, gain, background }) => ({ timerSlot, threshold, gain, background }));
+
+// `part` with the levels `slots` has for its timer slots. One that `slots` lacks, as it has gone from use, keeps its own.
+function withLevelsOnSlots(part, slots) {
+  const levelled = (entry) => ({ ...entry, ...slots.find(({ timerSlot }) => timerSlot === entry.timerSlot) });
+  return { ...part, lineup: part.lineup.map(levelled), ...(part.spares && { spares: part.spares.map(levelled) }) };
+}
+
 // Each of staged `race`'s pilots in seat order, on the timer slot `seats` has them on, with its
 // background (null where it isn't known), and the one they were moved from, null if they weren't.
 function seatsOfRace(race, seats) {
@@ -42,4 +51,4 @@ function keptSeats({ race, seats }, next) {
   return fits ? kept : next.lineup.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot }));
 }
 
-module.exports = { pilotOn, usableSlots, seatsOfRace, sparesOf, keptSeats };
+module.exports = { pilotOn, usableSlots, levelsOnSlots, withLevelsOnSlots, seatsOfRace, sparesOf, keptSeats };

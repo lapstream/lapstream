@@ -9,6 +9,7 @@ const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { virtualInProcess, VIRTUAL_SETUP } = require("../services/timing/timers");
 const { calledAlways } = require("../services/timing/timerIdentity");
 const { FPVGATE_SHAPE, LAPRF_SHAPE, MEASURE_MS, NAETIME_SHAPE, blankSetup } = require("../services/timing/timerSetup");
+const { raceFromLog } = require("../services/timing/raceFromLog");
 const { linesOf, readRaceLog } = require("../services/timing/raceLog");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
 const { handDrawnFormat, saveFormat } = require("./formatFixture");
@@ -366,6 +367,22 @@ test("a change of profile puts every timer on its levels, one stopped by itself 
   assert.strictEqual(race.source.timerSetup(key).measureAgain, false, "back at the gain it was measured at");
   racing(race);
   assert.throws(() => race.source.useSavedSetups(), /can't change the profile while a race/);
+  cancelled(race);
+});
+
+test("a re-run takes the levels saved since for its split timers too, and its log has them", () => {
+  const race = staged(SPLITS);
+  racing(race);
+  race.command("end");
+  const key = SPLITS[0].key;
+  const was = race.status().splits[0].thresholds[1].at(-1).value;
+  const { timerSlots, receivers } = race.source.timerSetup(key);
+  race.source.saveTimerSetup({ receivers, timerSlots: timerSlots.map(({ inUse, threshold }) => ({ inUse, threshold: threshold + 100 })) }, key);
+  assert.strictEqual(race.status().splits[0].thresholds[1].at(-1).value, was);
+  race.command("re-run");
+  assert.strictEqual(race.status().splits[0].thresholds[1].at(-1).value, was + 100);
+  racing(race);
+  assert.strictEqual(raceFromLog(race.log()).race.splits[0].lineup[0].threshold, was + 100);
   cancelled(race);
 });
 

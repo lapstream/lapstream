@@ -18,7 +18,7 @@ const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
 const { LAPRF_SHAPE, levelsOf } = require("./timerSetup");
 const { keptFrom, slotOf } = require("./customThresholds");
-const { keptSeats, seatsOfRace } = require("./seating");
+const { keptSeats, seatsOfRace, withLevelsOnSlots } = require("./seating");
 const { rulesOf } = require("./scoringRules");
 const { placeSplits } = require("./timingPoints");
 
@@ -83,7 +83,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
 
   // What a change to a timer's setup must fit in with (courseTimer.js). A race counting down or racing
   // has its timer slots timing pilots: gain changes only between races (docs/design/race-control.md,
-  // "The timer's setup"). One staged and not yet run is staged again.
+  // "The timer's setup"). One staged and not yet run is staged again, and one being re-run takes the new levels.
   const raceForSetup = {
     refuseWhileFlying(what = "change the timer's settings or measure its backgrounds") {
       const { state: now } = control.status();
@@ -92,7 +92,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     refuseUntilFinalised() {
       if (race && !unraced()) throw conflict("Finalise the race before changing who sets the timer's levels");
     },
-    stageAgain: () => unraced() && stageNext(),
+    stageAgain: () => (unraced() ? stageNext() : levelsChanged()),
   };
   // The timer, and the made-up pilots a made-up one times, whom each race staged brings onto its
   // channels and each tone sends flying. The timer speaks as soon as it is made, before race
@@ -418,11 +418,11 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     const channels = race.lineup.map((entry) => entry.frequencyMhz);
     if (control.status().state === "racing") pilots?.rejoin(channels, race.rules.laps);
     else pilots?.stage(channels, race.rules.laps);
-    customThresholdsChanged();
+    levelsChanged();
   }
 
   // Whether a race is staged and hasn't run: one whose tone has sounded is being re-run, and is
-  // the same race, so it keeps what it was staged with, or a new heat would leave the first
+  // the same race, so it keeps what it was staged with but for its channels and levels, or a new heat would leave the first
   // attempt's behind.
   const unraced = () => control.status().state === "staged" && heatId === null;
 
@@ -483,13 +483,20 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     }
   }
 
-  // The custom thresholds have changed, or a race that had ended is staged again: every timer takes them now, unless the race is
-  // over, when they are the next one's.
-  function customThresholdsChanged() {
+  // `given`, a race staged already, on the levels its timers are set up with now.
+  const atLevelsNow = (given) => ({
+    ...withLevelsOnSlots(given, startFinish.timerSlotsInUse()),
+    profile: profileName(),
+    ...(given.splits && { splits: splits.atLevelsNow(given.splits) }),
+  });
+
+  // The custom thresholds or the timers' setup have changed, or a race that had ended is staged again: every timer takes the levels
+  // there are now, unless the race is over, when they are the next one's, or a re-run's.
+  function levelsChanged() {
     if (!race) return;
     if (control.status().state === "ended") return publish(control.status());
-    race = withCustoms(race);
-    control.command({ kind: "customise", race });
+    race = withCustoms(control.status().state === "staged" ? atLevelsNow(race) : race);
+    control.command({ kind: "retune", race });
   }
 
   // The race director's threshold for a pilot, `value` on the start/finish timer, or split timer `split`: kept as their custom
@@ -499,7 +506,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     if (!at) throw new Error("That pilot isn't on that timer in this race");
     if (at.levels.automatic) throw new Error("The timer sets its own levels, so there is no threshold to send. To set them yourself, change its levels to manual on the Timing page");
     customThresholds.save(pilotId, keptFrom(value, at.slot, at.levels));
-    customThresholdsChanged();
+    levelsChanged();
   }
 
   // A command from the race director ({ kind }: stage, start, end, re-run, finalise, threshold
@@ -511,7 +518,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     if (message.kind === "threshold") return sendThreshold(message);
     control.command(message);
     if (message.kind === "finalise") stageNext();
-    if (message.kind === "re-run") customThresholdsChanged();
+    if (message.kind === "re-run") levelsChanged();
   }
 
   // A Race control page listening: sent the race now and on every change (`race`), and the
@@ -539,7 +546,6 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       throw conflict(error.message);
     }
     changes.forEach(({ device, was }) => device.sendChanges(was));
-    customThresholdsChanged();
   }
 
   function stop() {
@@ -575,7 +581,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     saveTimerSetup: (edit, key = timerKey) => timerCalled(key).saveSetup(edit),
     measureBackgrounds: (key = timerKey) => timerCalled(key).measureBackgrounds(),
     useSavedSetups,
-    customThresholdsChanged,
+    customThresholdsChanged: levelsChanged,
     setTimerStopped: splits.setStopped,
     // A timer has a new name, which is looked up each time it is shown.
     timerNamed: () => republish(),

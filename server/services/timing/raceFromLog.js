@@ -5,6 +5,7 @@ const { scoreSplits } = require("./scoreSplits");
 const { decisionsOf, rulesInForce } = require("./raceChanges");
 const { linesOf } = require("./raceLog");
 const { createSilences } = require("./splitGaps");
+const { withLevelsOnSlots } = require("./seating");
 
 // `thresholds`, each timer slot's as [{ atMs, value }] in order, with those a timer that sets its own
 // says it has now: `line`'s `values`, timer slot 1 first, null for one it said nothing of.
@@ -35,10 +36,21 @@ function seatsOf(lines) {
   return [...timerSlots].map(([pilotId, timerSlot]) => ({ pilotId, timerSlot }));
 }
 
+// `part`, a race or a split timer's part in it as staged, on the levels its timer's `lines` last put it on.
+function atLastLevels(part, lines) {
+  const last = lines.findLast((line) => line.kind === "levels");
+  return last ? withLevelsOnSlots(part, last.slots) : part;
+}
+
 // The race as staged, with each pilot on the channel they were last put on, which is only ever changed
-// before a start, and the custom threshold they last had, null for none.
-function raceOf(lines) {
-  const { race } = lines.find((line) => line.kind === "race");
+// before a start, as the timers' levels are, and the custom threshold they last had, null for none. `all` are the log's lines, `lines` the start/finish timer's.
+function raceOf(lines, all) {
+  const asStaged = lines.find((line) => line.kind === "race").race;
+  const race = {
+    ...atLastLevels(asStaged, lines),
+    profile: lines.findLast((line) => line.kind === "levels")?.profile ?? asStaged.profile,
+    ...(asStaged.splits && { splits: asStaged.splits.map((part) => atLastLevels(part, linesOf(all, part.split))) }),
+  };
   const customs = new Map([...(race.customThresholds ?? []).map((custom) => [custom.pilotId, custom]), ...lines.filter((line) => line.kind === "custom-threshold").map(({ pilotId, custom }) => [pilotId, custom])]);
   const channels = new Map(lines.filter((line) => line.kind === "channel").map(({ pilotId, frequencyMhz }) => [pilotId, frequencyMhz]));
   return { ...race, customThresholds: [...customs.values()].filter((custom) => custom !== null), lineup: race.lineup.map((entry) => ({ ...entry, frequencyMhz: channels.get(entry.pilotId) ?? entry.frequencyMhz })) };
@@ -86,7 +98,7 @@ function lastAttemptOf(all) {
   const attempt = Math.max(...states.map((line) => line.attempt));
   const toneLine = states.find((line) => line.attempt === attempt && line.state === "racing");
   const endLine = states.find((line) => line.attempt === attempt && line.state === "ended");
-  const race = raceOf(lines);
+  const race = raceOf(lines, all);
   return {
     race,
     seats: seatsOf(lines),
