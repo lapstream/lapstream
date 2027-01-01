@@ -158,8 +158,8 @@ test("a discipline with no races yet is started from a format of its own, from t
   const sent = [];
   await page.route("**/api/format-presets", (route) => route.fulfill({ json: { data: [{ key: "practice", name: "Practice", description: "", sessions: [], disciplines: 1 }], error: null } }));
   await page.route("**/api/format-presets/practice/format", (route) => route.fulfill({ json: { data: { ...held.view(), madeUpPilots: [] }, error: null } }));
-  await page.route("**/api/format-templates", (route) => route.fulfill({ json: { data: [{ id: 7, name: "Both kinds", sessions: [], disciplines: 2 }], error: null } }));
-  await page.route("**/api/events/1/format/template*", (route) => {
+  await page.route("**/api/saved-formats", (route) => route.fulfill({ json: { data: [{ id: 7, name: "Both kinds", sessions: [], disciplines: 2 }], error: null } }));
+  await page.route("**/api/events/1/format/build*", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: { data: { questions: [], notes: [] }, error: null } });
     sent.push(route.request().postDataJSON());
     return route.fulfill({ status: 400, json: { data: null, error: { code: "HAS_RACES", message: "The format already has races for Tinywhoop." } } });

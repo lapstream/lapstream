@@ -79,7 +79,7 @@ export default function SessionSettings({ frame, session, view, onEdit, onRemove
         <Field label="Name">
           <TextInput label="Session name" value={session.name} onCommit={(name) => update({ name })} />
         </Field>
-        {/* A template keeps none. */}
+        {/* A saved format keeps none. */}
         {session.raceType !== null && (
           <Field label="Race type" tip="In a relay, each of the timing system's rows is a team, shown by the pilot flying its stint.">
             <SelectInput label="Race type" value={session.raceType} options={RACE_TYPES} onCommit={(raceType) => update({ raceType })} />

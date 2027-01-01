@@ -6,8 +6,8 @@ const { bootServer, callerFor, makePilots } = require("./testHarness");
 const server = bootServer();
 const raceStore = require("../services/raceStore");
 
-// Matching the disciplines and classes a template names to those of the event it is loaded for (docs/ideas/entrants.md,
-// "Starting from a template").
+// Matching the disciplines and classes a saved format names to those of the event it is used for
+// (docs/ideas/entrants.md, "Starting from a saved format").
 
 const call = callerFor(server);
 
@@ -21,7 +21,7 @@ async function newEvent(prefix, { disciplines = [null], classes = [] } = {}) {
     classes,
     classOf: {},
   });
-  const path = `/api/events/${eventId}/format/template`;
+  const path = `/api/events/${eventId}/format/build`;
   const asks = async (source) => (await request(server).get(path).query(source)).body.data;
   const build = (source, answers) => call("post", path, { ...source, answers });
   return { eventId, asks, build, base: `/api/events/${eventId}`, entered: () => raceStore.getEntered(eventId) };
@@ -36,7 +36,7 @@ const fedBy = (res) => nodesOf(res).flatMap((n) => Object.values(n.ins).flat().f
 
 const SPLIT = { preset: "class-split" };
 
-test("an Open event takes a template's classes, and one with the same classes is asked nothing", async () => {
+test("an Open event takes a saved format's classes, and one with the same classes is asked nothing", async () => {
   const open = await newEvent("OPN");
   const asked = await open.asks(SPLIT);
   assert.deepStrictEqual(asked.questions, []);
@@ -51,7 +51,7 @@ test("an Open event takes a template's classes, and one with the same classes is
   assert.deepStrictEqual(same.entered().classes, ["Sport", "PRO"]);
 });
 
-test("a class the template doesn't have goes with the one chosen for it", async () => {
+test("a class the saved format doesn't have goes with the one chosen for it", async () => {
   const event = await newEvent("ELT", { classes: ["Elite", "Pro", "Sport", "Rookie"] });
   const { questions, notes } = await event.asks(SPLIT);
   assert.match(notes[0], /separate races for Elite and Rookie/);
@@ -65,7 +65,7 @@ test("a class the template doesn't have goes with the one chosen for it", async 
   assert.deepStrictEqual(filterIn(await event.build(SPLIT, { "class:Elite": "Pro", "class:Rookie": "Sport" })), ["Elite", "Pro"]);
 });
 
-test("a template for one discipline goes to the one chosen, or to the event's only one", async () => {
+test("a saved format for one discipline goes to the one chosen, or to the event's only one", async () => {
   const PRACTICE = { preset: "practice" };
   const several = await newEvent("SEV", { disciplines: ["Tinywhoop", "5-inch"] });
   const { questions } = await several.asks(PRACTICE);
@@ -78,7 +78,7 @@ test("a template for one discipline goes to the one chosen, or to the event's on
   assert.deepStrictEqual(await one.asks(PRACTICE), { questions: [], notes: [] });
 });
 
-test("a template for two disciplines pairs them by name, asks about the rest, and gives an event with one both", async () => {
+test("a saved format for two disciplines pairs them by name, asks about the rest, and gives an event with one both", async () => {
   // Practice for one discipline, and a line-up of its own for the other.
   const source = await newEvent("SRC", { disciplines: ["Tinywhoop", "5-inch"] });
   await source.build({ preset: "practice" }, { discipline: "out" });
@@ -86,34 +86,34 @@ test("a template for two disciplines pairs them by name, asks about the rest, an
   const added = await call("get", `${source.base}/format`);
   const draw = nodesOf(added).filter((n) => n.type === "draw").at(-1).id;
   await call("post", `${source.base}/format/edits`, { op: "connect", from: { node: "entrants", out: "d2" }, to: { node: draw, in: "in" } });
-  const saved = await call("post", "/api/format-templates", { eventId: source.eventId, name: "Both kinds" });
-  const template = { templateId: saved.body.data.id };
+  const saved = await call("post", "/api/saved-formats", { eventId: source.eventId, name: "Both kinds" });
+  const both = { savedFormatId: saved.body.data.id };
   const outOf = (res) => fedBy(res).find(([id]) => id === draw)[1];
 
   const only = await newEvent("ONL");
-  assert.match((await only.asks(template)).notes[0], /Tinywhoop and 5-inch.*Everyone entered so far will be in Tinywhoop/);
-  assert.strictEqual((await only.build(template)).status, 200);
+  assert.match((await only.asks(both)).notes[0], /Tinywhoop and 5-inch.*Everyone entered so far will be in Tinywhoop/);
+  assert.strictEqual((await only.build(both)).status, 200);
   assert.deepStrictEqual(namesOf(only.entered()), ["Tinywhoop", "5-inch"]);
 
   const other = await newEvent("OTH", { disciplines: ["5-INCH", "Whoop"] });
-  const { questions } = await other.asks(template);
+  const { questions } = await other.asks(both);
   assert.deepStrictEqual(questions.map((q) => [q.id, valuesOf(q)]), [["discipline:Tinywhoop", ["d2", "add"]]]);
-  assert.strictEqual(outOf(await other.build(template, { "discipline:Tinywhoop": "d2" })), "out");
+  assert.strictEqual(outOf(await other.build(both, { "discipline:Tinywhoop": "d2" })), "out");
   assert.deepStrictEqual(namesOf(other.entered()), ["5-INCH", "Whoop"]);
 
   const neither = await newEvent("NEI", { disciplines: ["Wings", "Whoop"] });
-  const twice = await neither.build(template, { "discipline:Tinywhoop": "d2", "discipline:5-inch": "d2" });
+  const twice = await neither.build(both, { "discipline:Tinywhoop": "d2", "discipline:5-inch": "d2" });
   assert.match(twice.body.error.message, /can't be the same one/);
-  assert.strictEqual(outOf(await neither.build(template, { "discipline:Tinywhoop": "d2", "discipline:5-inch": "add" })), "d3");
+  assert.strictEqual(outOf(await neither.build(both, { "discipline:Tinywhoop": "d2", "discipline:5-inch": "add" })), "d3");
   assert.deepStrictEqual(namesOf(neither.entered()), ["Wings", "Whoop", "5-inch"]);
 });
 
-test("a template keeps the classes of the event it is saved from only where it separates them", async () => {
+test("a saved format keeps the classes of the event it is saved from only where it separates them", async () => {
   const split = await newEvent("KEP", { classes: ["Elite", "Pro", "Sport"] });
   await split.build(SPLIT, { "class:Elite": "Pro" });
   const together = await newEvent("TOG", { classes: ["Elite", "Pro"] });
   await together.build({ preset: "practice" });
-  const keeps = async (eventId, name) => raceStore.getFormatTemplate((await call("post", "/api/format-templates", { eventId, name })).body.data.id).graph.classes;
+  const keeps = async (eventId, name) => raceStore.getSavedFormat((await call("post", "/api/saved-formats", { eventId, name })).body.data.id).graph.classes;
   assert.deepStrictEqual(await keeps(split.eventId, "Three classes"), ["Elite", "Pro", "Sport"]);
   assert.strictEqual(await keeps(together.eventId, "No classes"), undefined);
 });
@@ -168,11 +168,11 @@ test("a bracket added for a second discipline is wired within itself, whatever i
     const event = await newEvent(preset.slice(0, 3).toUpperCase());
     await event.build({ preset });
     await call("post", `${event.base}/format/edits`, { op: "updateNode", node: "bracket", set });
-    const templateId = (await call("post", "/api/format-templates", { eventId: event.eventId, name: preset })).body.data.id;
-    assert.strictEqual((await event.build({ templateId, discipline: "d2" })).status, 404, "the event has no such discipline yet");
+    const savedFormatId = (await call("post", "/api/saved-formats", { eventId: event.eventId, name: preset })).body.data.id;
+    assert.strictEqual((await event.build({ savedFormatId, discipline: "d2" })).status, 404, "the event has no such discipline yet");
     await call("patch", `${event.base}/entrants`, { disciplines: { rename: [{ key: "out", name: "5-inch" }], add: [{ name: "Tinywhoop" }] } });
 
-    const { graph, evaluation } = (await event.build({ templateId, discipline: "d2" })).body.data;
+    const { graph, evaluation } = (await event.build({ savedFormatId, discipline: "d2" })).body.data;
     assert.deepStrictEqual(graph.results.map((id) => graph.nodes[id].title), ["5-inch result", "Tinywhoop result"], "the first is only its own now");
     assert.deepStrictEqual(evaluation.checks.filter((c) => c.level === "bad"), []);
     const inside = (id) => Object.values(graph.nodes).filter((n) => n.parent === id);
@@ -181,12 +181,12 @@ test("a bracket added for a second discipline is wired within itself, whatever i
   }
 });
 
-test("a template for several disciplines can't be one's own", async () => {
+test("a saved format for several disciplines can't be one's own", async () => {
   const event = await newEvent("NOT", { disciplines: ["Tinywhoop", "5-inch"] });
   await event.build({ preset: "practice" }, { discipline: "out" });
   await event.build({ preset: "practice", discipline: "d2" });
-  const templateId = (await call("post", "/api/format-templates", { eventId: event.eventId, name: "Two practices" })).body.data.id;
+  const savedFormatId = (await call("post", "/api/saved-formats", { eventId: event.eventId, name: "Two practices" })).body.data.id;
   const other = await newEvent("NOU", { disciplines: ["Wings", "Whoop"] });
   await other.build({ preset: "practice" }, { discipline: "out" });
-  assert.strictEqual((await other.build({ templateId, discipline: "d2" })).body.error.code, "SEVERAL_DISCIPLINES");
+  assert.strictEqual((await other.build({ savedFormatId, discipline: "d2" })).body.error.code, "SEVERAL_DISCIPLINES");
 });

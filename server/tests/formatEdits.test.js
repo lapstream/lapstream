@@ -7,7 +7,7 @@ const { applyEdit, EditError } = require("../services/formatEngine/edits");
 const { validateGraph } = require("../services/formatEngine/validate");
 
 // Structural edits are pure: each takes a graph and answers a new one with a note. These
-// tests start from the championship template and check the graph that comes back, and that
+// tests start from the championship's graph and check the graph that comes back, and that
 // it still passes validateGraph wherever the edit should leave it sound.
 
 const ENTRANTS = [...Array(12).keys()].map((i) => i + 1);
@@ -304,7 +304,7 @@ test("checks: a group in no session, a node with nothing wired in, no event resu
     ["warn", "No pilots are entered yet."]
   );
   codes = checks.map((c) => c.code);
-  assert.ok(!codes.includes("unwired"), "the template wires everything");
+  assert.ok(!codes.includes("unwired"), "the championship wires everything");
 });
 
 // Duplicate copies a selection, as Blender's Shift+D does: wires between the

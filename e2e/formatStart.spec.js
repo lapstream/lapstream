@@ -1,5 +1,5 @@
-// Choosing a format for an event without one: what a template asks about the event's disciplines and classes before it is
-// built. The server's answers are given here, as its own tests cover how it pairs them.
+// Choosing a format for an event without one: what a format asks about the event's disciplines and classes before
+// it is built. The server's answers are given here, as its own tests cover how it pairs them.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { shoot } = require("./fixtures/shoot");
@@ -23,8 +23,8 @@ test("a format can be built once what it asks is answered, and is sent the answe
   await page.route("**/api/events/1/format", (route) => reply(route, null));
   await page.route("**/api/format-presets", (route) => reply(route, [format("plain", "One final"), format("split", "Split by class")]));
   await page.route("**/api/format-presets/*/format", (route) => reply(route, EMPTY));
-  await page.route("**/api/format-templates", (route) => reply(route, []));
-  await page.route("**/api/events/1/format/template*", (route) => {
+  await page.route("**/api/saved-formats", (route) => reply(route, []));
+  await page.route("**/api/events/1/format/build*", (route) => {
     if (route.request().method() === "POST") {
       sent.push(route.request().postDataJSON());
       return reply(route, null);

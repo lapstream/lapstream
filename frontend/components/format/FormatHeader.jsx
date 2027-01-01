@@ -12,14 +12,14 @@ const FRAME = "relative after:pointer-events-none after:absolute after:inset-0 a
 export const KIND_LOOK = {
   active: { label: "Active", pill: "bg-ok/15 text-ok", frame: "" },
   event: { label: "Not active", pill: "bg-warn/15 text-warn", frame: `${FRAME} after:ring-warn` },
-  template: { label: "Template", pill: "bg-hand/15 text-hand", frame: `${FRAME} after:ring-hand` },
+  saved: { label: "Saved format", pill: "bg-hand/15 text-hand", frame: `${FRAME} after:ring-hand` },
   builtin: { label: "Built-in", pill: "bg-link/15 text-link", frame: `${FRAME} after:ring-link` },
 };
 
 // What opening one that isn't the active event's means, `active` being the event that is, if any.
 function KindNote({ kind, active, layout }) {
   if (kind === "active") return null;
-  if (kind === "template") return <p className="text-sm">Events already built from this keep their own copy.</p>;
+  if (kind === "saved") return <p className="text-sm">Events already built from this keep their own copy.</p>;
   if (kind === "builtin") return <p className="text-sm">This comes with Lapstream, so it can&apos;t be changed.</p>;
   return (
     <div className="flex min-h-7 items-center gap-2 text-sm">
@@ -66,7 +66,7 @@ function Actions({ checks, dry, onDry, onCopy, onChecks, ...edit }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {onCopy ? (
-        <Button size="sm" tone="primary" onClick={onCopy} title="Save a copy as a template of your own, and edit that">
+        <Button size="sm" tone="primary" onClick={onCopy} title="Save a copy of your own, and edit that">
           <Copy size={14} aria-hidden="true" />
           Save a copy
         </Button>

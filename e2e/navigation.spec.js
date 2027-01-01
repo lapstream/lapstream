@@ -67,7 +67,7 @@ test("Judging is one tab, with its queue, judge panel and setup as views", async
 });
 
 // The top bar's Format opens the canvas, its first view, even from Preview, as no page remembers the
-// view used last. An event with no format yet, so the page is the template picker. Reads only.
+// view used last. An event with no format yet, so the page is the list of formats to choose from. Reads only.
 test("Format is one tab, and it opens on the canvas, even from Preview", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
@@ -77,7 +77,7 @@ test("Format is one tab, and it opens on the canvas, even from Preview", async (
   await page.route("**/api/pilots", reply([]));
   await page.route("**/api/events/1/format", reply(null));
   await page.route("**/api/format-presets", reply([]));
-  await page.route("**/api/format-templates", reply([]));
+  await page.route("**/api/saved-formats", reply([]));
   await page.goto("/format");
   await expect(page).toHaveURL(/\/format\/canvas$/);
 

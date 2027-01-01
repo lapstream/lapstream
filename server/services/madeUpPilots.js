@@ -17,7 +17,7 @@ const madeUpTeams = (teamIds) => madeUpIds(teamIds).map((teamId) => ({ teamId, n
 
 // `field` of them as those entered in an event with these disciplines and classes. Each is in every discipline, as nothing
 // says how a field would split between them, and they take the classes in turn, so that every class has races. One class
-// alone is a template's from before they were all saved with it, and the rest have none.
+// alone is a saved format's from before they were all saved with it, and the rest have none.
 function enterMadeUp(field, { disciplines, classes }) {
   const pilotIds = Array.from({ length: field }, (_, i) => -(i + 1));
   const turns = classes.length === 1 ? [...classes, null] : classes;

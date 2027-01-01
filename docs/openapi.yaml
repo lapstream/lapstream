@@ -2196,7 +2196,7 @@ paths:
         a steady made-up pace, and the results are the same on every call. Open sessions that
         haven't been stopped stop after `rounds` rounds, or the round they have reached. The
         answer is the page's view of where that leaves the format, plus `dryRun`.
-        With `field`, it plays the format as a saved template would be (no hand draws or hand
+        With `field`, it plays the format as a saved format would be (no hand draws or hand
         edits), from the start, with that many made-up pilots entered in place of the event's, in
         every discipline: ids -1 to -field, which the view's `madeUpPilots` names "Pilot 1" onwards. They take the event's
         classes in turn, and are in teams of 3.
@@ -2265,22 +2265,22 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "404": { description: That version doesn't exist }
-  /api/events/{eventId}/format/template:
+  /api/events/{eventId}/format/build:
     get:
-      summary: What building the format from a template would ask and change
+      summary: What building the format from a saved or built-in one would ask and change
       description: >-
-        A template can name disciplines and classes. The same names pair up with the event's by themselves
-        (ignoring case), and `questions` asks about the rest: which of the event's disciplines a template for
-        one is for, which one each of the template's others is, and which of the template's classes each of the
-        event's others races with. `notes` says what the event takes on: the classes of a template that
+        A format can name disciplines and classes. The same names pair up with the event's by themselves
+        (ignoring case), and `questions` asks about the rest: which of the event's disciplines a format for
+        one is for, which one each of the format's others is, and which of the format's classes each of the
+        event's others races with. `notes` says what the event takes on: the classes of a format that
         separates them, where the event is Open to everyone, and any disciplines it doesn't have. Give
-        `preset` or `templateId`; 404 for an unknown one, 400 for neither.
+        `preset` or `savedFormatId`; 404 for an unknown one, 400 for neither.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
         - name: preset
           in: query
           schema: { type: string }
-        - name: templateId
+        - name: savedFormatId
           in: query
           schema: { type: integer }
         - name: discipline
@@ -2303,7 +2303,7 @@ paths:
                         items:
                           type: object
                           properties:
-                            id: { type: string, description: "discipline, discipline:<the template's> or class:<the event's>" }
+                            id: { type: string, description: "discipline, discipline:<the format's> or class:<the event's>" }
                             text: { type: string }
                             options:
                               type: array
@@ -2315,20 +2315,20 @@ paths:
                       notes: { type: array, items: { type: string } }
                   error: { nullable: true }
     post:
-      summary: Build the format from a built-in format or a saved template
+      summary: Build the format from a saved or built-in one
       description: >-
-        `preset` builds from a built-in format (/api/format-presets), `templateId` from a
-        saved template (/api/format-templates); either is a fixed graph, reshaped in the
+        `preset` builds from a built-in format (/api/format-presets), `savedFormatId` from a
+        saved format (/api/saved-formats); either is a fixed graph, reshaped in the
         editor afterwards. Sessions it needs are found by name, or an empty default session
         is renamed, or they are created. It is built for whoever is entered
         (`/api/events/{eventId}/entrants`), and the event takes on what the GET's `notes` say. `answers`
         has an option's `value` for each of its `questions`, by `id`. 404 for an unknown
-        preset or template, 400 when neither is given, and 400 UNANSWERED for a question left out.
-        With `discipline`, the key of one the format has no races for, the template's nodes are added to the
+        preset or saved format, 400 when neither is given, and 400 UNANSWERED for a question left out.
+        With `discipline`, the key of one the format has no races for, the chosen format's nodes are added to the
         event's format for that discipline, in sessions of their own; `data` then has `edit`
         { version, nodeIds }, the nodes added. 400 HAS_RACES where it has some already, 400
-        SEVERAL_DISCIPLINES for a template for several, 404 with no format yet. In an event with several
-        disciplines a template for one has its nodes, boards and sessions named after it.
+        SEVERAL_DISCIPLINES for a format for several, 404 with no format yet. In an event with several
+        disciplines a format for one has its nodes, boards and sessions named after it.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
       requestBody:
@@ -2339,7 +2339,7 @@ paths:
               type: object
               properties:
                 preset: { type: string, description: "A built-in format's key, e.g. tiered-finals." }
-                templateId: { type: integer, description: "A saved template, in place of preset." }
+                savedFormatId: { type: integer, description: "A saved format, in place of preset." }
                 discipline: { type: string, description: "The key of the discipline to add to the event's format, e.g. d2." }
                 answers: { type: object, additionalProperties: { type: string }, example: { "class:Elite": "Pro" } }
                 baseVersion: { type: integer, nullable: true }
@@ -2467,7 +2467,7 @@ paths:
         The formats that ship with the app (server/services/formatEngine/presets/), in the
         order the Format page offers them: each one's key, name, a description, the names of
         the sessions it makes and how many disciplines it has races for. Build one with
-        POST /api/events/{eventId}/format/template and `preset`.
+        POST /api/events/{eventId}/format/build and `preset`.
       responses:
         "200":
           description: The built-in formats
@@ -2489,8 +2489,8 @@ paths:
                   error: { nullable: true }
   /api/format-presets/{key}/format:
     get:
-      summary: A built-in format, opened as a saved template is
-      description: As /api/format-templates/{id}/format. It has no versions and can't be edited; copy it to a template for that.
+      summary: A built-in format, opened as a saved format is
+      description: As /api/saved-formats/{id}/format. It has no versions and can't be edited; save a copy for that.
       parameters:
         - { name: key, in: path, required: true, schema: { type: string } }
       responses:
@@ -2512,7 +2512,7 @@ paths:
   /api/format-presets/{key}/format/dry-run:
     get:
       summary: Play a built-in format forward with made-up results
-      description: As /api/format-templates/{id}/format/dry-run.
+      description: As /api/saved-formats/{id}/format/dry-run.
       parameters:
         - { name: key, in: path, required: true, schema: { type: string } }
         - { name: races, in: query, schema: { type: integer, minimum: 0, default: 0 } }
@@ -2886,15 +2886,15 @@ paths:
       responses:
         "200": { description: "`looks`, the list as it now stands" }
         "404": { description: No such saved look }
-  /api/format-templates:
+  /api/saved-formats:
     get:
-      summary: The saved format templates, by name
+      summary: The saved formats, by name
       description: >-
         Formats saved for any event to start from. Each has its name, what it is for, the names of the
         sessions it makes, and how many disciplines it has races for.
       responses:
         "200":
-          description: The templates
+          description: The saved formats
           content:
             application/json:
               schema:
@@ -2912,14 +2912,14 @@ paths:
                         disciplines: { type: integer }
                   error: { $ref: "#/components/schemas/ErrorInfo" }
     post:
-      summary: Save a template, from an event's current format, a built-in one or a file
+      summary: Save a format by name, from an event's current one, a built-in one or a file
       description: >-
-        With an `eventId`, the template keeps the nodes, wires, rules and layout, and drops what belongs to the
+        With an `eventId`, what is saved keeps the nodes, wires, rules and layout, and drops what belongs to the
         event: hand draws and hand changes (a hand draw becomes a random draw),
         and the sessions, of which each frame keeps the name as `label`. Names are unique,
-        ignoring case (400 DUPLICATE), unless `replace` makes it the next version of the template of that name.
+        ignoring case (400 DUPLICATE), unless `replace` makes it the next version of the one of that name.
         With a `preset`, the built-in format is copied as "<its name> (copy)", with its description. With a `file`, the
-        template in it is saved under its own name, after the checks /api/format-templates/file makes.
+        format in it is saved under its own name, after the checks /api/saved-formats/file makes.
       requestBody:
         required: true
         content:
@@ -2929,20 +2929,20 @@ paths:
               properties:
                 eventId: { type: integer }
                 name: { type: string, description: "Needed with eventId." }
-                replace: { type: boolean, description: "Save over a template of this name, which keeps its id, description and older versions." }
+                replace: { type: boolean, description: "Save over a saved format of this name, which keeps its id, description and older versions." }
                 preset: { type: string, description: "A built-in format's key, in place of the rest." }
-                file: { type: string, description: "A template file's text, in place of eventId and name." }
+                file: { type: string, description: "A saved format file's text, in place of eventId and name." }
                 keepBoth: { type: boolean, description: "With file: where the name is taken, save it as \"<its name> (2)\"." }
       responses:
-        "200": { description: "`id` of the saved template, and `templates`, the list as it now stands" }
+        "200": { description: "`id` of the saved format, and `savedFormats`, the list as it now stands" }
         "400": { description: "No name, or one already taken without `replace` (DUPLICATE)" }
         "404": { description: "The event has no format (NO_FORMAT), or there is no such built-in format (NOT_FOUND)" }
-  /api/format-templates/file:
+  /api/saved-formats/file:
     post:
-      summary: Look at what a template file holds, without saving it
+      summary: Look at what a saved format file holds, without saving it
       description: >-
         `data` is its `name`, `description` and `sessions`, how many `disciplines` it has races for, the Lapstream version it
-        was `madeWith`, whether a template has its name already (`isTaken`), and `view`, as /api/format-templates/{id}/format
+        was `madeWith`, whether a saved format has its name already (`isTaken`), and `view`, as /api/saved-formats/{id}/format
         answers for a saved one.
       requestBody:
         required: true
@@ -2957,23 +2957,23 @@ paths:
         "200": { description: What it holds }
         "400":
           description: >-
-            It isn't a template file (NOT_A_FORMAT), a newer Lapstream made it (NEWER_FILE), or something in it couldn't be used
+            It isn't a saved format file (NOT_A_FORMAT), a newer Lapstream made it (NEWER_FILE), or something in it couldn't be used
             (INVALID_FORMAT). The message is worded for the user.
         "422": { description: Its wires go round in a circle (LOOP) }
-  /api/format-templates/{id}/file:
+  /api/saved-formats/{id}/file:
     get:
-      summary: A saved template as a file
+      summary: A saved format as a file
       description: >-
-        `data` is { lapstreamFormat, name, description, graph }: the number of the file's shape, and the template's newest version. Whoever
+        `data` is { lapstreamFormat, name, description, graph }: the number of the file's shape, and the saved format's newest version. Whoever
         saves it adds `madeWith`, the app's version, which a file needs to be read back.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         "200": { description: The file's contents }
-        "404": { description: No such template }
-  /api/format-templates/{id}:
+        "404": { description: No such saved format }
+  /api/saved-formats/{id}:
     put:
-      summary: Rename a saved template, or say what it is for
+      summary: Rename a saved format, or say what it is for
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       requestBody:
@@ -2986,33 +2986,33 @@ paths:
                 name: { type: string, description: Trimmed; unique ignoring case. }
                 description: { type: string, nullable: true, description: Trimmed; an empty one is none. }
       responses:
-        "200": { description: "`templates`, the list as it now stands" }
-        "400": { description: "No name (BAD_VALUE), or one another template has (DUPLICATE)" }
-        "404": { description: No such template }
+        "200": { description: "`savedFormats`, the list as it now stands" }
+        "400": { description: "No name (BAD_VALUE), or one another has (DUPLICATE)" }
+        "404": { description: No such saved format }
     delete:
-      summary: Delete a saved template, with its versions
+      summary: Delete a saved format, with its versions
       description: Formats already built from it keep their own copy.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
-        "200": { description: "`templates`, the list as it now stands" }
-        "404": { description: No such template }
-  /api/format-templates/{id}/format:
+        "200": { description: "`savedFormats`, the list as it now stands" }
+        "404": { description: No such saved format }
+  /api/saved-formats/{id}/format:
     get:
-      summary: A saved template, opened as an event's format is
+      summary: A saved format, opened as an event's format is
       description: >-
         The page's view of it with 12 made-up pilots entered, sharing out its classes between them. It has
-        `template` { id, preset, name, description }, and nothing that only an event has: `eventId` and `undo` are null, and
+        `about` { id, preset, name, description }, and nothing that only an event has: `eventId` and `undo` are null, and
         there are no races, stops or locks. A session's `sessionId` stands for no session, and its `raceType` is null, as
-        a template keeps none.
+        a saved format keeps none.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
-        "404": { description: No such template }
-  /api/format-templates/{id}/format/turnouts:
+        "404": { description: No such saved format }
+  /api/saved-formats/{id}/format/turnouts:
     get:
-      summary: Compare a saved template at a smallest and a largest turnout
+      summary: Compare a saved format at a smallest and a largest turnout
       description: >-
         As /api/events/{eventId}/format/turnouts.
       parameters:
@@ -3022,10 +3022,10 @@ paths:
       responses:
         "200": { description: The comparison }
         "400": { description: A number is out of range (BAD_DRY_RUN) }
-        "404": { description: No such template }
-  /api/format-templates/{id}/format/dry-run:
+        "404": { description: No such saved format }
+  /api/saved-formats/{id}/format/dry-run:
     get:
-      summary: Play a saved template forward with made-up results
+      summary: Play a saved format forward with made-up results
       description: As /api/events/{eventId}/format/dry-run, always from the start and with made-up pilots.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
@@ -3036,18 +3036,18 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "400": { description: A parameter is out of range (BAD_DRY_RUN) }
-  /api/format-templates/{id}/format/versions:
+  /api/saved-formats/{id}/format/versions:
     get:
-      summary: The template's version history, newest first
+      summary: The saved format's version history, newest first
       description: As /api/events/{eventId}/format/versions.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         "200": { description: "Versions without their graphs: version, note and createdAt" }
-  /api/format-templates/{id}/format/versions/{version}/restore:
+  /api/saved-formats/{id}/format/versions/{version}/restore:
     post:
-      summary: Go back to an earlier version of a template
-      description: As for an event's format. Formats built from the template are left alone.
+      summary: Go back to an earlier version of a saved format
+      description: As for an event's format. Formats built from the saved format are left alone.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
         - { name: version, in: path, required: true, schema: { type: integer } }
@@ -3060,13 +3060,13 @@ paths:
                 baseVersion: { type: integer, nullable: true }
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
-        "404": { description: No such template or version }
-        "409": { description: The template changed since it was loaded }
-  /api/format-templates/{id}/format/edits:
+        "404": { description: No such saved format or version }
+        "409": { description: The saved format changed since it was loaded }
+  /api/saved-formats/{id}/format/edits:
     post:
-      summary: Change a template's structure, one small change at a time
+      summary: Change a saved format's structure, one small change at a time
       description: >-
-        As /api/events/{eventId}/format/edits, but that a template's sessions are part of it. `updateSession`'s
+        As /api/events/{eventId}/format/edits, but that a saved format's sessions are part of it. `updateSession`'s
         `name` and `place` make a version, `raceType` is refused (400 BAD_VALUE), and no two sessions share a name
         (400 DUPLICATE).
       parameters:
@@ -3084,12 +3084,12 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "400": { description: "The edit doesn't fit the graph, or leaves it malformed" }
-        "404": { description: No such template, node or session }
-        "409": { description: The template changed since it was loaded }
+        "404": { description: No such saved format, node or session }
+        "409": { description: The saved format changed since it was loaded }
         "422": { description: "The edit makes a loop (LOOP), or a session would run before one it waits for (WAITS)" }
-  /api/format-templates/{id}/format/layout:
+  /api/saved-formats/{id}/format/layout:
     put:
-      summary: Move a template's nodes on the canvas
+      summary: Move a saved format's nodes on the canvas
       description: As /api/events/{eventId}/format/layout. Not a version.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
@@ -3105,7 +3105,7 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "400": { description: A position isn't a pair of numbers (BAD_POSITION) }
-        "404": { description: No such template }
+        "404": { description: No such saved format }
   /api/events/{eventId}/format/nodes/{nodeId}/lineups:
     post:
       summary: Edit a draw's line-ups by hand
@@ -4829,10 +4829,10 @@ components:
     FormatView:
       type: object
       properties:
-        eventId: { type: integer, nullable: true, description: Null for a template or a built-in format. }
-        template:
+        eventId: { type: integer, nullable: true, description: Null for a saved or built-in format. }
+        about:
           type: object
-          description: "Only for a template or a built-in format: { id, preset, name, description }, with its id or its key as preset, the other null."
+          description: "Only for a saved or built-in format: { id, preset, name, description }, with its id or its key as preset, the other null."
         version: { type: integer, nullable: true, description: Null for a built-in format. }
         note: { type: string, nullable: true }
         savedAt: { type: string, nullable: true }
@@ -4855,7 +4855,7 @@ components:
         entered:
           type: object
           description: >-
-            Who is entered in the event, or the made-up pilots of a template or a dry run with a field: pilotIds, in the
+            Who is entered in the event, or the made-up pilots of a saved format or a dry run with a field: pilotIds, in the
             order they were entered; disciplines, each { key, name, pilotIds }; classes, their names;
             and classOf, pilot id to class.
         categories:

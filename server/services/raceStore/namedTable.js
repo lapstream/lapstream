@@ -1,7 +1,7 @@
 // An error the API answers with this status and code.
 const refusal = (message, status, code) => Object.assign(new Error(message), { status, code });
 
-// What is saved by name for any event to use, a row of `table` each: format templates and tracks. Names are
+// What is saved by name for any event to use, a row of `table` each: formats and tracks. Names are
 // unique ignoring case, as each table's `name` column is. `what` is one of them in words, for the refusals.
 function createNamedTable({ run, get }, table, what) {
   // `name` trimmed, and the row that has it already, if any.

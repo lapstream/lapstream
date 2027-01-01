@@ -30,7 +30,7 @@ export function ImportButton({ library }) {
 }
 
 // What an imported file holds, before it is saved, or why it can't be. `isForOne` is whether the library is
-// open to choose a format for one discipline. `onAdded(id)` is told of the template it becomes.
+// open to choose a format for one discipline. `onAdded(id)` is told of the saved format it becomes.
 export function ImportedFile({ library, isForOne, onAdded }) {
   const { file, busy, closeFile } = library;
   const add = async (how) => {

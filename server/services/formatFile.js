@@ -3,7 +3,7 @@
 const { validateGraph } = require("./formatEngine/validate");
 const { FormatError } = require("./formatError");
 
-// A format template as a file, to send to another race director: written from a template, and read back as one.
+// A saved format as a file, to send to another race director: written from one, and read back as one.
 //
 // The number `lapstreamFormat` marks the file as ours and says what shape its graph is in. A file never goes through
 // the database's migrations, so one that changes what a saved graph holds has to raise FILE_VERSION and make the same
@@ -30,7 +30,7 @@ const areUnique = (names) => new Set(names.map((name) => name.toLowerCase())).si
 const refusal = (message, code) => new FormatError(message, 400, code);
 const notAFormat = () => refusal("This file isn't a format saved from Lapstream.", "NOT_A_FORMAT");
 
-// What a file holds of a graph: what a template keeps, and nothing else that was in it.
+// What a file holds of a graph: what a saved format keeps, and nothing else that was in it.
 function graphIn({ nodes, frames = [], turns, results, disciplines, classes }) {
   return {
     nodes,
@@ -42,7 +42,7 @@ function graphIn({ nodes, frames = [], turns, results, disciplines, classes }) {
   };
 }
 
-// The file for a template. The page that saves it adds `madeWith`, as only the pages know the app's version.
+// The file for a saved format. The page that saves it adds `madeWith`, as only the pages know the app's version.
 const fileOf = ({ name, description, graph }) => ({ lapstreamFormat: FILE_VERSION, name, description, graph: graphIn(graph) });
 
 // Whether every number in a node is one that can be worked with, and every text field is text.
@@ -59,8 +59,8 @@ const seatsFlown = (nodes) =>
     .filter((n) => n.type === "rankingGroup")
     .reduce((sum, n) => sum + n.lineups.reduce((seats, lu) => seats + lu.seats, 0) * (Number(n.repeats) || 1), 0);
 
-// What is wrong with the names a template has of its own, its sessions', disciplines' and classes', or null. validateGraph
-// has no part in them, as an event keeps its own.
+// What is wrong with the names a saved format has of its own, its sessions', disciplines' and classes', or null.
+// validateGraph has no part in them, as an event keeps its own.
 function namingProblem({ frames, disciplines = [], classes = [] }) {
   const sessions = frames.map((f) => f.label);
   if (!sessions.every(isText) || !areUnique(sessions)) return "Each session needs a name of its own.";
@@ -101,9 +101,9 @@ function parsed(text) {
   }
 }
 
-// The template in a file's `text`: `{ name, description, graph, madeWith }`. Refused, with the reason to show, where it isn't
-// one, is from a Lapstream whose formats this one can't read, or wouldn't run.
-function readTemplateFile(text) {
+// The format in a file's `text`: `{ name, description, graph, madeWith }`. Refused, with the reason to show, where it
+// isn't one, is from a Lapstream whose formats this one can't read, or wouldn't run.
+function readFormatFile(text) {
   const file = parsed(text);
   if (!isMap(file) || !Number.isInteger(file.lapstreamFormat) || !APP_VERSION.test(file.madeWith)) throw notAFormat();
   const { lapstreamFormat, madeWith, name, description } = file;
@@ -120,4 +120,4 @@ function readTemplateFile(text) {
   return { name: name.trim(), description: isText(description) ? description.trim() : null, graph, madeWith };
 }
 
-module.exports = { fileOf, guarded, readTemplateFile };
+module.exports = { fileOf, guarded, readFormatFile };

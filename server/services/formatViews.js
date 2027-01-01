@@ -11,8 +11,8 @@ const { FormatError } = require("./formatError");
 const { madeUpTeams, namesOfMadeUp } = require("./madeUpPilots");
 const { scoringFigure } = require("./raceRanking");
 
-// What the Format page reads and does the same way whether the format is an event's (formatService.js) or a template
-// (formatTemplates.js).
+// What the Format page reads and does the same way whether the format is an event's (formatService.js) or a saved format
+// (savedFormats.js).
 
 // The most made-up pilots a dry run enters.
 const MAX_FIELD = 256;

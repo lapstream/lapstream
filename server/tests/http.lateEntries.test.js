@@ -28,7 +28,7 @@ async function racing(prefix, count, { noShows = [], moveFirst = false } = {}) {
     return raceStore.listSlots(eventId).find((slot) => slot.slotKey === slotKey).heatId;
   };
   await change({ enter: pilots.map((pilotId) => ({ pilotId })) });
-  await call("post", `${base}/format/template`, { preset: "tiered-finals" });
+  await call("post", `${base}/format/build`, { preset: "tiered-finals" });
   if (moveFirst) await edit({ action: "move", pilotId: heats(await format())[0][0], to: "H2" });
   const before = heats(await format());
   assert.strictEqual(before.length, 2);

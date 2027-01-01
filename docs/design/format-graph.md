@@ -5,12 +5,12 @@ boards, and the Format page. `server/services/formatEngine/` evaluates a
 graph, orders the races, runs the checks, applies structural edits and dry-runs the format;
 `server/services/raceStore/formats.js` feeds it the race record and fills a slot at each
 checkered; `server/services/formatService.js` serves it, with the live controls, on
-`/api/events/{eventId}/format`, and `formatTemplates.js` the saved templates and built-in formats, on `/api/format-templates` and `/api/format-presets` (see
+`/api/events/{eventId}/format`, and `savedFormats.js` the saved formats and built-in formats, on `/api/saved-formats` and `/api/format-presets` (see
 [`../openapi.yaml`](../openapi.yaml)). A session the format runs gets its next heat from the
 running order, and the overlays read boards (`server/services/boards.js`). A race is ranked by
 its slot's group's rules and nothing else: a race in no slot has no ranking (below, "Decided"),
 and an event without a format has no boards. The Format page (`frontend/src/pages/format.jsx`, parts in
-`frontend/components/format/`) builds a format from a template and shows it, as a canvas or as
+`frontend/components/format/`) builds a format from a saved or built-in one and shows it, as a canvas or as
 Preview, the sessions with their races in running order; Race control runs it
 ([`race-control.md`](race-control.md), "Running the event"). With Edit on, the canvas and side
 panel change its structure and settings; a dry run plays it forward with made-up results.
@@ -95,7 +95,7 @@ Later, as they are needed: combined points across events, and team relays (below
   line-up that has raced never changes, but as below.
 - **Changes made by hand belong to the event** (`hand_changes`, migration 103): per-pilot "in B Final" pins and
   withdrawals for each draw, given to the engine as `state.handChanges`. So moving a pilot is no version of the format,
-  going back a version undoes nobody's move, and a template and a dry run's made-up field have none to take out. Those to a
+  going back a version undoes nobody's move, and a saved format and a dry run's made-up field have none to take out. Those to a
   line-up or a draw that goes from the format go with it, and the version's note says how many. The rule refills the other seats around them, so an edit survives a new ranking.
   A withdrawn pilot leaves by "Not in a line-up", which must be wired to a result so they are still
   placed. A draw by hand starts with everyone in "Not in a line-up", and each heat has a "Pick pilots"
@@ -186,7 +186,7 @@ Later, as they are needed: combined points across events, and team relays (below
   `updateSession` `set.place`, which renumbers the format's sessions and is not a version.
 - **Sessions that take turns** are in the graph's `turns`, each `{ sessions, by }`: the frames, and whether they swap by
   `round` or by `race` (`formatEngine/turns.js`; why is in [`entrants.md`](../ideas/entrants.md#taking-turns)). They are kept
-  there and not on `sessions` so that a template, a copied event and going back a version have them too.
+  there and not on `sessions` so that a saved format, a copied event and going back a version have them too.
   - **Only one session is marked active still,** and the ones it takes turns with are active with it (`activeSessionIds`).
     Asked for *the* active session, the store answers with the one whose turn it is, so whatever stages, records or
     shows its next race follows the turns with no operator changing anything.
@@ -241,17 +241,17 @@ Later, as they are needed: combined points across events, and team relays (below
   (`?event=<id>`), so a reload or a link keeps it, and without one shows the active event's. The event's name is the menu of the others. One that isn't active has a frame drawn over
   the main column, and says which event the races use. Nothing there leads to Race control, which runs only the active event,
   and no session of it is active.
-- **Templates and built-in formats open on the same page** (`?template=<id>`, `?builtin=<key>`), so there is one editor. The
+- **Saved and built-in formats open on the same page** (`?saved=<id>`, `?builtin=<key>`), so there is one editor. The
   server gives them the view an event's format has (`formatViews.js`), with nothing in it that only an event has, and 12 made-up
-  pilots, as a format with nobody in it shows no line-ups. The pilots take the template's classes in turn and are in teams of 3, so
-  that every node has something to work on (`madeUpPilots.js`); a dry run with a field size enters the same ones. A template is
-  edited one change at a time and has versions (`format_template_versions`, migration 104), as an event's format does, and events built
-  from it keep their own copy. A session of a template is only its frame, so its name and place are changed in the format, and
+  pilots, as a format with nobody in it shows no line-ups. The pilots take the format's classes in turn and are in teams of 3, so
+  that every node has something to work on (`madeUpPilots.js`); a dry run with a field size enters the same ones. A saved format is
+  edited one change at a time and has versions (`saved_format_versions`, migration 104), as an event's format does, and events built
+  from it keep their own copy. A session of a saved format is only its frame, so its name and place are changed in the format, and
   make a version; its race type isn't kept. A built-in format can only be looked at, tried and copied, as it ships with the app.
-- **The format library is the one list to choose from:** the templates and the built-in formats, each with its picture
+- **The format library is the one list to choose from:** the saved formats and the built-in formats, each with its picture
   (`FormatLibrary.jsx`). It opens as a window from the menu, and is the page of an event with no format, or the window that starts a
   discipline.
-- **A template can be sent as a file** (`templateFile.js`), for race directors to share: JSON with the template's name, what it is
+- **A saved format can be sent as a file** (`formatFile.js`), for race directors to share: JSON with the format's name, what it is
   for and its graph, which names no pilots. It is shown before it is saved, and where the name is taken the user keeps both or makes
   it the next version of theirs. A file never goes through the database's migrations, so it carries a number of its own for the
   shape of its graph, raised only when that changes. A file with a higher number is refused, and a migration that changes the shape
@@ -340,13 +340,13 @@ Later, as they are needed: combined points across events, and team relays (below
   bracket's stages are each round 1 of their own group, so the round number alone would play the
   whole bracket. Stages that take turns (Losers round 1, Winners round 2, Losers round 1) step one
   row at a time, as Preview shows them; that is deliberate. It uses the real entrants,
-  or, given a field size, that many made-up pilots ("Pilot 1"...) in the format as a template would
+  or, given a field size, that many made-up pilots ("Pilot 1"...) in the format as a saved one would
   have it, from the start.
-- **A template leaves the event behind** (`formatLibrary.js`): its hand
+- **A saved format leaves the event behind** (`formatLibrary.js`): its hand
   draws (a hand draw becomes a random one) and sessions, which a frame keeps by name. It names its disciplines where it has races for
   several, and its classes where a Class filter separates them; loading it matches them to the event's, and asks about
-  any that don't pair up by name (`templateMatch.js`).
-  The built-in formats are templates of the same shape kept as files (below).
+  any that don't pair up by name (`formatMatch.js`).
+  The built-in formats have the same shape and are kept as files (below).
 - **A whole bracket doesn't read once streamed:** names truncate, and a 64 doesn't fit even one
   side. So the bracket overlay has a follow view, a camera over the bracket drawn large
   (`?view=follow`, [`../overlays.md`](../overlays.md)).
@@ -370,7 +370,7 @@ Later, as they are needed: combined points across events, and team relays (below
   it is set to, in amber for a line-up with more pilots than seats, so folding hides no problem. Which are
   open carries over to the next node of the same kind, and a link can open one (`&section=`).
 - **Each discipline can start from a format of its own** (`joinFormats.js`). The first is chosen as any event's format is,
-  and the rest are started from the Entrants node's panel, which offers those with no races yet. The template's nodes go
+  and the rest are started from the Entrants node's panel, which offers those with no races yet. The chosen format's nodes go
   into the one graph, below what is there, so disciplines can share a running order and a combined table. In an event with
   several, each one's nodes, boards, race codes and sessions are named after it ("Tinywhoop Finals", TA2,
   `tinywhoop-result`), as two of a name can't be told apart on a board or in the commentary. A result still called "Event
@@ -385,9 +385,9 @@ Later, as they are needed: combined points across events, and team relays (below
 
 ## Built-in formats
 
-An event's first format starts from a built-in format or a saved template, then is reshaped in
+An event's first format starts from a saved or built-in one, then is reshaped in
 the editor; there is no sizing form (one way to start a format). Each built-in
-format is a file in `server/services/formatEngine/presets/`, in a saved template's shape (no
+format is a file in `server/services/formatEngine/presets/`, in a saved format's shape (no
 pilots; each session frame names its session as `label`), listed in `presets.js` in the order
 the page offers them. Their qualifying draws and tiered finals make enough line-ups for everyone, so they fit
 whoever is entered; the line-ups in a file are what shows until somebody is. One group holds all the finals,
@@ -430,7 +430,7 @@ Things to know before running one:
   flying for fun want their own names, and where nobody's name is tracked, pilots named after the
   channels ("R1") in the pilot list stand in. Its group has a countdown of its own, the beeps, as nobody is competing.
 
-To change one: build it in the editor, save it as a template, and put that template's graph in
+To change one: build it in the editor, save it by name, and put the saved format's graph in
 the file. `server/tests/formatPresets.test.js` builds every preset with made-up pilots and plays it
 to the end, so a preset that stops fitting the graph's shape fails there.
 

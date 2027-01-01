@@ -24,12 +24,9 @@
   },
   // Not imported anywhere: listed deliberately, to silence the stale-data warning it prints.
   "ignoreDependencies": ["baseline-browser-mapping"],
-  // knip cannot follow formatEngine/index.js re-exporting this module as `templates`, so it
-  // misses every `templates.championship(...)` call and reports the export as unused.
+  // knip misses every `auth.signIn(...)`-style call on the auth module's object, which index.js hands to the
+  // routes in `deps`, and reports the exports as unused.
   "ignoreIssues": {
-    "server/services/formatEngine/templates.js": ["exports"],
-    // It also misses every `auth.signIn(...)`-style call on the auth module's object, which
-    // index.js hands to the routes in `deps`.
     "server/services/auth.js": ["exports"]
   }
 }

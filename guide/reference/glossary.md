@@ -216,7 +216,7 @@ one first ends every round of finals with the A Final. See [Fly](./format#group-
 
 ## Format library {#format-library}
 
-The formats an event can start from: your own [templates](#template), and those that come with Lapstream, which are the
+The formats an event can start from: your own [saved formats](#saved-format), and those that come with Lapstream, which are the
 built-in formats. Open it by clicking the name at the top of the Format page. See [The format library](./format#library).
 
 ## Format slot {#format-slot}
@@ -326,7 +326,7 @@ save one by name to use at others. See [Choosing what they do](../event/lights#l
 ## Made-up pilot {#made-up-pilot}
 
 A pilot called Pilot 1, Pilot 2 and so on, who stands in for a real one so that you can see how a format works. There are 12
-of them in a [template](#template) or a built-in format, and as many as you ask for with **Field size** in a
+of them in a [saved format](#saved-format) or a built-in format, and as many as you ask for with **Field size** in a
 [Dry run](#dry-run).
 
 ## Not in a line-up {#not-in-a-line-up}
@@ -502,6 +502,12 @@ The order races are meant to run in. The app works it out from the wires, becaus
 the races that feed it. A session's own setting decides the rest: **One group at a time**, or **Take
 turns, round by round**.
 
+## Saved format {#saved-format}
+
+A format saved for other events to start from. It keeps the nodes, wires, rules and layout, and the names
+of the sessions, disciplines and classes. It leaves out the entrants and any hand changes. Saved formats are kept in the
+[format library](#format-library).
+
 ## Saved track {#saved-track}
 
 A track you have given a name, so that it is easy to find and use at other events. Each event gets a copy of its own. Tracks
@@ -595,12 +601,6 @@ another. They are all [Active](#active) at once. See [Taking turns](./format#tak
 
 A node that ranks teams from a ranking of pilots, on **Lowest sum of places** or **Points per place**.
 **Pilots who count** says how many of a team's best pilots score, and leaving it blank counts them all.
-
-## Template {#template}
-
-A format saved for other events to start from. It keeps the nodes, wires, rules and layout, and the names
-of the sessions, disciplines and classes. It leaves out the entrants and any hand changes. Templates are kept in the
-[format library](#format-library).
 
 ## Threshold {#threshold}
 

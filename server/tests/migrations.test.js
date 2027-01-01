@@ -561,7 +561,7 @@ test("migration 48 drops the lap edits' columns, and their flags read upheld", (
   tmp.done(db);
 });
 
-// Migration 52: a ranking group's `runs` becomes `repeats`, in every saved version and template.
+// Migration 52: a ranking group's `runs` becomes `repeats`, in every version and every saved format.
 test("migration 52 renames a ranking group's runs to repeats everywhere it is saved", () => {
   const tmp = tempDb();
   const seed = tmp.at(51);
@@ -581,7 +581,7 @@ test("migration 52 renames a ranking group's runs to repeats everywhere it is sa
 
   const graphs = [
     ...db.prepare("SELECT graph FROM format_versions WHERE eventId = 911").all(),
-    ...db.prepare("SELECT graph FROM format_template_versions").all(),
+    ...db.prepare("SELECT graph FROM saved_format_versions").all(),
   ].map((row) => JSON.parse(row.graph).nodes);
   assert.strictEqual(graphs.length, 3);
   graphs.forEach((nodes) => {
@@ -698,8 +698,8 @@ test("migration 58 clears only the aliases waiting on a nickname a pilot has", (
   tmp.done(db);
 });
 
-// Migration 60: the Format page's new words reach the formats, templates and locks already saved.
-// A format saved both ways a migration has to reach, an event's version and a template. Returns
+// Migration 60: the Format page's new words reach the formats and locks already saved.
+// A format saved both ways a migration has to reach, an event's version and a saved format. Returns
 // the event's id.
 function saveFormat(seed, graph) {
   const event = seed.prepare("INSERT INTO events (name) VALUES ('E')").run().lastInsertRowid;
@@ -708,10 +708,11 @@ function saveFormat(seed, graph) {
   return event;
 }
 
-// What saveFormat saved, and its nodes, as the migrations left them: the version's, then the template's, which 104 moves.
+// What saveFormat saved, and its nodes, as the migrations left them: the version's, then the saved format's, which 104
+// and 107 move.
 function savedGraphs(db) {
-  const templates = db.pragma("user_version", { simple: true }) < 104 ? "format_templates" : "format_template_versions";
-  return ["format_versions", templates].map((table) => JSON.parse(db.prepare(`SELECT graph FROM ${table}`).get().graph));
+  const savedFormats = db.pragma("user_version", { simple: true }) < 104 ? "format_templates" : "saved_format_versions";
+  return ["format_versions", savedFormats].map((table) => JSON.parse(db.prepare(`SELECT graph FROM ${table}`).get().graph));
 }
 const savedNodes = (db) => savedGraphs(db).map((graph) => graph.nodes);
 
@@ -1449,9 +1450,9 @@ test("migration 100 moves the entrants to the event, each Entrants node a discip
   const five = entrants("v", "5-inch", [4, 1], { 1: "Sport" });
   saveVersion(992, 1, whoops, five, entrants("gone", "Wings", [3]), draw("d", "w"), draw("dv", "v"), draw("dg", "gone"));
   saveVersion(992, 2, whoops, five, draw("d", "w"), draw("dv", "v"));
-  const saveTemplate = (name, ...nodes) => seed.prepare("INSERT INTO format_templates (name, graph) VALUES (?, ?)").run(name, graphOf(...nodes));
-  saveTemplate("One", entrants("e", "Entrants", []), draw("d", "e"));
-  saveTemplate("Two", entrants("w", "Heats", []), entrants("v", "Heats", []), draw("d", "w"), draw("dv", "v"));
+  const saveByName = (name, ...nodes) => seed.prepare("INSERT INTO format_templates (name, graph) VALUES (?, ?)").run(name, graphOf(...nodes));
+  saveByName("One", entrants("e", "Entrants", []), draw("d", "e"));
+  saveByName("Two", entrants("w", "Heats", []), entrants("v", "Heats", []), draw("d", "w"), draw("dv", "v"));
   seed.close();
 
   const db = tmp.at(100);
@@ -1481,10 +1482,10 @@ test("migration 100 moves the entrants to the event, each Entrants node a discip
   assert.deepStrictEqual(["d", "dv", "dg"].map((id) => wired(earlier, id)), [[{ node: "w", out: "out" }], [{ node: "w", out: "d2" }], null], "nothing says who Wings were");
   assert.deepStrictEqual(wired(versionOf(992, 2), "dv"), [{ node: "w", out: "d2" }]);
 
-  const templateOf = (name) => JSON.parse(db.prepare("SELECT graph FROM format_templates WHERE name = ?").get(name).graph);
-  assert.strictEqual("disciplines" in templateOf("One"), false);
-  assert.deepStrictEqual(templateOf("Two").disciplines, [{ key: "out", name: "Heats" }, { key: "d2", name: "Heats 2" }]);
-  assert.deepStrictEqual(wired(templateOf("Two").nodes, "dv"), [{ node: "w", out: "d2" }]);
+  const savedAs = (name) => JSON.parse(db.prepare("SELECT graph FROM format_templates WHERE name = ?").get(name).graph);
+  assert.strictEqual("disciplines" in savedAs("One"), false);
+  assert.deepStrictEqual(savedAs("Two").disciplines, [{ key: "out", name: "Heats" }, { key: "d2", name: "Heats 2" }]);
+  assert.deepStrictEqual(wired(savedAs("Two").nodes, "dv"), [{ node: "w", out: "d2" }]);
   tmp.done(db);
 });
 
@@ -1504,7 +1505,7 @@ test("migration 101 makes a format's one event result the first of its list", ()
   tmp.done(db);
 });
 
-test("migration 102 names a saved template's classes, those its Class filters tick", () => {
+test("migration 102 names a saved format's classes, those its Class filters tick", () => {
   const tmp = tempDb();
   const seed = tmp.at(101);
   const save = (name, nodes) => seed.prepare("INSERT INTO format_templates (name, graph) VALUES (?, ?)").run(name, JSON.stringify({ nodes, frames: [], results: [] }));
@@ -1544,7 +1545,7 @@ test("migration 103 moves the changes made by hand to the event, those of its cu
   tmp.done(db);
 });
 
-test("migration 104 makes a saved template the first version of itself, going with it when it is deleted", () => {
+test("migration 104 makes a saved format the first version of itself, going with it when it is deleted", () => {
   const tmp = tempDb();
   const seed = tmp.at(103);
   const graph = JSON.stringify({ nodes: { places: { id: "places", type: "standings" } }, frames: [], results: ["places"] });
@@ -1556,5 +1557,28 @@ test("migration 104 makes a saved template the first version of itself, going wi
   assert.deepStrictEqual(db.prepare("SELECT name, description FROM format_templates").raw().all(), [["Club night", null]]);
   db.prepare("DELETE FROM format_templates").run();
   assert.deepStrictEqual(versions(), []);
+  tmp.done(db);
+});
+
+test("migration 107 calls templates saved formats, in their tables and in the notes of what was built from them", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(106);
+  seed.prepare("INSERT INTO events (id, name) VALUES (997, 'Renamed')").run();
+  const notes = ["Built from the template Club night", "Tinywhoop: built from the template Club night", "Built from Practice", "Renamed Heats to The template"];
+  notes.forEach((note, i) => seed.prepare("INSERT INTO format_versions (eventId, version, graph, note) VALUES (997, ?, '{}', ?)").run(i + 1, note));
+  const { lastInsertRowid: id } = seed.prepare("INSERT INTO format_templates (name, description) VALUES ('Club night', 'Ours')").run();
+  seed.prepare("INSERT INTO format_template_versions (templateId, version, graph) VALUES (?, 1, '{}')").run(id);
+  seed.close();
+  const db = tmp.at(107);
+  assert.deepStrictEqual(db.prepare("SELECT note FROM format_versions WHERE eventId = 997 ORDER BY version").raw().all().flat(), [
+    "Built from the saved format Club night",
+    "Tinywhoop: built from the saved format Club night",
+    "Built from Practice",
+    "Renamed Heats to The template",
+  ]);
+  const versions = () => db.prepare("SELECT savedFormatId, version FROM saved_format_versions").raw().all();
+  assert.deepStrictEqual(versions(), [[id, 1]]);
+  db.prepare("DELETE FROM saved_formats").run();
+  assert.deepStrictEqual(versions(), [], "its versions still go with it");
   tmp.done(db);
 });

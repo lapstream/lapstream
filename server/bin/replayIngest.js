@@ -248,7 +248,7 @@ function seedPresetEvent(raceStore, preset) {
   const entrants = [...Array(seats).keys()].map((i) => raceStore.createPilot({ name: `Pilot ${i + 1}`, nickname: `Pilot ${i + 1}` }).id);
   const formatService = createFormatService({ raceStore });
   createEntrantsService({ raceStore, formatService }).change(event.id, { enter: entrants.map((pilotId) => ({ pilotId })) });
-  formatService.createFromTemplate(event.id, { preset });
+  formatService.buildFrom(event.id, { preset });
 }
 
 // Runs the mock source through each session of the active event's format in turn, as an operator

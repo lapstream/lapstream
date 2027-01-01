@@ -13,10 +13,10 @@ const { STARTER_LOOK } = require("../shared/looks.mjs");
 let dbInstance = null;
 const READ_ONLY_DB = process.env.READ_ONLY_DB === "1";
 
-// For migrations that change the format graph's shape: calls `edit(graph)` on every saved format
-// version and template, and saves the result. Since migration 104 a template's graphs are in
-// format_template_versions, so a later one needs that table in place of format_templates, and the same
-// change made to files in services/templateFile.js.
+// For migrations that change the format graph's shape: calls `edit(graph)` on every version of an event's
+// format and every saved format, and saves the result. Since migration 107 a saved format's graphs are in
+// saved_format_versions, so a later one needs that table in place of format_templates, and the same
+// change made to files in services/formatFile.js.
 function editSavedGraphs(db, edit) {
   ["format_versions", "format_templates"].forEach((table) => {
     db.prepare(`SELECT id, graph FROM ${table}`)
@@ -3328,6 +3328,20 @@ const MIGRATIONS = [
           pilotId INTEGER NOT NULL REFERENCES pilots(id) ON DELETE CASCADE,
           PRIMARY KEY (categoryId, pilotId)
         );
+      `);
+    },
+  },
+  {
+    version: 107,
+    // A format saved by name is a saved format, as a track is a saved track, and no longer a template: in its tables,
+    // and in the notes of the versions built from one.
+    up(db) {
+      db.exec(`
+        ALTER TABLE format_templates RENAME TO saved_formats;
+        ALTER TABLE format_template_versions RENAME TO saved_format_versions;
+        ALTER TABLE saved_format_versions RENAME COLUMN templateId TO savedFormatId;
+        UPDATE format_versions SET note = replace(note, 'uilt from the template ', 'uilt from the saved format ')
+         WHERE note LIKE 'Built from the template %' OR note LIKE '%: built from the template %';
       `);
     },
   },

@@ -14,7 +14,7 @@ const { flownRace } = require("./utils");
 // Storage and wiring only -- every rule lives in `services/formatEngine/`, pure and tested on
 // plain objects. This module reads the race record into the engine's shape, asks it, and
 // writes back what it answers. What the admin API does with a format (saving, hand changes,
-// building from a template) is in `services/formatService.js`.
+// building from a saved or built-in one) is in `services/formatService.js`.
 module.exports = (ctx) => {
   const { run, get, query, transaction } = ctx.db;
 

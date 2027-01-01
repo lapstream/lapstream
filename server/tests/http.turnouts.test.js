@@ -49,15 +49,15 @@ test("the smaller number is the smallest, whichever way round they are given, an
   assert.strictEqual((await call("get", "/api/format-presets/practice/format/turnouts?largest=257")).status, 400);
 });
 
-test("an event's format and a template are compared alike, and nothing is saved", async () => {
+test("an event's format and a saved format are compared alike, and nothing is saved", async () => {
   const eventId = (await call("post", "/api/events", { name: "Nobody yet" })).body.data.id;
   const base = `/api/events/${eventId}/format`;
   assert.strictEqual((await call("get", `${base}/turnouts`)).status, 404);
-  await call("post", `${base}/template`, { preset: "one-final" });
+  await call("post", `${base}/build`, { preset: "one-final" });
   const before = await get(base);
-  const templateId = (await call("post", "/api/format-templates", { preset: "one-final" })).body.data.id;
+  const savedFormatId = (await call("post", "/api/saved-formats", { preset: "one-final" })).body.data.id;
   const expected = await builtIn("one-final");
   assert.deepStrictEqual(await get(`${base}/turnouts`), expected);
-  assert.deepStrictEqual(await get(`/api/format-templates/${templateId}/format/turnouts`), expected);
+  assert.deepStrictEqual(await get(`/api/saved-formats/${savedFormatId}/format/turnouts`), expected);
   assert.deepStrictEqual(await get(base), before);
 });

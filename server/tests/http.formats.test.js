@@ -13,7 +13,7 @@ const { championshipFor } = require("./formatFixture");
 // straight into the database and put in slots by hand, because nothing fills slots from the
 // live feed yet.
 
-const TEMPLATE = { heats: 2, seatsPerHeat: 6, finals: { names: ["A", "B"], seats: 6, repeats: 2 } };
+const CHAMPIONSHIP = { heats: 2, seatsPerHeat: 6, finals: { names: ["A", "B"], seats: 6, repeats: 2 } };
 
 async function createEvent(name) {
   const res = await request(server).post("/api/events").send({ name });
@@ -33,18 +33,18 @@ async function call(method, path, body = {}) {
   return request(server)[method](path).send(body);
 }
 
-// Enters `pilotIds` in an event and builds its format from a template.
-async function buildFrom(eventId, pilotIds, template) {
+// Enters `pilotIds` in an event and builds its format from a saved or built-in one.
+async function buildFrom(eventId, pilotIds, source) {
   const res = await call("patch", `/api/events/${eventId}/entrants`, { enter: pilotIds.map((pilotId) => ({ pilotId })) });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-  return call("post", `/api/events/${eventId}/format/template`, template);
+  return call("post", `/api/events/${eventId}/format/build`, source);
 }
 
 async function buildChampionship(name, codePrefix) {
   const eventId = await createEvent(name);
   const pilots = await createPilots(codePrefix, 12);
-  const graph = championshipFor(raceStore, eventId, { ...TEMPLATE, entrants: pilots });
-  const res = await call("put", `/api/events/${eventId}/format`, { graph, note: "Built from the championship template" });
+  const graph = championshipFor(raceStore, eventId, { ...CHAMPIONSHIP, entrants: pilots });
+  const res = await call("put", `/api/events/${eventId}/format`, { graph, note: "Built for the championship" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   return { eventId, pilots, view: res.body.data };
 }
@@ -113,9 +113,9 @@ test("a built-in format builds with its sessions, the entrants and a running ord
   const versions = await call("get", `/api/events/${eventId}/format/versions`);
   assert.deepStrictEqual(versions.body.data.map((v) => [v.version, v.note]), [[1, "Built from Qualifying into tiered finals"]]);
 
-  const missing = await call("post", `/api/events/${eventId}/format/template`, { preset: "no-such-format" });
+  const missing = await call("post", `/api/events/${eventId}/format/build`, { preset: "no-such-format" });
   assert.strictEqual(missing.status, 404);
-  const neither = await call("post", `/api/events/${eventId}/format/template`, {});
+  const neither = await call("post", `/api/events/${eventId}/format/build`, {});
   assert.strictEqual(neither.status, 400);
 });
 
@@ -598,7 +598,7 @@ test("structural edits are versions with the server's note; moves are not", asyn
   assert.ok(!res.body.data.graph.nodes.board);
   assert.deepStrictEqual([res.body.data.graph.nodes.qualifying.x, res.body.data.graph.nodes.qualifying.y], [999, 7]);
   const versions = (await call("get", `/api/events/${eventId}/format/versions`)).body.data.map((v) => v.note);
-  assert.deepStrictEqual(versions, ["Went back to version 1", "Wired Qualifying (Ranking) into Board", "Added Board", "Built from the championship template"]);
+  assert.deepStrictEqual(versions, ["Went back to version 1", "Wired Qualifying (Ranking) into Board", "Added Board", "Built for the championship"]);
 });
 
 test("sessions are added, renamed and removed through the format, and a group that has raced stays in its own", async () => {
@@ -773,60 +773,60 @@ test("a dry run with a field size plays the format from the start with made-up p
   assert.strictEqual((await call("get", `${path}?field=257`)).body.error.code, "BAD_DRY_RUN");
 });
 
-test("a format saved as a template carries no hand edits or sessions, and builds another event's format", async () => {
-  const { eventId, pilots } = await buildChampionship("Format Template Source", "TSR");
+test("a saved format carries no hand edits or sessions, and builds another event's format", async () => {
+  const { eventId, pilots } = await buildChampionship("Saved Format Source", "TSR");
   await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lineups`, { action: "withdraw", pilotId: pilots[0] });
   await call("post", `/api/events/${eventId}/format/edits`, { op: "updateNode", node: "final-A", set: { points: [12, 9, 7, 5, 3, 1] } });
 
-  let res = await call("post", "/api/format-templates", { eventId, name: "Two finals" });
+  let res = await call("post", "/api/saved-formats", { eventId, name: "Two finals" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-  const saved = res.body.data.templates.find((t) => t.id === res.body.data.id);
+  const saved = res.body.data.savedFormats.find((t) => t.id === res.body.data.id);
   assert.deepStrictEqual([saved.name, saved.sessions, saved.disciplines], ["Two finals", ["Qualifying", "Finals"], 1]);
-  res = await call("post", "/api/format-templates", { eventId, name: "two FINALS" });
+  res = await call("post", "/api/saved-formats", { eventId, name: "two FINALS" });
   assert.strictEqual(res.body.error.code, "DUPLICATE");
 
-  // Replacing makes a new version of the template of that name, keeping its id; renaming refuses a name
-  // another template has.
+  // Replacing makes a new version of the saved format of that name, keeping its id; renaming refuses a name
+  // another saved format has.
   await call("post", `/api/events/${eventId}/format/edits`, { op: "updateNode", node: "final-A", set: { points: [10, 8, 6, 4, 2, 1] } });
-  res = await call("post", "/api/format-templates", { eventId, name: "two finals", replace: true });
+  res = await call("post", "/api/saved-formats", { eventId, name: "two finals", replace: true });
   assert.strictEqual(res.body.data.id, saved.id);
-  assert.deepStrictEqual(raceStore.getFormatTemplate(saved.id).graph.nodes["final-A"].points, [10, 8, 6, 4, 2, 1]);
+  assert.deepStrictEqual(raceStore.getSavedFormat(saved.id).graph.nodes["final-A"].points, [10, 8, 6, 4, 2, 1]);
   await call("post", `/api/events/${eventId}/format/edits`, { op: "updateNode", node: "final-A", set: { points: [12, 9, 7, 5, 3, 1] } });
-  res = await call("post", "/api/format-templates", { eventId, name: "Two finals", replace: true });
-  res = await call("post", "/api/format-templates", { eventId, name: "Spare" });
+  res = await call("post", "/api/saved-formats", { eventId, name: "Two finals", replace: true });
+  res = await call("post", "/api/saved-formats", { eventId, name: "Spare" });
   const spare = res.body.data.id;
-  res = await call("put", `/api/format-templates/${spare}`, { name: "TWO finals" });
+  res = await call("put", `/api/saved-formats/${spare}`, { name: "TWO finals" });
   assert.strictEqual(res.body.error.code, "DUPLICATE");
-  res = await call("put", `/api/format-templates/${spare}`, { name: "  Kept spare  " });
+  res = await call("put", `/api/saved-formats/${spare}`, { name: "  Kept spare  " });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-  assert.ok(res.body.data.templates.some((t) => t.id === spare && t.name === "Kept spare"));
-  res = await call("put", `/api/format-templates/${spare}`, { name: " " });
+  assert.ok(res.body.data.savedFormats.some((t) => t.id === spare && t.name === "Kept spare"));
+  res = await call("put", `/api/saved-formats/${spare}`, { name: " " });
   assert.strictEqual(res.body.error.code, "BAD_VALUE");
-  res = await call("put", "/api/format-templates/9999", { name: "Nobody" });
+  res = await call("put", "/api/saved-formats/9999", { name: "Nobody" });
   assert.strictEqual(res.status, 404);
-  await call("delete", `/api/format-templates/${spare}`);
+  await call("delete", `/api/saved-formats/${spare}`);
 
-  const stored = raceStore.getFormatTemplate(saved.id).graph;
+  const stored = raceStore.getSavedFormat(saved.id).graph;
   assert.ok(!JSON.stringify(stored).includes("withdrawn"));
   assert.deepStrictEqual(stored.frames.map((f) => [f.label, f.sessionId]), [["Qualifying", null], ["Finals", null]]);
 
-  const other = await createEvent("Format Template Target");
+  const other = await createEvent("Saved Format Target");
   const entrants = await createPilots("TTG", 12);
-  res = await buildFrom(other, entrants, { templateId: saved.id });
+  res = await buildFrom(other, entrants, { savedFormatId: saved.id });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   const built = res.body.data;
-  assert.strictEqual(built.note, "Built from the template Two finals");
+  assert.strictEqual(built.note, "Built from the saved format Two finals");
   assert.deepStrictEqual(built.entered.pilotIds, entrants);
   assert.deepStrictEqual(built.graph.nodes["final-A"].points, [12, 9, 7, 5, 3, 1]);
   assert.deepStrictEqual(built.sessions.map((s) => s.name), ["Qualifying", "Finals"]);
   assert.ok(built.graph.frames.every((f) => !("label" in f) && Number.isInteger(f.sessionId)));
   assert.ok(built.evaluation.checks.some((c) => c.code === "conservation" && c.level === "ok"));
 
-  res = await call("post", `/api/events/${other}/format/template`, { templateId: 9999 });
+  res = await call("post", `/api/events/${other}/format/build`, { savedFormatId: 9999 });
   assert.strictEqual(res.status, 404);
-  res = await call("delete", `/api/format-templates/${saved.id}`);
-  assert.ok(!res.body.data.templates.some((t) => t.id === saved.id));
-  res = await call("delete", `/api/format-templates/${saved.id}`);
+  res = await call("delete", `/api/saved-formats/${saved.id}`);
+  assert.ok(!res.body.data.savedFormats.some((t) => t.id === saved.id));
+  res = await call("delete", `/api/saved-formats/${saved.id}`);
   assert.strictEqual(res.status, 404);
 });
 

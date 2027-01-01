@@ -72,7 +72,7 @@ test("each discipline has its own entrants, and a pilot in several one class", a
   assert.deepStrictEqual(res.body.data.entrants.map((e) => e.disciplines), [["out", "d2"], ["d2"], ["d2"]]);
 
   // Practice on one discipline, then its draw moved to the other.
-  await call("post", `${base}/format/template`, { preset: "practice", answers: { discipline: "out" } });
+  await call("post", `${base}/format/build`, { preset: "practice", answers: { discipline: "out" } });
   const seatedIn = (view) => Object.values(view.evaluation.nodes).find((n) => n.lineups)?.lineups[0].seats.map((s) => s.pilotId);
   const view = await format();
   assert.deepStrictEqual(seatedIn(view), [first]);
@@ -87,7 +87,7 @@ test("each discipline has its own entrants, and a pilot in several one class", a
 test("who is entered stays when the format goes back a version, and is held once a line-up has raced", async () => {
   const { pilots, base, change, format } = await newEvent("RAC", 8);
   await change(entering(pilots.slice(0, 6)));
-  await call("post", `${base}/format/template`, { preset: "one-final" });
+  await call("post", `${base}/format/build`, { preset: "one-final" });
   await call("post", `${base}/format/edits`, { op: "updateNode", node: "finals", set: { repeats: 5 } });
   await change(entering([pilots[6]]));
   const back = await call("post", `${base}/format/versions/1/restore`);
@@ -180,7 +180,7 @@ test("a discipline the format has races for stays until its wires are cut", asyn
   await change(entering(pilots));
   await change({ disciplines: { rename: [{ key: "out", name: "Tinywhoop" }], add: [{ name: "5-inch" }] } });
   await change({ change: [{ pilotId: pilots[0], disciplines: ["out", "d2"] }] });
-  await call("post", `${base}/format/template`, { preset: "practice", answers: { discipline: "out" } });
+  await call("post", `${base}/format/build`, { preset: "practice", answers: { discipline: "out" } });
   assert.ok((await format()).evaluation.checks.some((c) => /Entrants: 5-inch isn't wired onward/.test(c.text)), "said by its name");
   const kept = await change({ disciplines: { remove: ["out"] } });
   assert.deepStrictEqual([kept.status, kept.body.error.code], [422, "IN_USE"]);
@@ -255,9 +255,9 @@ test("a pilot goes in the class they usually fly in where the event has it, and 
   await usual(elite, "Sport");
   assert.strictEqual((await classes())[elite], "Elite");
 
-  // An Open event that takes a template's classes.
+  // An Open event that takes a saved format's classes.
   await change({ classes: { remove: ["Pro", "Sport", "Elite"] } });
-  assert.strictEqual((await call("post", `${base}/format/template`, { preset: "class-split" })).status, 200);
+  assert.strictEqual((await call("post", `${base}/format/build`, { preset: "class-split" })).status, 200);
   assert.deepStrictEqual((await format()).entered.classOf, { [pro]: "Pro", [elite]: "Sport", [sport]: "Sport" });
 });
 
@@ -274,7 +274,7 @@ test("the class names offered are those in use, each once", async () => {
 test("the format's checks say who has no class, and its Class filters follow a new name in every version", async () => {
   const { pilots, base, change, format } = await newEvent("CLS", 6);
   await change(entering(pilots));
-  await call("post", `${base}/format/template`, { preset: "one-final" });
+  await call("post", `${base}/format/build`, { preset: "one-final" });
   await call("post", `${base}/format/edits`, { op: "addNode", type: "classFilter", x: 0, y: 0 });
   await call("post", `${base}/format/edits`, { op: "updateNode", node: "class-filter", set: { classes: ["Pro"] } });
   const said = async (code) => (await format()).evaluation.checks.filter((c) => c.code === code).map((c) => c.text);

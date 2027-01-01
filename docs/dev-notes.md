@@ -31,8 +31,8 @@ each machine's own settings; without it the server runs on the defaults.
   A migration covers the database only: race logs and the settings file are brought up to date as
   they are read (`raceLog.js`, `settings.js`). The one exception is the timing an old settings file
   holds, which moves to the active event at the server's start (`settingsBox.moveTimingToEvent`).
-  Nor do exported format templates go through migrations: one that changes the format graph's shape
-  raises `FILE_VERSION` in `server/services/templateFile.js` and makes the same change there.
+  Nor do exported saved formats go through migrations: one that changes the format graph's shape
+  raises `FILE_VERSION` in `server/services/formatFile.js` and makes the same change there.
 - To drive admin UI that **writes**, run a second server on a scratch DB and a spare port
   (`DB_PATH=... SETTINGS_PATH=... WS_PORT=3011 node server/index.js`) rather than writing
   into the working database. Overlays read a WebSocket, so they also need a second Vite
@@ -307,7 +307,7 @@ moments".
 
 ## Things saved by name
 
-Format templates, saved tracks and saved looks are each a table any event can use, with names unique ignoring case. Saving
+Saved formats, saved tracks and saved looks are each a table any event can use, with names unique ignoring case. Saving
 under a taken name, renaming and deleting are the same for all of them, in `raceStore/namedTable.js`. Another kind takes a
 table, its routes and that.
 
@@ -387,7 +387,7 @@ in `styles/overlays/` and none of this applies to them.
 
 Build a trial event on a scratch server (see "Working with the database and config") rather
 than on British Championships 2026, which is fully raced and only shows finished states:
-create an event, make it active, and build its format from the page's template form. With no
+create an event, make it active, and build its format from the formats the page offers. With no
 feed running, a race can still be made to happen: type its results in on its slot on Race control
 (Enter results by hand, `POST /api/events/{eventId}/format/slots/{slotKey}/races`), and it counts in its
 slot. Editing a counted result then shows a late change on any locked line-up downstream. To see later states without writing anything,

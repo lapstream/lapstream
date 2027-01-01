@@ -2,11 +2,11 @@
 
 const { addDiscipline, entrantsWires, sameName } = require("./disciplines");
 
-// Matches the disciplines and classes a template names to those of the event it is loaded for (docs/ideas/entrants.md,
-// "Starting from a template"). The same names pair up by themselves, and the user is asked about the rest. A template for
-// one discipline names none, and one that doesn't separate classes has no `classes`.
+// Matches the disciplines and classes that a saved or built-in format names to those of the event it is used for
+// (docs/ideas/entrants.md, "Starting from a saved format"). The same names pair up by themselves, and the user is asked
+// about the rest. A format for one discipline names none, and one that doesn't separate classes has no `classes`.
 
-// The answer that adds a template's discipline to the event. No discipline's key, which are "out", "d2" and on.
+// The answer that adds one of the format's disciplines to the event. No discipline's key, which are "out", "d2" and on.
 const ADD = "add";
 const NOTHING = { questions: [], notes: [] };
 
@@ -43,7 +43,7 @@ function matchClasses({ classes: known = [] }, { classes: ours }) {
   }
   if (!known.length) return NOTHING;
   const options = known.map((name) => ({ value: name, label: name }));
-  // A template from before its classes were saved with it names only those its Class filters tick.
+  // A saved format from before its classes were saved with it names only those its Class filters tick.
   if (known.length === 1) options.push({ value: "", label: "Other classes" });
   const missing = ours.filter((name) => !known.some((other) => sameName(other, name)));
   if (!missing.length) return NOTHING;
@@ -52,10 +52,10 @@ function matchClasses({ classes: known = [] }, { classes: ours }) {
   return { questions, notes: [`Want separate races for ${listed(missing)}? Choose who they race with for now, then add their own races on the canvas once the format is built.`] };
 }
 
-// What starting from a template asks and does to the event: `questions`, each `{ id, text, options: [{ value, label }] }`, and
-// `notes`, what it will change there. One for a discipline chosen already asks nothing about disciplines.
-function matchTemplate(template, entered, { isChosen = false } = {}) {
-  const parts = [isChosen ? NOTHING : matchDisciplines(template, entered), matchClasses(template, entered)];
+// What starting from a format asks and does to the event: `questions`, each `{ id, text, options: [{ value, label }]
+// }`, and `notes`, what it will change there. One for a discipline chosen already asks nothing about disciplines.
+function matchFormat(format, entered, { isChosen = false } = {}) {
+  const parts = [isChosen ? NOTHING : matchDisciplines(format, entered), matchClasses(format, entered)];
   return { questions: parts.flatMap((p) => p.questions), notes: parts.flatMap((p) => p.notes) };
 }
 
@@ -67,7 +67,7 @@ function problemWith({ questions }, answers) {
   return new Set(given).size < given.length ? "Two of the format's disciplines can't be the same one of the event's." : null;
 }
 
-// The event's key for each of a template's disciplines, adding to `entered` those it doesn't have.
+// The event's key for each of a format's disciplines, adding to `entered` those it doesn't have.
 function takeDisciplines(named, entered, answers) {
   const keys = new Map();
   named.forEach(({ key, name }) => {
@@ -82,7 +82,7 @@ function takeDisciplines(named, entered, answers) {
   return keys;
 }
 
-// Has each Class filter tick the event's classes in place of the template's.
+// Has each Class filter tick the event's classes in place of the format's own.
 function takeClasses(graph, known, entered, answers) {
   if (!entered.classes.length) {
     if (known.length > 1) entered.classes = known;
@@ -94,9 +94,9 @@ function takeClasses(graph, known, entered, answers) {
   });
 }
 
-// Makes a format for the event of a template, with `answers` to every question matchTemplate asks: `{ graph, entered }`,
-// both to be saved, as the event takes on what the template has and it doesn't. Changes what it is given.
-function fitTemplate({ disciplines: named = [], classes: known = [], ...graph }, entered, answers) {
+// Makes a saved or built-in format into the event's, with `answers` to every question matchFormat asks: `{ graph,
+// entered }`, both to be saved, as the event takes on what the format has and it doesn't. Changes what it is given.
+function fitFormat({ disciplines: named = [], classes: known = [], ...graph }, entered, answers) {
   const keys = takeDisciplines(named, entered, answers);
   entrantsWires(graph).forEach((ref) => {
     ref.out = keys.get(ref.out) ?? answers.discipline ?? entered.disciplines[0].key;
@@ -105,8 +105,8 @@ function fitTemplate({ disciplines: named = [], classes: known = [], ...graph },
   return { graph, entered };
 }
 
-// The names a template keeps of the event it is saved from: its disciplines where it has races for more than one, and its
-// classes where it separates them, with any that its Class filters tick and the event no longer has.
+// The names a saved format keeps of the event it is saved from: its disciplines where it has races for more than one,
+// and its classes where it separates them, with any that its Class filters tick and the event no longer has.
 function namesFor(graph, entered) {
   const wired = new Set(entrantsWires(graph).map((ref) => ref.out));
   const disciplines = entered.disciplines.filter(({ key }) => wired.has(key)).map(({ key, name }) => ({ key, name }));
@@ -115,4 +115,4 @@ function namesFor(graph, entered) {
   return { ...(disciplines.length > 1 ? { disciplines } : {}), ...(classes.length ? { classes } : {}) };
 }
 
-module.exports = { fitTemplate, matchTemplate, namesFor, problemWith };
+module.exports = { fitFormat, matchFormat, namesFor, problemWith };

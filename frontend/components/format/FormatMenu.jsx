@@ -10,8 +10,8 @@ import { dayOf } from "./words";
 
 const noteOf = (event) => (event.hasFormat ? dayOf(event.createdAt) : "No format yet");
 
-// The name to save the format under, starting as `suggested`. A name another template has is asked about first, as this
-// becomes that one's next version.
+// The name to save the format under, starting as `suggested`. A name another saved format has is asked about first, as
+// this becomes that one's next version.
 function SaveForm({ suggested, onSave }) {
   const [name, setName] = useState(suggested);
   const [taken, setTaken] = useState(null);
@@ -104,7 +104,7 @@ function Panel({ open, addressOf, onLibrary, onSave, onClose }) {
         <div className="flex flex-wrap gap-1.5 px-2 pb-0.5 pt-2.5">
           <Button
             size="sm"
-            title="Your own templates, and the formats that come with Lapstream"
+            title="Your own saved formats, and the formats that come with Lapstream"
             onClick={() => {
               onLibrary();
               onClose();
@@ -113,7 +113,7 @@ function Panel({ open, addressOf, onLibrary, onSave, onClose }) {
             Format library
           </Button>
           {onSave && (
-            <Button size="sm" title="Save this format as a template, for any event to start from. It names no pilots" onClick={() => setIsSaving(true)}>
+            <Button size="sm" title="Save this format for any event to start from. It names no pilots" onClick={() => setIsSaving(true)}>
               Save this to the library
             </Button>
           )}
@@ -125,7 +125,7 @@ function Panel({ open, addressOf, onLibrary, onSave, onClose }) {
 
 // The name of what is on screen (`open`, useFormatView.js), as a menu of the events, each of whose formats can be opened
 // without making it active, at `addressOf(event)`, and of what `onLibrary` opens. `onSave(name, replace)`, which only an event
-// with a format has, saves it as a template, and answers "saved", "taken" where another has the name and `replace` is
+// with a format has, saves it by name, and answers "saved", "taken" where another has the name and `replace` is
 // false, or null. The panel hangs from the nearest positioned element, to be as wide as the side column.
 export default function FormatMenu({ open, addressOf, onLibrary, onSave = null }) {
   const { open: isOpen, toggle, close, box } = usePopover();

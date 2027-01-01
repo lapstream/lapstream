@@ -38,7 +38,7 @@ are running late, [stop after the round being flown](../reference/race-control#s
 
 1. Make sure that the event is the [active one](./events#active) and that its pilots are [in the Roster](./pilots-and-teams).
 2. Click **Format** in the top bar. If the event has no format yet, the page says **Choose a format to start from**.
-3. Click a format in the list to see what it is for and what it looks like. Your own [templates](../reference/format#library) are listed first, then the built-in formats.
+3. Click a format in the list to see what it is for and what it looks like. Your own [saved formats](../reference/format#library) are listed first, then the built-in formats.
 4. Answer any questions that appear above the picture. They are about [disciplines and classes](#names), so most events have none.
 5. Click **Use this format**.
 
@@ -51,7 +51,7 @@ from a different one, make a new event.
 
 ### If it asks about disciplines or classes {#names}
 
-A format can be made for certain classes, such as Pro and Sport, and a template you saved can be for several disciplines. Names that match your event's are paired up for you, and Lapstream asks
+A format can be made for certain classes, such as Pro and Sport, and one you saved can be for several disciplines. Names that match your event's are paired up for you, and Lapstream asks
 about the rest:
 
 - **Which discipline is this format for?** You see this if your event has several. Choose one now. To start the next one, click the **Entrants** node on the Format page and use the button in its
@@ -266,5 +266,5 @@ If you aren't sure how many pilots will come, [try two turnouts](../reference/fo
 There are two ways to use a format again once it is how you like it:
 
 - **For the next event of the same kind**, [copy the whole event](./events#duplicate). The copy has the format, the entrants, the track map, the logo and the colours.
-- **To have it ready for any event**, click the event's name on the Format page, then **Save this to the library**. It is then in the list when you choose a format for a new event. A [template](../reference/format#library) doesn't include
+- **To have it ready for any event**, click the event's name on the Format page, then **Save this to the library**. It is then in the list when you choose a format for a new event. A [saved format](../reference/format#library) doesn't include
   the entrants, because those change from one event to the next. You can also [send it to somebody else](../reference/format#library) as a file.

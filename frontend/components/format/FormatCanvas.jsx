@@ -9,7 +9,7 @@ import AddMenu from "./AddMenu";
 // Whether wires can be drawn (editing, at the top level), for the sockets deep inside each node.
 const Editing = createContext(false);
 
-// Width of each kind of node. The templates space their nodes for these.
+// Width of each kind of node. The built-in formats space their nodes for these.
 const WIDTH = { entrants: 180, draw: 200, rankingGroup: 240, standings: 220, points: 220, pooled: 220, teamStandings: 210, classFilter: 190, board: 210, reroute: 14, switch: 190, nodeGroup: 230, groupInput: 160, groupOutput: 190 };
 const HEADER = {
   entrants: "bg-node-input",

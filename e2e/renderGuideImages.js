@@ -405,7 +405,7 @@ const CATEGORIES = [
 Object.assign(PICTURES, {
   "choose-a-format": async (page) => {
     await page.setViewportSize({ width: 1440, height: 800 });
-    await answerReads(page, { "**/api/format-presets/*/format": presetView("tiered-finals", ROSTER.slice(0, 12)), "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": null, "**/api/format-presets": createFormatLibrary({ raceStore: null }).listBuiltIns(), "**/api/format-templates": [], "**/api/events/1/format/template*": { questions: [], notes: [] } });
+    await answerReads(page, { "**/api/format-presets/*/format": presetView("tiered-finals", ROSTER.slice(0, 12)), "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": null, "**/api/format-presets": createFormatLibrary({ raceStore: null }).listBuiltIns(), "**/api/saved-formats": [], "**/api/events/1/format/build*": { questions: [], notes: [] } });
     await page.goto("/format");
     return page.locator("main", { has: page.getByRole("heading", { name: "Choose a format to start from" }) });
   },

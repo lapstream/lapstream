@@ -18,7 +18,7 @@ module.exports = [
   require("./categories"),
   require("./heats"),
   require("./formats"),
-  require("./formatTemplates"),
+  require("./savedFormats"),
   require("./resultsLocks"),
   require("./official"),
   require("./history"),

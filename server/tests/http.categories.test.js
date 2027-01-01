@@ -72,7 +72,7 @@ test("an overlay gets the leaderboards of the category it asks for, and the Form
   const event = (await send("post", "/api/events", { name: "Club night" })).data;
   await request(server).post(`/api/events/${event.id}/activate`);
   await send("patch", `/api/events/${event.id}/entrants`, { enter: pilots.map((pilotId) => ({ pilotId })) });
-  await send("post", `/api/events/${event.id}/format/template`, { preset: "one-final" });
+  await send("post", `/api/events/${event.id}/format/build`, { preset: "one-final" });
   const club = [pilots[1], pilots[3]];
   const { id } = named((await send("post", "/api/categories", { name: "Hosts", pilotIds: club })).data, "Hosts");
 

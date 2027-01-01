@@ -40,7 +40,7 @@ test("another event's format opens from the menu, says it isn't the active one, 
     });
   }
   await page.route("**/api/format-presets", (route) => reply(route, []));
-  await page.route("**/api/format-templates", (route) => reply(route, []));
+  await page.route("**/api/saved-formats", (route) => reply(route, []));
 
   await page.goto("/format/preview");
   const menu = page.getByRole("dialog", { name: "Open a format" });

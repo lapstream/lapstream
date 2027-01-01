@@ -15,11 +15,11 @@ const { joinFormat, nameAfter } = require("./formatEngine/joinFormats");
 const { entrantsWires } = require("./disciplines");
 const { giveUsualClasses } = require("./entrantGroups");
 const { FormatError } = require("./formatError");
-const { templateFrom, withoutHandDraws } = require("./formatLibrary");
+const { formatFrom, withoutHandDraws } = require("./formatLibrary");
 const { dryRunParams, edited, evaluatedView, placeAmong, placedAsNow, playForward, sessionName, wholePositions, withFrameAt } = require("./formatViews");
 const { createHandEdits } = require("./handEdits");
 const { enterMadeUp, unracedState } = require("./madeUpPilots");
-const { fitTemplate, matchTemplate, problemWith } = require("./templateMatch");
+const { fitFormat, matchFormat, problemWith } = require("./formatMatch");
 const { compareTurnouts } = require("./turnouts");
 
 const isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -37,7 +37,7 @@ function cutEntrantsWires(graph, isCut) {
   );
 }
 
-// What the admin API does with a format: save it safely, build it from a template, and the
+// What the admin API does with a format: save it safely, build it from a saved or built-in one, and the
 // live controls on it. Reading the race record into the engine is raceStore/formats.js.
 function createFormatService({ raceStore }) {
   // What the admin page reads: the graph, its version, who is entered, its evaluation and its sessions.
@@ -91,8 +91,8 @@ function createFormatService({ raceStore }) {
   // (formatEngine/dryRun.js): the page's view of where that leaves it, plus `dryRun` with each
   // made-up race's results. Nothing is saved, so it can run mid-event as a "what if".
   //
-  // With a `field` size it plays the format as a template would be, from the start, with that many made-up pilots entered
-  // in place of the event's, for trying a format before anyone is entered.
+  // With a `field` size it plays the format as a saved format would be, from the start, with that many made-up pilots
+  // entered in place of the event's, for trying a format before anyone is entered.
   function dryRunView(eventId, query = {}) {
     const saved = raceStore.evaluateEventFormat(eventId);
     if (!saved) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
@@ -467,24 +467,24 @@ function createFormatService({ raceStore }) {
     if (raceStore.moveFormatNodes(eventId, wholePositions(positions)) == null) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
   }
 
-  // The event's discipline to be started from a template by its key, `wanted`, beside those its format has races for. Refused
-  // where it has races itself, or where the template is for several.
-  function disciplineToStart(eventId, wanted, template) {
+  // The event's discipline to be started from a format by its key, `wanted`, beside those its format has races for.
+  // Refused where it has races itself, or where that format is for several.
+  function disciplineToStart(eventId, wanted, format) {
     const current = raceStore.getFormat(eventId);
     if (!current) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
     const discipline = raceStore.getEntered(eventId).disciplines.find(({ key }) => key === wanted);
     if (!discipline) throw new FormatError(`The event has no discipline "${wanted}".`, 404, "NOT_FOUND");
     if (entrantsWires(current.graph).some((ref) => ref.out === wanted)) throw new FormatError(`The format already has races for ${discipline.name ?? "everyone"}.`, 400, "HAS_RACES");
-    if (template.disciplines) throw new FormatError("That template has races for several disciplines. Choose one that is for a single discipline.", 400, "SEVERAL_DISCIPLINES");
+    if (format.disciplines) throw new FormatError("That format has races for several disciplines. Choose one that is for a single discipline.", 400, "SEVERAL_DISCIPLINES");
     return { discipline, current };
   }
 
-  // What starting from one asks about the event's disciplines and classes, and what it changes there (templateMatch.js).
-  // `discipline`, a key, is as for createFromTemplate.
-  function templateQuestions(eventId, { discipline = null, ...source }) {
-    const { graph } = templateFrom(raceStore, source);
+  // What starting from one asks about the event's disciplines and classes, and what it changes there (formatMatch.js).
+  // `discipline`, a key, is as for buildFrom.
+  function buildQuestions(eventId, { discipline = null, ...source }) {
+    const { graph } = formatFrom(raceStore, source);
     if (discipline !== null) disciplineToStart(eventId, discipline, graph);
-    return matchTemplate(graph, raceStore.getEntered(eventId), { isChosen: discipline !== null });
+    return matchFormat(graph, raceStore.getEntered(eventId), { isChosen: discipline !== null });
   }
 
   // Finds a session of each name a new format asks for: one already called that, else an empty default one
@@ -505,22 +505,22 @@ function createFormatService({ raceStore }) {
     };
   }
 
-  // Builds an event's format from a template (templateFrom), for whoever is entered, with `answers` to what it asks
-  // (templateQuestions). With a `discipline`, by its key, it is added to the format the event has, as that one's races.
-  // All of it or nothing, as the event can gain disciplines, classes and sessions with it. Answers the version, and
-  // `nodeIds`, the nodes added to a format there was.
-  const createFromTemplate = (eventId, { discipline: wanted = null, ...source }, answers = {}, baseVersion = null) =>
+  // Builds an event's format from a saved or built-in one (formatFrom), for whoever is entered, with `answers` to what
+  // it asks (buildQuestions). With a `discipline`, by its key, it is added to the format the event has, as that one's
+  // races. All of it or nothing, as the event can gain disciplines, classes and sessions with it. Answers the version,
+  // and `nodeIds`, the nodes added to a format there was.
+  const buildFrom = (eventId, { discipline: wanted = null, ...source }, answers = {}, baseVersion = null) =>
     raceStore.keptTogether(() => {
-      const { graph: template, note } = templateFrom(raceStore, source);
-      const { discipline, current } = wanted === null ? {} : disciplineToStart(eventId, wanted, template);
-      const problem = problemWith(matchTemplate(template, raceStore.getEntered(eventId), { isChosen: Boolean(discipline) }), answers);
+      const { graph: format, note } = formatFrom(raceStore, source);
+      const { discipline, current } = wanted === null ? {} : disciplineToStart(eventId, wanted, format);
+      const problem = problemWith(matchFormat(format, raceStore.getEntered(eventId), { isChosen: Boolean(discipline) }), answers);
       if (problem) throw new FormatError(problem, 400, "UNANSWERED");
-      const { graph: fitted, entered } = fitTemplate(template, raceStore.getEntered(eventId), discipline ? { ...answers, discipline: wanted } : answers);
+      const { graph: fitted, entered } = fitFormat(format, raceStore.getEntered(eventId), discipline ? { ...answers, discipline: wanted } : answers);
       const wasOpen = !raceStore.getEntered(eventId).classes.length;
       if (wasOpen) giveUsualClasses(entered, entered.pilotIds, (id) => raceStore.getPilot(id).usualClass);
       raceStore.saveEntered(eventId, entered);
       const its = entered.disciplines.find(({ key }) => key === (wanted ?? answers.discipline));
-      if (its?.name && !template.disciplines) nameAfter(fitted, its.name, entered.disciplines.filter((d) => d !== its).map((d) => d.name));
+      if (its?.name && !format.disciplines) nameAfter(fitted, its.name, entered.disciplines.filter((d) => d !== its).map((d) => d.name));
       const sessionFor = sessionFinder(eventId, (current?.graph.frames || []).map((f) => Number(f.sessionId)));
       fitted.frames = (fitted.frames || []).map(({ label, ...frame }) => ({ ...frame, sessionId: sessionFor(label || frame.id) }));
       // Fitted before saving, so the note doesn't call a new format's first line-ups a change.
@@ -827,8 +827,8 @@ function createFormatService({ raceStore }) {
     restoreVersion,
     editStructure,
     moveNodes,
-    createFromTemplate,
-    templateQuestions,
+    buildFrom,
+    buildQuestions,
     ...createHandEdits({ raceStore, saveArriving }),
     keepLineup,
     useNewLineup,

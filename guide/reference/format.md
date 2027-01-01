@@ -499,7 +499,7 @@ any line-up of a qualifying draw, even one that has raced, and they have no resu
 
 The node that every format starts from. It shows how many pilots are entered, but the list itself belongs to the
 event, on the **Entrants** tab of the Events page. **Change who is entered** takes you there. That is why a
-[template](#library) can be reused for another event, and why going back to an earlier [version](#version) of
+[saved format](#library) can be reused for another event, and why going back to an earlier [version](#version) of
 the format doesn't change who is entered. [Putting pilots in an event](../event/pilots-and-teams#enter) shows how to enter
 them.
 
@@ -1006,27 +1006,27 @@ does Format in the top bar.
 
 ### The format library {#library}
 
-Click the event's name, then **Format library**. It has your own templates, then the formats that come with Lapstream. Click
+Click the event's name, then **Format library**. It has your own saved formats, then the formats that come with Lapstream. Click
 one to see what it is for and what it looks like, and **Open** to look round it on this page or change it. An event with no
 format yet shows the same list to [start from](../event/choosing-a-format#build).
 
-**Save this to the library** saves the format on the page as a template, so that other events can start from it. A template
+**Save this to the library** saves the format on the page under a name, so that other events can start from it. A saved format
 keeps the nodes, wires, rules, layout and the names of the sessions, disciplines and classes. It leaves out the entrants and
 hand changes, because those belong to the event. When you build from it, Lapstream [asks about any
-names](../event/choosing-a-format#names) that the new event doesn't have. If you already have a template of that name, you can
+names](../event/choosing-a-format#names) that the new event doesn't have. If you already have a saved format of that name, you can
 replace it. The one it replaces stays in its list of versions.
 
-**A template** has a purple frame round it when it is open. You can change it in the same way as an event's format, and it has
+**A saved format** has a purple frame round it when it is open. You can change it in the same way as an event's format, and it has
 [versions](#version) of its own. Events you have already built from it don't change, as each has its own copy. **Rename or
 describe** and **Delete** are in the library.
 
-**To send a template to somebody else**, click **Export** in the library. It saves a file, which names no pilots. If somebody
+**To send a saved format to somebody else**, click **Export** in the library. It saves a file, which names no pilots. If somebody
 sends you one, click **Import a file** at the top of the library, or on the page where you start an event's format. Lapstream
 shows you what is in the file before anything is saved. If you already have a format of that name, you can keep both or replace
 yours, and the one you replace stays in its list of versions. A file made with a newer version of Lapstream may need you to
 update yours first.
 
-**A built-in format** has a blue frame, and it can't be changed. **Save a copy** makes a template from it that you can change.
+**A built-in format** has a blue frame, and it can't be changed. **Save a copy** makes a saved format of it that you can change.
 
 Both open with 12 [made-up pilots](./glossary#made-up-pilot) in them, so that you can see who would fly where. Use the **Field
 size** in a [dry run](#dry-run) to try another number.
@@ -1102,7 +1102,7 @@ final, and the pilots they carry move on to the next stage.
 ### Try two turnouts {#turnouts}
 
 When you plan a format you may not know how many pilots will come. **Try two turnouts**, under the [checks](#checks), plays it to
-the end with the fewest you expect and with the most, side by side. It is there while nobody is entered, and for templates and
+the end with the fewest you expect and with the most, side by side. It is there while nobody is entered, and for saved formats and
 built-in formats.
 
 It shows how many races each number takes and how many line-ups nobody flies in, such as the races of a bracket that is too big.

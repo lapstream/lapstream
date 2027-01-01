@@ -26,7 +26,7 @@ async function load(kind, id) {
   if (kind !== "event") {
     const base = apiOf({ kind, id });
     const view = await api.get(base);
-    return { active, view, open: { kind, id, name: view.template.name, base } };
+    return { active, view, open: { kind, id, name: view.about.name, base } };
   }
   const open = eventOpen(id === null || id === active?.id ? active : await api.get(`/api/events/${id}`), active);
   return { active, open, view: open && (await eventView(open.base)) };
@@ -34,7 +34,7 @@ async function load(kind, id) {
 
 // A format as the server evaluates it, the active event's unless `asked` says another (formatAddress.js), reloaded
 // while the page is visible, and the way to change it: every change is a request, and the view
-// it answers with is shown. `open` is whose it is, `{ kind, id, name, base }`, `kind` being active, event, template or
+// it answers with is shown. `open` is whose it is, `{ kind, id, name, base }`, `kind` being active, event, saved or
 // builtin and `base` where the API answers for it: undefined while loading and null with no active event. `active` is the
 // active event, or null, and
 // `live` is null when the event has no format. `refresh` reloads it now, for a change made through another

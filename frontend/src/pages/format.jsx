@@ -15,7 +15,7 @@ import { LiveScoringProvider, useLiveScoringProblems } from "../../components/fo
 import StartDiscipline from "../../components/format/StartDiscipline";
 import StartFormat from "../../components/format/StartFormat";
 import LibraryWindow from "../../components/format/LibraryWindow";
-import useTemplateActions from "../../components/format/useTemplateActions";
+import useSavedFormatActions from "../../components/format/useSavedFormatActions";
 import { ACTIVE_EVENT, addressOf, isEvent, openedBy } from "../../components/format/formatAddress";
 import LastHandChange from "../../components/format/LastHandChange";
 import LineupsBlock, { lineupsId, unfoldLineups } from "../../components/format/LineupsBlock";
@@ -50,7 +50,7 @@ const viewsOf = (search) => [
 ];
 
 // The Format page: what an event is meant to run, designed on the canvas and shown on
-// Preview; the active event's is run from Race control. A template or a built-in format opens here too, with made-up pilots
+// Preview; the active event's is run from Race control. A saved or built-in format opens here too, with made-up pilots
 // in it. Everything shown is the server's evaluation
 // (useFormatView); every change is a request, and the page redraws from the view that comes back.
 // `layout` is the view in the address, and `asked` what it says is open (formatAddress.js). See docs/design/format-graph.md.
@@ -73,7 +73,7 @@ function FormatEditor({ layout, asked }) {
   // The two turnouts asked for, kept while a node one of them names is looked at.
   const [turnouts, setTurnouts] = useState({});
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
-  const { copyBuiltIn, openCopy, saveToLibrary } = useTemplateActions(layout);
+  const { copyBuiltIn, openCopy, saveToLibrary } = useSavedFormatActions(layout);
   // A node the canvas should bring into view, e.g. from a check: { id, at }.
   const [focus, setFocus] = useState(null);
   const [duplicateAsk, setDuplicateAsk] = useState(null);
@@ -154,7 +154,7 @@ function FormatEditor({ layout, asked }) {
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_340px]">
         {library}
         <main className={`min-w-0 self-start rounded-lg bg-card ${frame}`}>
-          <StartFormat eventId={open.id} onBuild={(source) => act(() => api.post(`${base}/template`, source), "Format built")} />
+          <StartFormat eventId={open.id} onBuild={(source) => act(() => api.post(`${base}/build`, source), "Format built")} />
         </main>
         <aside className="self-start rounded-lg bg-card p-3">
           <FormatHeader open={open} active={active} view={null} layout={layout} onLibrary={() => setIsLibraryOpen(true)} />
@@ -216,7 +216,7 @@ function FormatEditor({ layout, asked }) {
     setLineupsAsked(id);
   };
   const startDiscipline = async (source) => {
-    const data = await actInTurn((baseVersion) => api.post(`${base}/template`, { ...source, baseVersion }), (answer) => answer?.note);
+    const data = await actInTurn((baseVersion) => api.post(`${base}/build`, { ...source, baseVersion }), (answer) => answer?.note);
     if (!data) return null;
     setStarting(null);
     showNode(data.edit.nodeIds[0]);

@@ -6,18 +6,18 @@ const { bootServer, callerFor } = require("./testHarness");
 
 const server = bootServer();
 
-// Format templates as files, to send to another race director: written, looked at, and saved in a library that may have
+// Saved formats as files, to send to another race director: written, looked at, and saved in a library that may have
 // the name already. A file comes from somebody else, so it is checked before anything is made of it.
 
 const call = callerFor(server);
 const errorOf = (res) => [res.status, res.body.error?.code];
-const list = async () => (await call("get", "/api/format-templates")).body.data;
+const list = async () => (await call("get", "/api/saved-formats")).body.data;
 const nameOf = async (id) => (await list()).find((t) => t.id === id)?.name;
 
-const copyOf = async (preset) => (await call("post", "/api/format-templates", { preset })).body.data.id;
-const saved = async (id) => ({ ...(await call("get", `/api/format-templates/${id}/file`)).body.data, madeWith: "0.6.1" });
-const look = (file) => call("post", "/api/format-templates/file", { file: typeof file === "string" ? file : JSON.stringify(file) });
-const add = (file, how = {}) => call("post", "/api/format-templates", { file: JSON.stringify(file), ...how });
+const copyOf = async (preset) => (await call("post", "/api/saved-formats", { preset })).body.data.id;
+const saved = async (id) => ({ ...(await call("get", `/api/saved-formats/${id}/file`)).body.data, madeWith: "0.6.1" });
+const look = (file) => call("post", "/api/saved-formats/file", { file: typeof file === "string" ? file : JSON.stringify(file) });
+const add = (file, how = {}) => call("post", "/api/saved-formats", { file: JSON.stringify(file), ...how });
 
 // A file with a change made to it by hand.
 async function changed(change, preset = "tiered-finals") {
@@ -36,7 +36,7 @@ test("every built-in format comes back from a file as it was", async () => {
   }
 });
 
-// The file was saved when FILE_VERSION was 1, and every later version has to be able to read (services/templateFile.js).
+// The file was saved when FILE_VERSION was 1, and every later version has to be able to read (services/formatFile.js).
 test("a file from the first version that had them can still be read", async () => {
   const res = await look(fs.readFileSync(path.join(__dirname, "fixtures", "format-file-1.json"), "utf8"));
   assert.strictEqual(res.status, 200, JSON.stringify(res.body.error));
@@ -44,12 +44,12 @@ test("a file from the first version that had them can still be read", async () =
   assert.deepStrictEqual([name, madeWith, sessions, disciplines], ["Two disciplines", "0.6.1", ["5-inch Practice", "Tinywhoop Qualifying", "Tinywhoop Brackets"], 2]);
 });
 
-test("a template's sessions can take turns, which it keeps in a file and in what is copied from it", async () => {
+test("a saved format's sessions can take turns, which it keeps in a file and in what is copied from it", async () => {
   const id = await copyOf("class-split");
-  const frames = (await call("get", `/api/format-templates/${id}/format`)).body.data.graph.frames.map((f) => f.id);
-  const [finals, added] = [frames.at(-1), (await call("post", `/api/format-templates/${id}/format/edits`, { op: "addSession", name: "Open Finals" })).body.data.edit.frameId];
+  const frames = (await call("get", `/api/saved-formats/${id}/format`)).body.data.graph.frames.map((f) => f.id);
+  const [finals, added] = [frames.at(-1), (await call("post", `/api/saved-formats/${id}/format/edits`, { op: "addSession", name: "Open Finals" })).body.data.edit.frameId];
   const edit = { op: "setTurns", session: added, others: [finals], by: "race" };
-  const set = await call("post", `/api/format-templates/${id}/format/edits`, edit);
+  const set = await call("post", `/api/saved-formats/${id}/format/edits`, edit);
   assert.strictEqual(set.status, 200, JSON.stringify(set.body.error));
   const turns = [{ sessions: [finals, added], by: "race" }];
   const file = await saved(id);
@@ -79,8 +79,8 @@ test("a taken name is refused until the user keeps both or replaces theirs", asy
 
   const replaced = (await add(file, { replace: true })).body.data;
   assert.strictEqual(replaced.id, id);
-  assert.strictEqual(replaced.templates.find((t) => t.id === id).description, "Somebody else's.");
-  const versions = (await call("get", `/api/format-templates/${id}/format/versions`)).body.data;
+  assert.strictEqual(replaced.savedFormats.find((t) => t.id === id).description, "Somebody else's.");
+  const versions = (await call("get", `/api/saved-formats/${id}/format/versions`)).body.data;
   assert.deepStrictEqual(versions.map((v) => v.note), ["Imported from a file", "Copied from the built-in format"]);
 });
 
@@ -91,7 +91,7 @@ test("a file from a newer Lapstream, or that isn't a format, is refused with the
   for (const text of ["", "not JSON", "null", "[]", "{}", '{"lapstreamFormat":1,"madeWith":"0.6.1","name":"Empty"}']) {
     assert.deepStrictEqual([text, ...errorOf(await look(text))], [text, 400, "NOT_A_FORMAT"]);
   }
-  assert.deepStrictEqual(errorOf(await call("post", "/api/format-templates/file", {})), [400, "NOT_A_FORMAT"]);
+  assert.deepStrictEqual(errorOf(await call("post", "/api/saved-formats/file", {})), [400, "NOT_A_FORMAT"]);
 });
 
 test("a file that would break a page or stop the server is refused, and nothing is saved", async () => {

@@ -19,7 +19,7 @@ async function flownQualifying(name) {
   const pilots = (await makePilots(server, Array.from({ length: 12 }, (_, i) => `${name}${i + 1}`))).map((pilot) => pilot.id);
   const base = `/api/events/${eventId}/format`;
   await call("patch", `/api/events/${eventId}/entrants`, { enter: pilots.map((pilotId) => ({ pilotId })) });
-  await call("post", `${base}/template`, { preset: "tiered-finals" });
+  await call("post", `${base}/build`, { preset: "tiered-finals" });
   const view = async () => (await call("get", base)).body.data;
   const qualifyingSlots = (await view()).evaluation.runningOrder.slots.filter((slot) => slot.group === "qualifying" && slot.round === 1);
   const heats = [];

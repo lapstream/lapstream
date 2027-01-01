@@ -345,7 +345,7 @@ function withTeamStandings(inputs, pilots, { members, ...settings }) {
 }
 
 // The event's format as raceStore.getBoardInputs hands it to the boards: the championship
-// template, six to a qualifying heat in id order, each pilot's window flown in round one, and
+// format, six to a qualifying heat in id order, each pilot's window flown in round one, and
 // qualifying still running, so its ranking is the live board.
 function qualifyingInputs(pilots, totalsByPilot, scoringLaps, finals) {
   const ids = pilots.map((pilot) => Number(pilot.id));

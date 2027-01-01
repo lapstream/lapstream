@@ -7,20 +7,20 @@ const { inBlocks } = require("./formatEngine/turns");
 const { turnsView } = require("./formatEngine/turnViews");
 const { validateGraph } = require("./formatEngine/validate");
 const { FormatError } = require("./formatError");
-const { ONLY_DISCIPLINE, builtIn, freeName, isNameTaken, savedTemplate, summaryOf, withoutHandDraws } = require("./formatLibrary");
+const { ONLY_DISCIPLINE, builtIn, freeName, isNameTaken, savedFormat, summaryOf, withoutHandDraws } = require("./formatLibrary");
 const { dryRunParams, edited, evaluatedView, placeAmong, placedAsNow, playForward, sessionName, wholePositions, withFrameAt } = require("./formatViews");
 const { USUAL_FIELD, enterMadeUp, unracedState } = require("./madeUpPilots");
-const { fileOf, guarded, readTemplateFile } = require("./templateFile");
+const { fileOf, guarded, readFormatFile } = require("./formatFile");
 const { compareTurnouts } = require("./turnouts");
 
-// The library's formats (formatLibrary.js) opened on the Format page: a template is looked at, tried and edited there as an
-// event's format is, and a built-in one looked at and tried.
+// The library's formats (formatLibrary.js) opened on the Format page: a saved format is looked at, tried and edited
+// there as an event's format is, and a built-in one looked at and tried.
 
-// A template's graph as the engine takes one, with `field` made-up pilots entered and the line-ups its draws make for them:
-// `{ graph, disciplines, classes, state }`. The engine leaves out a frame that has no session, so each is given a number
-// to stand for one.
-function entering(raceStore, template, field, seed) {
-  const { disciplines = ONLY_DISCIPLINE, classes = [], ...graph } = template;
+// A saved format's graph as the engine takes one, with `field` made-up pilots entered and the line-ups its draws make
+// for them: `{ graph, disciplines, classes, state }`. The engine leaves out a frame that has no session, so each is
+// given a number to stand for one.
+function entering(raceStore, format, field, seed) {
+  const { disciplines = ONLY_DISCIPLINE, classes = [], ...graph } = format;
   const frames = inBlocks(graph, graph.frames || []).map((frame, i) => ({ ...frame, sessionId: i + 1 }));
   const rules = { scoringLaps: raceStore.resolveGroupFormat(null, null).scoringLaps, eventRules: NEW_EVENT_RULES, sessionNames: Object.fromEntries(frames.map((f) => [f.id, f.label])) };
   const state = unracedState(enterMadeUp(field, { disciplines, classes }), seed, rules);
@@ -28,13 +28,13 @@ function entering(raceStore, template, field, seed) {
 }
 
 // The other way round: what is saved of a format opened by `entering`.
-function templateGraph({ graph, disciplines, classes }) {
+function graphToSave({ graph, disciplines, classes }) {
   const frames = graph.frames.map((frame) => ({ ...frame, sessionId: null }));
   return { ...graph, frames, ...(disciplines === ONLY_DISCIPLINE ? {} : { disciplines }), ...(classes.length ? { classes } : {}) };
 }
 
-// Changes what an event's session has of its own, and a template keeps in the format: its name and its `place` in the
-// running order. Answers the graph with a note of what changed, and the rest of `set`.
+// Changes what an event's session has of its own, and a saved format keeps in the format: its name and its `place` in
+// the running order. Answers the graph with a note of what changed, and the rest of `set`.
 function withSessionFields(graph, frame, { name, place, ...rest }) {
   const notes = [];
   let { frames } = graph;
@@ -51,7 +51,7 @@ function withSessionFields(graph, frame, { name, place, ...rest }) {
   return { graph: { ...graph, frames }, notes, rest };
 }
 
-// `value` as the name of a template's session, `frame` or a new one, refused where another has it.
+// `value` as the name of a saved format's session, `frame` or a new one, refused where another has it.
 function unusedSessionName(graph, value, frame = null) {
   const name = sessionName(value);
   const isTaken = graph.frames.some((f) => f !== frame && f.label.toLowerCase() === name.toLowerCase());
@@ -59,8 +59,8 @@ function unusedSessionName(graph, value, frame = null) {
   return name;
 }
 
-// One edit of a template's opened graph, as formatEngine/edits.js answers it.
-function editedTemplate({ graph, disciplines }, edit) {
+// One edit of a saved format's opened graph, as formatEngine/edits.js answers it.
+function editedFormat({ graph, disciplines }, edit) {
   const context = { disciplines, sessionNames: Object.fromEntries(graph.frames.map((f) => [f.id, f.label])) };
   if (edit.op === "addSession") {
     const name = unusedSessionName(graph, edit.name);
@@ -70,7 +70,7 @@ function editedTemplate({ graph, disciplines }, edit) {
   }
   const frame = edit.op === "updateSession" ? graph.frames.find((f) => f.id === edit.session) : null;
   if (!frame || !edit.set) return edited(graph, edit, context);
-  if ("raceType" in edit.set) throw new FormatError("A template doesn't keep a session's race type. Choose it in the event.", 400, "BAD_VALUE");
+  if ("raceType" in edit.set) throw new FormatError("A saved format doesn't keep a session's race type. Choose it in the event.", 400, "BAD_VALUE");
   const { graph: named, notes, rest } = withSessionFields(graph, frame, edit.set);
   if (!Object.keys(rest).length && notes.length) return { graph: named, note: notes.join(". ") };
   const result = edited(named, { ...edit, set: rest }, context);
@@ -88,7 +88,7 @@ function viewOf(raceStore, { about, format }, result) {
   const turns = turnsView(result.graph, result.ev, result.state);
   return {
     ...evaluatedView(raceStore, { ...result, format }),
-    template: about,
+    about,
     eventId: null,
     ownTiming: false,
     undo: null,
@@ -113,12 +113,13 @@ function viewOf(raceStore, { about, format }, result) {
 }
 
 // What the admin API does with a format opened from the library, as formatService.js does with an event's.
-function createTemplateService({ raceStore }) {
-  // The saved template `id`, or the built-in format `preset`, opened with `field` made-up pilots, with `about`, what it is.
+function createSavedFormatService({ raceStore }) {
+  // The saved format `id`, or the built-in format `preset`, opened with `field` made-up pilots, with `about`, what it
+  // is.
   function opened({ id = null, preset = null }, field = USUAL_FIELD) {
-    const { name, description = null, graph, version = null, note = null, savedAt = null } = preset === null ? savedTemplate(raceStore, id) : builtIn(preset);
+    const { name, description = null, graph, version = null, note = null, savedAt = null } = preset === null ? savedFormat(raceStore, id) : builtIn(preset);
     const about = { id, preset, name, description };
-    return { about, format: { version, note, createdAt: savedAt }, ...entering(raceStore, graph, field, `template:${preset ?? id}`) };
+    return { about, format: { version, note, createdAt: savedAt }, ...entering(raceStore, graph, field, `library:${preset ?? id}`) };
   }
 
   function view(source) {
@@ -141,43 +142,43 @@ function createTemplateService({ raceStore }) {
   // One compared at two turnouts.
   const turnoutsView = (source, query) => compareTurnouts(query, (params) => played(source, params));
 
-  // Saves a template's next version, once it is checked as an event's format is (formatService.js, saveGraph).
+  // Saves a saved format's next version, once it is checked as an event's format is (formatService.js, saveGraph).
   function saveVersion(id, open, { baseVersion = null, note }) {
     const { graph, disciplines, state } = open;
     const errors = validateGraph(graph, { sessionIds: graph.frames.map((f) => f.sessionId), disciplines });
     if (errors.length) throw new FormatError(errors.join(" "), 400, "INVALID_FORMAT");
     refuseLoop(graph, state);
     const fitted = fitLineups(graph, state);
-    return raceStore.saveTemplateVersion(id, templateGraph({ ...open, graph: fitted.graph }), { baseVersion, note: [note, ...fitted.notes].join(". ") });
+    return raceStore.addSavedFormatVersion(id, graphToSave({ ...open, graph: fitted.graph }), { baseVersion, note: [note, ...fitted.notes].join(". ") });
   }
 
   // A structural edit, as formatService.js's editStructure, and answering the same.
   function edit(id, asked) {
     const open = opened({ id });
-    const { graph, note, nodeId = null, nodeIds = null, frameId = null } = editedTemplate(open, asked);
+    const { graph, note, nodeId = null, nodeIds = null, frameId = null } = editedFormat(open, asked);
     return { version: saveVersion(id, { ...open, graph }, { baseVersion: asked.baseVersion, note }), nodeId, nodeIds, frameId };
   }
 
   // Goes back to an old version by saving it again as the newest.
   function restoreVersion(id, version, baseVersion) {
-    const now = savedTemplate(raceStore, id);
-    const old = raceStore.getTemplateVersion(id, Number(version));
+    const now = savedFormat(raceStore, id);
+    const old = raceStore.getSavedFormatVersion(id, Number(version));
     if (!old) throw new FormatError("That version doesn't exist.", 404, "NOT_FOUND");
-    const open = entering(raceStore, placedAsNow(old.graph, now.graph), USUAL_FIELD, `template:${id}`);
+    const open = entering(raceStore, placedAsNow(old.graph, now.graph), USUAL_FIELD, `library:${id}`);
     return saveVersion(id, open, { baseVersion, note: `Went back to version ${old.version}` });
   }
 
   // Moves nodes on the canvas. Not a version.
   function moveNodes(id, positions) {
-    savedTemplate(raceStore, id);
-    raceStore.moveTemplateNodes(id, wholePositions(positions));
+    savedFormat(raceStore, id);
+    raceStore.moveSavedFormatNodes(id, wholePositions(positions));
   }
 
-  // The template in a file, opened as a saved one is, which is also the last check that it can be.
+  // The format in a file, opened as a saved one is, which is also the last check that it can be.
   function openedFile(text) {
-    const file = readTemplateFile(text);
+    const file = readFormatFile(text);
     return guarded(() => {
-      const { graph, state } = entering(raceStore, file.graph, USUAL_FIELD, "template:file");
+      const { graph, state } = entering(raceStore, file.graph, USUAL_FIELD, "library:file");
       refuseLoop(graph, state);
       const about = { id: null, preset: null, name: file.name, description: file.description };
       const format = { version: null, note: null, createdAt: null };
@@ -185,24 +186,25 @@ function createTemplateService({ raceStore }) {
     });
   }
 
-  // What a file holds, for the user to look at before it is saved: `isTaken` is whether a template has its name already.
+  // What a file holds, for the user to look at before it is saved: `isTaken` is whether a saved format has its name
+  // already.
   function lookAtFile(text) {
     const { file, view: opening } = openedFile(text);
     const { name, description, madeWith, graph } = file;
     return { name, description, madeWith, ...summaryOf(graph), isTaken: isNameTaken(raceStore, name), view: opening };
   }
 
-  // Saves the template in a file and answers its id. Where another has its name it is refused, unless `replace` makes it that
-  // one's next version or `keepBoth` gives it a name of its own.
+  // Saves the format in a file and answers its id. Where another has its name it is refused, unless `replace` makes it
+  // that one's next version or `keepBoth` gives it a name of its own.
   function importFile(text, { replace = false, keepBoth = false } = {}) {
     const { name, description, graph } = openedFile(text).file;
     const under = keepBoth ? freeName(raceStore, (i) => (i === 1 ? name : `${name} (${i})`)) : name;
-    return raceStore.saveFormatTemplate(under, graph, { replace, note: "Imported from a file", description });
+    return raceStore.saveFormatAs(under, graph, { replace, note: "Imported from a file", description });
   }
 
-  const exportFile = (id) => fileOf(savedTemplate(raceStore, id));
+  const exportFile = (id) => fileOf(savedFormat(raceStore, id));
 
   return { view, dryRunView, turnoutsView, edit, restoreVersion, moveNodes, lookAtFile, importFile, exportFile };
 }
 
-module.exports = { createTemplateService };
+module.exports = { createSavedFormatService };

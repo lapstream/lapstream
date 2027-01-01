@@ -3,7 +3,7 @@ import { Button } from "../ui/button";
 import { apiOf } from "./formatAddress";
 import { About, Picture, Sessions } from "./FormatSummary";
 import { ImportedFile } from "./ImportFile";
-import { TemplateQuestions, useTemplateQuestions } from "./TemplateQuestions";
+import { BuildQuestions, useBuildQuestions } from "./BuildQuestions";
 import { api } from "@/lib/api";
 
 const FIELD = "w-full rounded-md bg-field px-2 text-sm text-foreground ring-1 ring-inset ring-secondary";
@@ -95,7 +95,7 @@ function PictureOf({ item }) {
 
 // What can be done with the format picked: `use` first, then what is done to the format itself.
 function Buttons({ item, library, useIt, isReady, asking, onAsk, onCopy }) {
-  const own = item.kind === "template";
+  const own = item.kind === "saved";
   if (asking === "delete") {
     return (
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -141,8 +141,8 @@ function Picked({ item, library, use, onCopy }) {
   const [asking, setAsking] = useState(null);
   const [isRunning, setIsRunning] = useState(false);
   const { eventId = null, discipline = null } = use;
-  const source = eventId === null ? null : { ...(item.kind === "template" ? { templateId: item.id } : { preset: item.id }), ...(discipline && { discipline }) };
-  const asked = useTemplateQuestions(eventId, source);
+  const source = eventId === null ? null : { ...(item.kind === "saved" ? { savedFormatId: item.id } : { preset: item.id }), ...(discipline && { discipline }) };
+  const asked = useBuildQuestions(eventId, source);
   const run = async () => {
     setIsRunning(true);
     // One refused may be for a class or discipline changed since the questions were asked.
@@ -153,7 +153,7 @@ function Picked({ item, library, use, onCopy }) {
   return (
     <>
       <About name={item.name} text={item.description} />
-      {source && <TemplateQuestions asked={asked} />}
+      {source && <BuildQuestions asked={asked} />}
       <Buttons item={item} library={library} useIt={{ label: use.label, run }} isReady={!isRunning && (!source || asked.isReady)} asking={asking} onAsk={setAsking} onCopy={onCopy} />
       <PictureOf item={item} />
       <Sessions names={item.sessions} />
@@ -161,18 +161,18 @@ function Picked({ item, library, use, onCopy }) {
   );
 }
 
-// The format library: the user's own templates and the built-in formats, to find one by name or description, look at it,
-// and do something with it. `library` is useFormatLibrary's. `use` is its first button: `label`, and `run(item)`, or with an
-// `eventId`, `run(source)` for building that event's format, which first asks what the event needs answered
-// (TemplateQuestions.jsx), `discipline` being the one it is for if not all of them. `first` is the key of the format picked to
-// begin with. A file being imported (ImportFile.jsx) shows in place of the format picked, until it is added or another is
-// picked. `onCopied(id)` is told of a built-in one copied, which is otherwise picked. `autoFocus` puts
-// the cursor in the search.
+// The format library: the user's own saved formats and the built-in formats, to find one by name or description, look
+// at it, and do something with it. `library` is useFormatLibrary's. `use` is its first button: `label`, and
+// `run(item)`, or with an `eventId`, `run(source)` for building that event's format, which first asks what the event
+// needs answered (BuildQuestions.jsx), `discipline` being the one it is for if not all of them. `first` is the key of
+// the format picked to begin with. A file being imported (ImportFile.jsx) shows in place of the format picked, until it
+// is added or another is picked. `onCopied(id)` is told of a built-in one copied, which is otherwise picked.
+// `autoFocus` puts the cursor in the search.
 export default function FormatLibrary({ library, use, first = null, onCopied = null, autoFocus = false }) {
   const [typed, setTyped] = useState("");
   const [pickedKey, setPickedKey] = useState(first);
   if (!library.mine || !library.builtIn) return <p className="p-4 text-sm text-muted-foreground">Loading...</p>;
-  // A template with races for several disciplines can't be for one of them.
+  // A saved format with races for several disciplines can't be for one of them.
   const mine = library.mine.filter((item) => !use.discipline || item.disciplines < 2);
   const all = [...mine, ...library.builtIn];
   const picked = all.find((item) => item.key === pickedKey) ?? all[0];
@@ -180,7 +180,7 @@ export default function FormatLibrary({ library, use, first = null, onCopied = n
     const id = await library.copy(picked);
     if (id === null) return;
     if (onCopied) onCopied(id);
-    else setPickedKey(`template:${id}`);
+    else setPickedKey(`saved:${id}`);
   };
   const pick = (key) => {
     library.closeFile();
@@ -201,7 +201,7 @@ export default function FormatLibrary({ library, use, first = null, onCopied = n
       />
       <div className="flex min-w-0 flex-col gap-2.5 px-4 py-3.5 md:min-h-[520px]">
         {library.file ? (
-          <ImportedFile library={library} isForOne={Boolean(use.discipline)} onAdded={(id) => setPickedKey(`template:${id}`)} />
+          <ImportedFile library={library} isForOne={Boolean(use.discipline)} onAdded={(id) => setPickedKey(`saved:${id}`)} />
         ) : (
           picked && <Picked key={picked.key} item={picked} library={library} use={use} onCopy={copy} />
         )}

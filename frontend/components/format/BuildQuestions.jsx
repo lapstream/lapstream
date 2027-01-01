@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 
 // What building from `source` asks about the event's disciplines and classes, and will change there, with the answers so
 // far, by the question's id. `match` is null until the server has said; `reload` asks it again.
-export function useTemplateQuestions(eventId, source) {
+export function useBuildQuestions(eventId, source) {
   const query = source && new URLSearchParams(source).toString();
   // By query, so an answer that comes late can't be taken for the format picked since.
   const [found, setFound] = useState({});
@@ -14,7 +14,7 @@ export function useTemplateQuestions(eventId, source) {
     let match = null;
     let error = null;
     try {
-      match = await api.get(`/api/events/${eventId}/format/template?${query}`);
+      match = await api.get(`/api/events/${eventId}/format/build?${query}`);
     } catch (e) {
       error = e.message;
     }
@@ -31,7 +31,7 @@ export function useTemplateQuestions(eventId, source) {
 }
 
 // The questions a format asks before it is built, and what building it changes in the event.
-export function TemplateQuestions({ asked }) {
+export function BuildQuestions({ asked }) {
   const { match, error, answers, answer } = asked;
   if (error) return <p className="text-sm text-destructive">{error}</p>;
   if (!match?.questions.length && !match?.notes.length) return null;

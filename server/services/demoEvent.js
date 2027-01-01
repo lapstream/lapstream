@@ -95,7 +95,7 @@ function createDemoEvent({ raceStore, formatService, raceLogDir }) {
     const teams = ensureTeams(raceStore);
     const entrants = ensurePilots(raceStore, teams);
     createEntrantsService({ raceStore, formatService }).change(event.id, { enter: entrants.map((pilotId) => ({ pilotId })) });
-    formatService.createFromTemplate(event.id, { preset: PRESET });
+    formatService.buildFrom(event.id, { preset: PRESET });
     formatService.editStructure(event.id, { op: "updateNode", node: "finals", set: { timeLimitSeconds: FINAL_LIMIT_SECONDS } });
     addFirstRound({ raceStore, raceLogDir }, event.id, entrants);
     return { event: raceStore.getEvent(event.id), pilotIds: entrants, teamIds: teams.map((team) => team.id) };

@@ -3,9 +3,9 @@
 **Status:** built ([the order](#the-order-to-build-it)). Entrants are stored with the
 event and entered on the Events page, with or without a format, before racing starts or after, and the event's disciplines
 and classes are set there too. An event can have several results, and a
-template's disciplines and classes are matched to the event's. Changes made to line-ups by hand are the event's as well, and
+saved format's disciplines and classes are matched to the event's. Changes made to line-ups by hand are the event's as well, and
 are made on Preview, with an Undo.
-Any event's format, a template or a built-in one can be opened, and pilots can have a usual class and categories. Sessions can
+Any event's format, a saved one or a built-in one can be opened, and pilots can have a usual class and categories. Sessions can
 [take turns](#taking-turns).
 
 ## The problem
@@ -18,7 +18,7 @@ on the format's Entrants node, and hand changes to line-ups on its Draw nodes. S
   made since along with the rule it was meant to undo. It was refused only where it would change a line-up that
   has raced.
 - Entering a late pilot saved a new version of the format, though no rule changed.
-- Saving a template and dry-running a made-up field both had to take the pilots out first.
+- Saving a format by name and dry-running a made-up field both had to take the pilots out first.
 - A format couldn't be built on the Format page until a pilot was ticked, and pilots couldn't be entered for an event
   that isn't active.
 - Open practice has no list to give: people turn up all evening.
@@ -47,7 +47,7 @@ on the format's Entrants node, and hand changes to line-ups on its Draw nodes. S
    line-ups stay empty, and which checks fail at only one of them. It builds on the dry run's Field size, and is
    offered where nobody is entered. The two numbers are only for trying it out: they aren't saved in the format,
    and never refuse a pilot or raise a check.
-7. **Any event's format, and any template, can be opened and edited without making an event active.** Racing still
+7. **Any event's format, and any saved format, can be opened and edited without making an event active.** Racing still
    follows the one active event, so that results and overlays can't go to the wrong place. How is
    [below](#opening-other-formats).
 
@@ -87,7 +87,7 @@ Tinywhoop can't race a 7-inch. It is like the 100 m and the marathon at one athl
 there is one sign-up list, and each pilot is ticked for every discipline they fly in.
 
 - **Each has its own path** from its output on the Entrants node: its own heats, scoring, finals and board, and
-  it can be started from a template of its own. To the user that is a format for each discipline. It is stored as one, so
+  it can be started from a saved format of its own. To the user that is a format for each discipline. It is stored as one, so
   that they can share a running order and a combined table.
 - **A pilot in two disciplines goes down both paths.** Disciplines never fly together, so nothing has to split them later.
 - **The best all-rounder** comes from the Combined points node, which exists: each discipline's ranking has
@@ -139,21 +139,21 @@ result when only 5 pilots enter it, by leaving the Class filter out of that disc
   is 17th.
 - **The all-rounder table is an optional extra,** made from whichever results the organiser wants to count.
 
-### Starting from a template
+### Starting from a saved format
 
-A template names no pilots, but its Class filters name classes, and one saved from an event with several disciplines
-names those. **They are matched to the event's when the template is loaded.** The same names pair up by themselves, and
+A saved format names no pilots, but its Class filters name classes, and one saved from an event with several disciplines
+names those. **They are matched to the event's when the saved format is used.** The same names pair up by themselves, and
 the user is asked only about the rest:
 
-- **A class of the event's that the template doesn't have:** which of the template's classes its pilots go with. For an
-  event with Elite, Pro and Sport and a template with Pro and Sport, that is one question, where Elite goes. It also says that Elite can
+- **A class of the event's that the saved format doesn't have:** which of the saved format's classes its pilots go with. For an
+  event with Elite, Pro and Sport and a saved format with Pro and Sport, that is one question, where Elite goes. It also says that Elite can
   have races of their own, added on the canvas once the format is built.
-- **An event that is still Open for everyone** takes the template's classes, and its pilots then need sorting into them.
-- **A discipline of the template's that the event doesn't have:** which of the event's it is, or whether to add it. An
-  event with one discipline takes the template's names, and everyone entered so far is in the first of them.
-- **A template with no classes** asks nothing. Everyone races together and keeps their class.
-- **A template for one discipline** needn't name it: the user chooses which of the event's disciplines it is for, so one
-  template can run both 5-inch and Tinywhoop.
+- **An event that is still Open for everyone** takes the saved format's classes, and its pilots then need sorting into them.
+- **A discipline of the saved format's that the event doesn't have:** which of the event's it is, or whether to add it. An
+  event with one discipline takes the saved format's names, and everyone entered so far is in the first of them.
+- **A saved format with no classes** asks nothing. Everyone races together and keeps their class.
+- **A saved format for one discipline** needn't name it: the user chooses which of the event's disciplines it is for, so one
+  saved format can run both 5-inch and Tinywhoop.
 
 ### Categories
 
@@ -177,22 +177,22 @@ Everything opens in the one Format page. The look is settled in a clickable mock
   Under them are buttons for the format library and for saving this format to it. The Events page has a Format button for
   each event. Format in the main navigation always opens the active event's.
 - **What isn't the active event's is marked without taking up room:** a coloured frame round the canvas or Preview, and
-  a label beside the name (Not active, Template or Built-in). For another event, a line says which event the races and
+  a label beside the name (Not active, Saved format or Built-in). For another event, a line says which event the races and
   overlays use, with a button to go to it.
-- **The side column gets shorter, not longer.** The version is one line, Save as template moves into the menu, and the
+- **The side column gets shorter, not longer.** The version is one line, Save by name moves into the menu, and the
   checks are plain rows, not a card each.
-- **A template has a version history,** as an event's format has. Its changes save as they are made, and today nothing
+- **A saved format has a version history,** as an event's format has. Its changes save as they are made, and today nothing
   could take one back.
-- **A built-in format opens but can't be changed.** Saving a copy makes a template to edit.
+- **A built-in format opens but can't be changed.** Saving a copy makes one to edit.
 
 ### The format library
 
-**The library is the user's own templates and the built-in formats,** kept on their computer. It opens over the page,
+**The library is the user's own saved formats and the built-in formats,** kept on their computer. It opens over the page,
 as Saved tracks does on Track: the names down one side, and beside them the chosen one's picture and what it is for.
 
 - **An event with no format starts from the same library,** in place of the cards there now. Nobody has to be ticked first.
-- **A template can have a short description,** as a name such as "Club night" says little once templates come from others.
-- **Export saves one template as a file,** which names no pilots.
+- **A saved format can have a short description,** as a name such as "Club night" says little once formats come from others.
+- **Export puts one in a file,** which names no pilots.
 - **Import shows what a file holds before adding it.** Where the name is taken, the user keeps both or replaces their
   own. A file from a newer Lapstream is refused, with the reason.
 
@@ -249,7 +249,7 @@ racing is the same, and it can be reorganised for the next event.
 - **Loosening what one session can hold,** such as two brackets that alternate, in place of sessions taking turns. Pro and
   Sport would still share one stop button and one set of locked results.
 - **A bar across the top of the page saying it isn't the active event's.** It would push the canvas down.
-- **A page of its own for templates and other events' formats.** That makes two places to edit a format, to be kept the same.
+- **A page of its own for saved formats and other events' formats.** That makes two places to edit a format, to be kept the same.
 - **"Race type" for a discipline.** It is already a session's setting, for individual or team races.
 - **"Drone type" for a discipline.** Two competitions can be flown with the same drone.
 - **Copying the entrants into the format when the event is finalised or its first race is staged.** Late pilots
@@ -271,7 +271,7 @@ racing is the same, and it can be reorganised for the next event.
   even where the organiser only wants a winner of each.
 - **Events with no classes, and pilots with none.** Open for everyone does the same job, is a term racers know from
   other systems, and leaves no pilot without a class to explain.
-- **A template's classes replacing the event's, or loading as they are for the checks to flag.** The first throws away
+- **A saved format's classes replacing the event's, or loading as they are for the checks to flag.** The first throws away
   classes already given to pilots. The second leaves the user to work out why every pilot left by Other classes.
 - **Joining an old format's Entrants nodes into one list, or asking about them during the upgrade.** The first sends
   everyone down every wire. The second is a screen hardly anyone would see.
@@ -281,7 +281,7 @@ racing is the same, and it can be reorganised for the next event.
   choice to show it, and a second question would be in the way each time. The leaderboard's names are on the stream anyway.
 - **One idea for all three groupings.** A pilot can fly in several disciplines but has one class, and a category never
   changes who races whom.
-- **Having no active event.** It was wanted only as a way to reach templates, which 7 gives.
+- **Having no active event.** It was wanted only as a way to reach saved formats, which 7 gives.
 
 ## The order to build it
 
@@ -302,19 +302,19 @@ racing is the same, and it can be reorganised for the next event.
       alone says nothing. A usual class to fill in came with step 4.
    6. The [results](#results), and the built-in format's classes. **Built** ([`format-graph.md`](../design/format-graph.md),
       "An event has as many results as it needs").
-   7. Matching a [template's](#starting-from-a-template) classes and disciplines. **Built**
-      (`server/services/templateMatch.js`).
-   8. Starting each discipline after the first from a template of its own. **Built** ([`format-graph.md`](../design/format-graph.md),
+   7. Matching a [saved format's](#starting-from-a-saved-format) classes and disciplines. **Built**
+      (`server/services/formatMatch.js`).
+   8. Starting each discipline after the first from a saved format of its own. **Built** ([`format-graph.md`](../design/format-graph.md),
       "Each discipline can start from a format of its own").
 2. Hand changes move to the event, and are made on Preview (4 and 5). **Built** ([`format-graph.md`](../design/format-graph.md),
    "Changes made by hand belong to the event", `server/services/handEdits.js`, migration 103).
-3. [Opening other events' formats and templates](#opening-other-formats) (7), with the format library, and trying two
+3. [Opening other events' formats and saved ones](#opening-other-formats) (7), with the format library, and trying two
    turnouts (6). In parts:
    1. Opening any event's format, and the shorter side column. **Built** ([`format-graph.md`](../design/format-graph.md),
       "Any event's format can be opened").
-   2. Opening templates and built-in formats, with [the library](#the-format-library) and a template's versions. **Built**
-      ([`format-graph.md`](../design/format-graph.md), "Templates and built-in formats open on the same page").
-   3. Import and export. **Built** ([`format-graph.md`](../design/format-graph.md), "A template can be sent as a file").
+   2. Opening saved and built-in formats, with [the library](#the-format-library) and a saved format's versions. **Built**
+      ([`format-graph.md`](../design/format-graph.md), "Saved and built-in formats open on the same page").
+   3. Import and export. **Built** ([`format-graph.md`](../design/format-graph.md), "A saved format can be sent as a file").
    4. The two turnouts. **Built** ([`format-graph.md`](../design/format-graph.md), "A format can be tried at two turnouts").
 4. Usual classes, then [categories](#categories). Nothing else waits for them. Usual classes are **built** (`giveUsualClasses` in
    `server/services/entrantGroups.js`, migration 105): matched by name, whatever the capitals, and never in place of a class already given

@@ -61,7 +61,7 @@ test("deal: in order, snake, bracket seeding and a repeatable random draw", () =
   assert.deepStrictEqual(deal("random", 6, [6, 0, 0, 0, 0], mulberry32(7)).rest, []);
 });
 
-// The British Championships hand draw (5, 5, 5, 4, 4) made random, as a template makes it: no
+// The British Championships hand draw (5, 5, 5, 4, 4) made random, as saving the format makes it: no
 // heat is left empty to hold up the running order.
 test("a random qualifying draw spreads its spare seats across the heats", () => {
   const { ev, checks } = evaluateFormat(championship({ hand: null }), {});
@@ -382,7 +382,7 @@ test("checks: an unwired output, a fork, too many pilots and a loop are all caug
   assert.ok(checks.some((c) => c.code === "loop" && c.level === "bad"));
 });
 
-test("validateGraph accepts the template and names what is wrong with a broken graph", () => {
+test("validateGraph accepts the championship and names what is wrong with a broken graph", () => {
   const graph = championship();
   assert.deepStrictEqual(validateGraph(graph, { sessionIds: [1, 2] }), []);
 

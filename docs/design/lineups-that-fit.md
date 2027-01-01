@@ -146,7 +146,7 @@ when the others have three.
 | MultiGP, FAI | Enough for everyone, spread evenly | The bracket, unchanged |
 | Heads-up knockout, Practice | Unchanged | Unchanged |
 
-Events that already have a format, and saved templates, keep theirs as they are.
+Events that already have a format, and saved formats, keep theirs as they are.
 
 ## Other things it allows
 

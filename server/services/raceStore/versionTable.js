@@ -1,7 +1,7 @@
 const { refusal } = require("./namedTable");
 
-// The saved versions of a format graph, one row of `table` each, numbered from 1 for each owner: an event or a template,
-// whose id is in the column `owner`.
+// The saved versions of a format graph, one row of `table` each, numbered from 1 for each owner: an event or a saved
+// format, whose id is in the column `owner`.
 function createVersionTable({ run, get, query, transaction }, table, owner) {
   const parse = (row) => (row ? { [owner]: row[owner], version: row.version, graph: JSON.parse(row.graph), note: row.note, createdAt: row.createdAt } : null);
   const numberOf = (id) => get(`SELECT MAX(version) AS version FROM ${table} WHERE ${owner} = @id`, { id })?.version ?? 0;
