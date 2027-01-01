@@ -443,13 +443,14 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   recorded anew and kept outside the repo, and `record` should refuse a capture with no race
   frame in it rather than pass. Until then, `replay:ingest mock` races a built-in format
   through the feed ingest and commentary, with made-up races.
-- **P2** — **Electron-builder's own dependencies, and what holds them back.** `npm audit` in
-  `electron/` reports `tar` (high: symlink escapes on extraction, among others) and `minimatch`
-  (moderate, GHSA-g3hv-75wg-m249) inside electron-builder 26's chain. Build tooling on our own
-  machine, not shipped (`npm audit --omit=dev` is clean), but electron-builder is already its
-  latest 26.x and `npm audit fix --force` would drop it to 24. A newer version once didn't work with
-  something else, details lost: find what that was, then try npm `overrides` for `tar` and `minimatch`, or whatever electron-builder's next release brings,
-  and check `npm run dist` and `npm run test:packaged` still pass.
+- **P3** — **On hold** — **Electron-builder's own dependencies.** `npm audit` in `electron/`, and GitHub's
+  Dependabot alerts, report `tar` (high: symlink escapes on extraction, among others) and `minimatch`
+  (moderate) inside electron-builder 26's chain. We wait for a stable electron-builder that uses the
+  fixed versions, as the alphas of 27 do, rather than force them with npm `overrides`: it is build
+  tooling on our own machine and none of it ships (`npm audit --omit=dev` is clean), and a newer
+  version once didn't work with something else, details lost. `npm audit fix --force` would drop it
+  to 24. When 27 is stable, update, and check `npm run dist` and `npm run test:packaged` on Windows
+  and Linux. If one of these faults ever reaches what ships, this no longer holds.
 - **P3** — **"the demo event gets the demo's logo and sponsors" fails on a fresh scratch
   folder** (`server/tests/http.branding.test.js`): `ENOENT` opening
   `<scratch>/event-logos/2.png`, alone or in the full run, with or without other changes.
