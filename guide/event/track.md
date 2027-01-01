@@ -141,8 +141,7 @@ Every track you draw is kept, so you only need to draw it once. To see them all,
 ![The All tracks page: a picture of each track, and the chosen one large beside them, with a button to use it](/images/all-tracks.png)
 
 - **To find a track**, type its name, an event that flew it, a place or a month, such as "March". You can also choose which tracks to show, and sort them by how often they were flown or how long a lap is.
-- **To use a track at an event**, click its picture, then click **Use at** with the event's name. To use it at an event that isn't the active one, open that event's track first, then go to **All tracks** from there. An event with no track yet takes you there by itself.
-- **To look at a track as it was flown at an event**, click the event's name under **Flown at**.
+- **To use a track at an event**, click its picture, then click **Use at** with the event's name. To use it at an event that isn't the active one, open that event's track from the **Events** page and click **Use another track** there. An event with no track yet takes you there by itself.
 
 The event gets a copy of its own. If you move a gate on the day, the track you copied stays as it was.
 

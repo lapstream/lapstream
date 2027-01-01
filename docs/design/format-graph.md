@@ -417,7 +417,10 @@ was inside that. Format's menu in the navigation leads to it
 - **An event with no format opens on it,** and so does a discipline with no races yet (`&discipline=<key>`), for which
   the formats for several disciplines are left out. What a format asks about disciplines and classes is above the button that uses it.
   - *A second discipline can have the same races as the first,* by using the event's own format for it.
-- **The event it is for is in the address** (`?event=<id>`), as a format is often chosen before its event is active.
+- **The event it is for is in the address** (`?event=<id>`), as a format is often chosen before its event is active. That event's Format
+  page leads to it with **Use another format**, and the menu in the navigation to the active event's.
+- **The events that used a format are only to read.** Each was a link to that event's format, and a click meant as a look
+  around had moved on to another event. An event's format is opened from the Events page.
 - **A file is looked at in the place of the format chosen,** before it is added to the user's own.
 - **The Pilots box says how many races each format makes** for that many pilots, or that it has too few or no room for them
   (`raceCounts.js`). That and the time it takes are what an organiser chooses by, and only the user guide had it. The box starts at how many

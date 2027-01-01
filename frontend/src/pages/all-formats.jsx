@@ -35,7 +35,7 @@ function AllFormatsContent() {
   const discipline = entered?.disciplines.find((one) => one.key === key) ?? null;
   const flying = entered?.entrants.filter(({ disciplines }) => !discipline || disciplines.includes(discipline.key)) ?? [];
   return (
-    <AdminLayout active="format" event={event} fill>
+    <AdminLayout active="format" fill>
       <AllFormats key={`${event?.id}:${discipline?.key}`} event={event} discipline={discipline} entered={flying.length} toast={toast} />
     </AdminLayout>
   );

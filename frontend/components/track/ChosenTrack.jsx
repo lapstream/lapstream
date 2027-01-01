@@ -55,18 +55,16 @@ function Name({ track, list, onRemove }) {
   );
 }
 
-// Events with the track, each leading to its own copy.
+// Events with the track, to read: nothing about them is changed from here.
 const EventList = ({ heading, events }) => (
   <div>
     <h3 className="font-cond text-[15px] font-semibold">{heading}</h3>
-    <ul className="-mx-1.5">
+    <ul className="grid gap-2 pt-1 text-sm">
       {events.map(({ id, name, location, lastRaceAt, changed }) => (
-        <li key={id}>
-          <Link to={`/track/${id}`} title="Open this event's track" className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 rounded px-1.5 py-1 text-sm hover:bg-muted">
-            <span>{name}</span>
-            {lastRaceAt && <span className="text-[13px] text-muted-foreground">{dayOf(lastRaceAt)}</span>}
-            {(location || changed) && <span className="col-span-full text-[13px] text-muted-foreground">{[location, changed && "changed there since"].filter(Boolean).join(" · ")}</span>}
-          </Link>
+        <li key={id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5">
+          <span>{name}</span>
+          {lastRaceAt && <span className="text-[13px] text-muted-foreground">{dayOf(lastRaceAt)}</span>}
+          {(location || changed) && <span className="col-span-full text-[13px] text-muted-foreground">{[location, changed && "changed there since"].filter(Boolean).join(" · ")}</span>}
         </li>
       ))}
     </ul>

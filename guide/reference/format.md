@@ -1002,7 +1002,7 @@ the active event's, so next month's format can be made ready while this month's 
 
 Races and overlays still use the active event. So that you don't change the wrong format, one that isn't the active
 event's has a yellow frame round it and is marked **Not active**. **Go to it** takes you back to the active event's, and so
-does Format in the top bar.
+does Format in the top bar. **Use another format** opens All formats to choose a different one for that event.
 
 ### All formats {#all-formats}
 
@@ -1020,8 +1020,8 @@ The list has three parts:
   says which format it started from.
 
 **To find one**, type its name, an event that used it, a place or a month, such as "March". Click a format to see what it is for,
-what it looks like and which events used it. **Open** shows it on this page, to look round it or change it. To see it as it was at
-an event, click the event under **Used at**.
+what it looks like and which events used it. **Open** shows it on this page, to look round it or change it. To see the format an
+event had, choose the event on the [Events page](../event/events) and click **Format**.
 
 **To see how many races each would be**, look at the right of the list. The numbers are for the pilots you have entered, or for 24 if
 nobody is entered yet. Type how many you expect in the **Pilots** box, and they change. [Open](./glossary#open) sessions are counted

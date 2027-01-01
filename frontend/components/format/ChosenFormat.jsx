@@ -135,8 +135,7 @@ function Buttons({ format, event, discipline, building, list, onUse, onSaveAs })
   );
 }
 
-// The events that used it, each leading to its own format. `eventId`, the one the page is for, is only among them once
-// it has raced.
+// The events that used it, to read. `eventId`, the one the page is for, is only among them once it has raced.
 function UsedAt({ format, eventId }) {
   const [isAll, setIsAll] = useState(false);
   const raced = racedAt(format);
@@ -155,13 +154,11 @@ function UsedAt({ format, eventId }) {
           </button>
         )}
       </div>
-      <ul className="-mx-1.5 grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-x-3">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-x-6 gap-y-2 pt-1 text-sm">
         {(isAll ? events : events.slice(0, EVENTS_SHOWN)).map(({ id, name, lastRaceAt }) => (
-          <li key={id}>
-            <Link to={addressOf("canvas", { kind: "event", id })} title="Open this event's format" className="flex items-baseline gap-2.5 rounded px-1.5 py-1 text-sm hover:bg-muted">
-              <span className="min-w-0 flex-1 truncate">{name}</span>
-              <span className="text-[13px] text-muted-foreground">{lastRaceAt ? dayOf(lastRaceAt) : "Not raced yet"}</span>
-            </Link>
+          <li key={id} className="flex items-baseline gap-2.5">
+            <span className="min-w-0 flex-1 truncate">{name}</span>
+            <span className="text-[13px] text-muted-foreground">{lastRaceAt ? dayOf(lastRaceAt) : "Not raced yet"}</span>
           </li>
         ))}
       </ul>

@@ -10,7 +10,7 @@ function AllTracksContent() {
 
   if (event === undefined) return <AdminLayout active="track" />;
   return (
-    <AdminLayout active="track" event={event} fill>
+    <AdminLayout active="track" fill>
       <AllTracks key={event?.id} event={event} toast={toast} />
     </AdminLayout>
   );

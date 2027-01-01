@@ -53,7 +53,7 @@ Afterwards you can change anything in the format on the Format page. If the even
 
 ### If you change your mind {#change}
 
-You can change to another format until the event's first race. Rest the mouse on **Format** in the top bar and click **All formats**, choose the one you want, then click **Use at** with the event's name.
+You can change to another format until the event's first race. Rest the mouse on **Format** in the top bar and click **All formats**, choose the one you want, then click **Use at** with the event's name. For an event that isn't the active one, open its format from the Events page and click **Use another format**.
 
 Everyone you entered stays entered. The old format stays in the event's [list of versions](../reference/format#version), so you can go back to it, but any pilots you moved by hand go back to where the draw put them. If the event has several disciplines, the new format replaces the races of all of them.
 

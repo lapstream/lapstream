@@ -54,15 +54,17 @@ Dashboard · Events · Roster (2) · Format · Track · Timing · Race control �
   count of feed names waiting to be matched, so a new one from another timing system isn't missed. Pilots and
   teams are tiles, as headshots let a pilot be spotted by face. They become a table when a tile needs more fields
   than it can show at a glance.
-- **Format and Track have a menu,** of this event's and all of them ([`format-graph.md`](format-graph.md#all-formats) and
+- **Format and Track have a menu,** of the active event's and all of them ([`format-graph.md`](format-graph.md#all-formats) and
   [`track-page.md`](track-page.md), 10). Resting the mouse on the word opens it, and
-  a click on the word still goes to this event's, which is where most visits are for. A tap opens it on a touch screen, and
+  a click on the word still goes to the active event's, which is where most visits are for. A tap opens it on a touch screen, and
   the arrow beside the word is for the keyboard. In the drawer, below `lg`, All formats and All tracks are listed under them.
   - *Only these two have one.* An earlier menu held Pilots, Teams and Aliases, which are the same kind
     of thing and became tabs on the Roster. An event's track and every track are not: one belongs to the event and the
     other doesn't. A button on the Track page was tried on a mock-up, and hid an important page. Nor are they tabs beside Canvas
     and Preview, which are views of one event's format.
-  - *It keeps to the event the page is for,* and has the way back to the active event's when that is another.
+  - *It is the same on every page,* and goes by the active event. It kept to the event the page was for at first, so a look at
+    another event's format left both words leading somewhere else. Another event is got ready from the Events page, which has
+    a Format and a Track button for each.
   - *A Library entry,* for tracks, formats and light looks together, cut across three pages that have entries of their own, and made
     the bar longer.
 - **Broadcast** is what goes out to the audience: the graphics' launchers, the video wall and the commentary. Not

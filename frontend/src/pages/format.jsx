@@ -51,9 +51,9 @@ const viewsOf = (search) => [
 // The Format page: what an event is meant to run, designed on the canvas and shown on Preview; the active event's is
 // run from Race control. A saved or built-in format opens here too, with made-up pilots in it. Everything shown is the
 // server's evaluation (useFormatView); every change is a request, and the page redraws from the view that comes back.
-// `layout` is the view in the address, and `asked` what it says is open (formatAddress.js). `onEvent` is told of the
-// event whose format it is, or null. See docs/design/format-graph.md.
-function FormatEditor({ layout, asked, onEvent }) {
+// `layout` is the view in the address, and `asked` what it says is open (formatAddress.js). See
+// docs/design/format-graph.md.
+function FormatEditor({ layout, asked }) {
   const toast = useToast();
   // How the race on the feed is scored, listed first among the checks (session.scoringProblems).
   const liveProblems = useLiveScoringProblems();
@@ -74,11 +74,6 @@ function FormatEditor({ layout, asked, onEvent }) {
   const [turnouts, setTurnouts] = useState({});
   const [isSaving, setIsSaving] = useState(false);
   const copyBuiltIn = useCopyBuiltIn(layout);
-  // By its parts, as `open` is a new object at every reload.
-  const { kind, id: openId, name: openName } = open ?? {};
-  useEffect(() => {
-    onEvent(openId && isEvent({ kind }) ? { id: openId, name: openName, isActive: kind === "active" } : null);
-  }, [onEvent, kind, openId, openName]);
   // A node the canvas should bring into view, e.g. from a check: { id, at }.
   const [focus, setFocus] = useState(null);
   const [duplicateAsk, setDuplicateAsk] = useState(null);
@@ -399,13 +394,12 @@ export default function FormatPage() {
   const { layout } = useParams();
   const { search } = useLocation();
   const asked = openedBy(search);
-  const [event, setEvent] = useState(null);
   if (!LAYOUTS.has(layout)) return <Navigate to={`/format/canvas${search}`} replace />;
   return (
     <ToastProvider>
-      <AdminLayout active="format" event={event}>
+      <AdminLayout active="format">
         <LiveScoringProvider>
-          <FormatEditor key={`${asked.kind}:${asked.id}`} layout={layout} asked={asked} onEvent={setEvent} />
+          <FormatEditor key={`${asked.kind}:${asked.id}`} layout={layout} asked={asked} />
         </LiveScoringProvider>
       </AdminLayout>
     </ToastProvider>

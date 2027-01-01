@@ -15,13 +15,13 @@ import { formatEntry, trackEntry } from "./navEntries";
 
 // The top bar on every admin page: the pages the sign-in can open, the health pill (what is
 // switched on and how it is doing; nothing while none is), the user guide, and who is signed in. Below `lg` the pages move into a drawer. `race` is the page's live feed
-// (hooks/useRaceData.js), and `event` the one the page is for, where it isn't the active one.
-export default function HeaderBar({ active = "dashboard", event = null, race }) {
+// (hooks/useRaceData.js).
+export default function HeaderBar({ active = "dashboard", race }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const session = useSession();
   const { pathname, search } = useLocation();
   const normalized = race.data?.normalized || null;
-  const place = { event, active: normalized?.event, path: pathname, search };
+  const place = { active: normalized?.event, path: pathname, search };
 
   const aliasesToReview = useAliasesToReview(session?.level === "admin");
   const opens = (href) => !session || canOpen(session.level, href);

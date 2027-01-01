@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Copy, FlaskConical, Pencil, Save } from "lucide-react";
 import { Button, buttonClass } from "../ui/button";
 import { CHECK_LOOK } from "./ChecksPanel";
+import { choosingAt } from "./formatAddress";
 import { savedAt } from "./words";
 
 // How each kind of format is told apart from the one being raced: its label, and `frame`, drawn round the main column in
@@ -60,8 +61,8 @@ function EditButton({ dry, editing, onEditing }) {
 }
 
 // What is done to a format as a whole: editing it, or a built-in one's copy (`onCopy`), a dry run, saving an event's by
-// name (`onSaveAs`), and its checks.
-function Actions({ checks, dry, onDry, onCopy, onSaveAs, onChecks, ...edit }) {
+// name (`onSaveAs`), and its checks. `changing` is the address to choose the event another at.
+function Actions({ checks, dry, onDry, onCopy, onSaveAs, onChecks, changing, ...edit }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {onCopy ? (
@@ -89,6 +90,11 @@ function Actions({ checks, dry, onDry, onCopy, onSaveAs, onChecks, ...edit }) {
         </Button>
       )}
       <ChecksButton checks={checks} onClick={onChecks} />
+      {changing && (
+        <Link to={changing} title="Choose this event another of your formats, or a built-in one" className={buttonClass({ size: "sm" })}>
+          Use another format
+        </Link>
+      )}
     </div>
   );
 }
@@ -115,7 +121,8 @@ export default function FormatHeader({ open, active, view, layout, onHistory, ..
           {version}
         </button>
       )}
-      <Actions {...actions} />
+      {/* The menu in the navigation does this for the active event. */}
+      <Actions {...actions} changing={open.kind === "event" && !actions.dry ? choosingAt(open.id) : null} />
     </header>
   );
 }

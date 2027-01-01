@@ -83,7 +83,7 @@ const row = (page, name) => rows(page).filter({ has: page.getByText(name, { exac
 const chosen = (page) => page.getByRole("complementary", { name: "The format chosen" });
 const LOADED = { timeout: 15_000 };
 
-test("a format is found by the month an event used it, and Back from it comes back to the same search", async ({ page }) => {
+test("a format is found by the month an event used it, and Back from opening it comes back to the same search", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await answer(page);
   await page.goto("/format/all");
@@ -97,8 +97,9 @@ test("a format is found by the month an event used it, and Back from it comes ba
   await page.getByLabel("Find a format").fill("whoop march");
   await expect(rows(page)).toHaveText([/^Club night.*Whoop night/]);
   await expect(page.getByText("1 of 4 formats")).toBeVisible();
-  await chosen(page).getByRole("link", { name: /Whoop night/ }).click();
-  await expect(page).toHaveURL(/\/format\/canvas\?event=3$/);
+  await expect(chosen(page).getByRole("listitem").filter({ hasText: "Whoop night" }).getByRole("link"), "the events are only to read").toHaveCount(0);
+  await chosen(page).getByRole("link", { name: "Open", exact: true }).click();
+  await expect(page).toHaveURL(/\/format\/canvas\?saved=\d+$/);
   await page.goBack();
   await expect(page.getByLabel("Find a format")).toHaveValue("whoop march");
   await expect(rows(page)).toHaveCount(1);
@@ -259,7 +260,7 @@ test("a format nobody saved by name can be used at another event, and saved by n
   await name.press("Enter");
   await expect(name).toBeHidden();
   await expect(row(page, "Cup day")).toHaveAttribute("aria-pressed", "true");
-  await expect(chosen(page).getByRole("link", { name: /^Autumn Cup/ })).toBeVisible();
+  await expect(chosen(page).getByRole("listitem").filter({ hasText: "Autumn Cup" })).toBeVisible();
   await row(page, "Practice").click();
   await row(page, "Cup day").click();
   await button(chosen(page), "Use at Spring Series").click();

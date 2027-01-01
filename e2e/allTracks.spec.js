@@ -73,8 +73,8 @@ test("a track is found by the month it was flown, and Back from it comes back to
   await expect(names(page)).toContainText(["Hall eight"]);
   await expect(page.getByText("1 of 4 tracks")).toBeVisible();
   await expect(chosen(page)).toContainText("3 obstacles · about 80 m a lap · 40 × 25 m");
-  await chosen(page).getByRole("link", { name: /Whoop night/ }).click();
-  await expect(page).toHaveURL(/\/track\/all\?event=5$/, "it has nothing drawn in this test");
+  await expect(chosen(page).getByRole("listitem").filter({ hasText: "Whoop night" }).getByRole("link"), "the events are only to read").toHaveCount(0);
+  await nav(page).getByRole("link", { name: "Timing" }).click();
   await page.goBack();
   await expect(page.getByLabel("Find a track")).toHaveValue("march");
   await expect(names(page)).toHaveCount(1);

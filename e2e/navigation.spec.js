@@ -88,7 +88,7 @@ test("Format is one tab, and it opens on the canvas, even from Preview", async (
   expect(errors).toEqual([]);
 });
 
-// Track's menu leads to every track. The word itself still goes to the event's, as most visits are for that.
+// Track's menu leads to every track. The word itself goes to the active event's, as most visits are for that.
 test("Track has a menu that opens under a resting mouse, by its arrow, or by a tap", async ({ page, browser }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
@@ -108,17 +108,17 @@ test("Track has a menu that opens under a resting mouse, by its arrow, or by a t
   await page.keyboard.press("Enter");
   await expect(arrow).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Tab");
-  await expect(nav.getByRole("link", { name: /^This event's track/ })).toBeFocused();
+  await expect(nav.getByRole("link", { name: /^The active event's track/ })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(all).toHaveCount(0);
   await expect(arrow).toBeFocused();
 
-  // For another event than the active one, the menu keeps to it, with the way back to the active one's.
+  // Looking at another event's doesn't change where the menu leads.
   await page.goto("/track/all?event=4");
   await arrow.click({ timeout: 15_000 });
-  await expect(nav.getByRole("link", { name: /^This event's track/ })).toHaveAttribute("href", "/track/4");
+  await expect(nav.locator("[data-places] a")).toHaveCount(2);
   await expect(nav.getByRole("link", { name: /^The active event's track/ })).toHaveAttribute("href", "/track");
-  await expect(all).toHaveAttribute("href", "/track/all?event=4");
+  await expect(all).toHaveAttribute("href", "/track/all");
   await expect(all).toHaveAttribute("aria-current", "page");
   expect(errors).toEqual([]);
 

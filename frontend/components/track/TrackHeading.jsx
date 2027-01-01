@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Eraser, Save, Share2 } from "lucide-react";
-import { Button } from "../ui/button";
+import { Button, buttonClass } from "../ui/button";
 import EstimatedLapTime from "./EstimatedLapTime";
 import SaveTrack from "./SaveTrack";
 import ShareTrack from "./ShareTrack";
@@ -29,6 +30,12 @@ export default function TrackHeading({ event, track, onChanged, toast }) {
       {!event.isActive && <p className="text-sm text-muted-foreground">This isn&apos;t the active event, so the overlays show another track.</p>}
       <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
         <EstimatedLapTime event={event} onSaved={onChanged} toast={toast} />
+        {/* The menu in the navigation does this for the active event. */}
+        {!event.isActive && (
+          <Link to={`/track/all?event=${event.id}`} className={buttonClass()}>
+            Use another track
+          </Link>
+        )}
         <Button onClick={() => setOpen("save")} disabled={!course.length}>
           <Save size={14} aria-hidden="true" />
           Save by name
