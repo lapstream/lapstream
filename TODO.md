@@ -397,6 +397,8 @@ recording, relay stints); who may judge is [`docs/design/logins.md`](docs/design
   without ffmpeg on PATH.
 
 ## Admin pages
+- **P2** — **All tracks and All formats:** a page for finding one among many, each in a menu under Track and Format in
+  the navigation. Planned in four steps, not started ([`docs/plans/finding-tracks-and-formats.md`](docs/plans/finding-tracks-and-formats.md)).
 - **P3** — **Needs a decision** — **Sharing results, and a club's past events.** One website for everyone
   would make the project responsible for other people's results: hosting, cost, upkeep and staying online.
   The alternative is for each club to host its own, with a WordPress plugin or something similar for other
