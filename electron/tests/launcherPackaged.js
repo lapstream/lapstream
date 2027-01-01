@@ -60,7 +60,8 @@ async function main() {
 
     await page.locator("#start").click();
     await page.locator("#localLink").click({ button: "middle" });
-    const dashboardStatus = () => fetch(`${DASHBOARD}/api/status`).then((res) => res.status, () => null);
+    // The page server is up before the race server, and answers 502 for it until then.
+    const dashboardStatus = () => fetch(`${DASHBOARD}/api/status`).then((res) => res.ok && res.status, () => null);
     const status = await until(async () => (problems.length ? "none" : dashboardStatus()));
     assert.deepStrictEqual([status, problems], [200, []], "Start runs the app's own server, not one a .env names");
     assert.deepStrictEqual((await sentToBrowser()).map((url) => new URL(url).origin), [DASHBOARD], "a middle click opens the dashboard in the browser");
