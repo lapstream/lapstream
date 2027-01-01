@@ -368,7 +368,7 @@ that race.
 ## Pooled ranking {#pooled-ranking}
 
 A node that ranks the races of several ranking groups as if they were one group. Use it when qualifying
-has to continue as a second group, such as on a second day or with new line-ups. The groups must be
+has to continue as a second group, such as on a second day or with new line-ups, or to show several groups in one table. The groups must be
 scored the same way, or a check warns that their times don't compare. To add up places from separate
 rankings instead, use [Combined points](#combined-points).
 

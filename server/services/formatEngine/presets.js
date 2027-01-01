@@ -9,7 +9,7 @@ const path = require("path");
 // template does. Reshaping one to a field is the editor's job, not a form's.
 //
 // This list is the order the Format page offers them in; a file not named here isn't offered.
-const KEYS = ["tiered-finals", "one-final", "multigp", "fai", "heads-up-knockout", "tiered-finals-teams", "class-split", "practice"];
+const KEYS = ["tiered-finals", "one-final", "multigp", "fai", "heads-up-knockout", "tiered-finals-teams", "class-split", "class-qualifying", "practice"];
 
 const PRESETS = new Map(KEYS.map((key) => [key, JSON.parse(fs.readFileSync(path.join(__dirname, "presets", `${key}.json`), "utf8"))]));
 

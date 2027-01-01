@@ -1,12 +1,12 @@
 # Entrants belong to the event
 
-**Status:** steps 1 to 4 are built ([the order](#the-order-to-build-it)): entrants are stored with the
+**Status:** built ([the order](#the-order-to-build-it)). Entrants are stored with the
 event and entered on the Events page, with or without a format, before racing starts or after, and the event's disciplines
 and classes are set there too. An event can have several results, and a
 template's disciplines and classes are matched to the event's. Changes made to line-ups by hand are the event's as well, and
 are made on Preview, with an Undo.
-Any event's format, a template or a built-in one can be opened, and pilots can have a usual class and categories. What is
-left is [sessions taking turns](#taking-turns), which is designed and not built.
+Any event's format, a template or a built-in one can be opened, and pilots can have a usual class and categories. Sessions can
+[take turns](#taking-turns).
 
 ## The problem
 
@@ -333,4 +333,5 @@ racing is the same, and it can be reorganised for the next event.
       ([`race-control.md`](../design/race-control.md), "The strip of races").
    5. A named board's title in the headings of the leaderboard, form chart and pace spread. **Built** (`boardTitle` in
       `eventBoardData.js`).
-   6. The built-in format for classes.
+   6. The built-in format for classes. **Built** (`class-qualifying`; [`format-graph.md`](../design/format-graph.md),
+      "Built-in formats").

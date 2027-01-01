@@ -135,8 +135,8 @@ test("a new Pooled ranking starts with two rankings, and they are added and remo
   assert.strictEqual(note, "Wired Qualifying (Ranking) into Pooled ranking (Ranking 1)");
 });
 
-test("the live board shows the pooled ranking while a race of either group is flown", () => {
-  const graph = splitQualifying();
+// The boards while the second group's first race is on, after a round of the first group.
+function boardsDuring(graph) {
   const runs = { "q1:1:0": race({ 1: 40, 2: 41, 3: 30 }), "q1:1:1": race({ 4: 42, 5: 43, 6: 44 }) };
   const format = { rankingMode: "consecutive", scoringLaps: 3, raceDistance: null };
   const inputs = {
@@ -149,9 +149,26 @@ test("the live board shows the pooled ranking while a race of either group is fl
     pilots: [],
     teams: [],
   };
-  const { liveBoard, boards } = buildBoards({ inputs });
+  return buildBoards({ inputs });
+}
+
+test("the live board shows the pooled ranking while a race of either group is flown", () => {
+  const { liveBoard, boards } = boardsDuring(splitQualifying());
   assert.strictEqual(liveBoard.title, "Qualifying, all rounds");
   assert.ok(liveBoard.asAt, "as at a race of a group it pools");
   assert.deepStrictEqual(liveBoard.rows.map((r) => r.pilotId).slice(0, 3), ["3", "1", "2"]);
   assert.strictEqual(boards.qualifying.sections[0].figureLabel, "3 LAP");
+});
+
+test("one pooled only for a board loses nobody, and a race's live board is its own group's, which fills the finals", () => {
+  const graph = splitQualifying();
+  graph.nodes.result.tiers = [{ label: "Second" }];
+  graph.nodes.result.ins = { t0: [ref("q2", "rank")] };
+  const { checks } = evaluateFormat(graph, {});
+  assert.deepStrictEqual(checks.filter((c) => c.code === "leak"), []);
+  const { liveBoard, boards } = boardsDuring(graph);
+  assert.deepStrictEqual([liveBoard.title, boards.qualifying.title], ["Qualifying, rounds 3 on", "Qualifying, all rounds"]);
+
+  graph.nodes.result.ins = { t0: [ref("q1", "rank")] };
+  assert.strictEqual(boardsDuring(graph).liveBoard.title, "Qualifying, all rounds", "the second group's ranking decides nothing by itself");
 });

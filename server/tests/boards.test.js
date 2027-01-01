@@ -89,6 +89,19 @@ test("a points final ranks on points, and its gaps are points to make up", () =>
   assert.deepStrictEqual(liveBoard.rows.slice(0, 2).map((row) => row.placesGained), [1, -1]);
 });
 
+test("a board of one side of a class filter is titled with the ranking and the classes, past a reroute", () => {
+  const split = JSON.parse(JSON.stringify(graph));
+  const from = (node, out) => ({ in: [{ node, out }] });
+  const add = (id, type, ins, more) => (split.nodes[id] = { id, type, title: id, x: 0, y: 0, ins, ...more });
+  add("filter", "classFilter", from("event-result", "out"), { classes: ["Pro"] });
+  add("bend", "reroute", from("filter", "match"));
+  add("pro", "board", from("bend", "out"), { name: "pro" });
+  add("others", "board", from("filter", "rest"), { name: "others" });
+  add("unwired", "board", {}, { name: "unwired", title: "Board" });
+  const { boards } = buildBoards({ inputs: { ...inputs(roundOne()), graph: split }, live: NOBODY });
+  assert.deepStrictEqual(["pro", "others", "unwired"].map((name) => boards[name].title), ["Event result, Pro", "Event result, Other classes", "Board"]);
+});
+
 test("the event result stacks its finals, each section with its own figure", () => {
   const runs = roundOne();
   runs["final-A:1:0"] = raceRun([1, 2, 3, 4, 5, 6], 10);

@@ -36,6 +36,15 @@ function takersIn(graph) {
   };
 }
 
+// Nodes that show pilots and pass none on: a board, and the teams ranked from them.
+const PUBLISHERS = new Set(["board", "teamStandings"]);
+
+// Whether the ranking of node `id` decides anything, reroutes followed: a line-up, a cut or a place. Being shown or pooled doesn't.
+function isDeciding(graph, id) {
+  const typeOf = (taker) => graph.nodes[taker].type;
+  return takersIn(graph)(id).some((taker) => (typeOf(taker) === "reroute" ? isDeciding(graph, taker) : typeOf(taker) !== "pooled" && !PUBLISHERS.has(typeOf(taker))));
+}
+
 // The way pilots go from `starts` to their results: `{ nodes, results }`, every node on it and the results it ends at.
 // What comes after a result is a view of pilots it has already placed, a result of its own included.
 function wayToResults(graph, starts) {
@@ -58,4 +67,4 @@ function finishIn(graph, node) {
   return { result: results.length === 1 ? resultName(graph, results[0]) : null, isSplit: results.length > 1 };
 }
 
-module.exports = { carrying, finishIn, reach, resultName, takersIn, wayToResults };
+module.exports = { PUBLISHERS, carrying, finishIn, isDeciding, reach, resultName, takersIn, wayToResults };

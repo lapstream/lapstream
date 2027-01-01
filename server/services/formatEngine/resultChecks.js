@@ -1,17 +1,16 @@
 "use strict";
 
-const { carrying, reach, takersIn, wayToResults } = require("./results");
+const { isForShow } = require("./evaluate");
+const { PUBLISHERS, carrying, reach, takersIn, wayToResults } = require("./results");
 
 // Whether every entrant reaches a result, once for each discipline they fly in, and nobody goes nowhere or two ways at once.
 
-// Nodes that show pilots and pass none on: a board, and the teams ranked from them.
-const PUBLISHERS = new Set(["board", "teamStandings"]);
 // Nodes that read pilots without racing them. Combined points re-ranks pilots who are placed
 // by other routes too, so feeding it a ranking that also seeds a race is no fork, and its own
 // output need not go anywhere.
 const READERS = new Set([...PUBLISHERS, "points"]);
 // A Pooled ranking reads pilots without racing them too, but what it ranks goes on to be raced,
-// so its own output is checked like a group's.
+// so its own output is checked like a group's, unless it is only for show.
 const POOLS = new Set([...READERS, "pooled"]);
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -35,9 +34,10 @@ function straysOf(graph, ev, consumers) {
   const { nodes } = graph;
   const afterResult = reach(graph.results || [], takersIn(graph));
   const strays = { leaks: [], forks: [], unplaced: [] };
+  const isAnEnd = (n) => READERS.has(n.type) || (n.type === "pooled" && isForShow(graph, n));
   Object.keys(nodes).forEach((id) => {
     const nodeInfo = ev.info[id];
-    if (!nodeInfo || !nodeInfo.outs || afterResult.has(id) || READERS.has(nodes[id].type)) return;
+    if (!nodeInfo || !nodeInfo.outs || afterResult.has(id) || isAnEnd(nodes[id])) return;
     // A race that only runs if needed (a grand-final reset) takes the same pilots again.
     const usersOf = (key) => (consumers[`${id}|${key}`] || []).filter((c) => nodes[c] && !PUBLISHERS.has(nodes[c].type) && !nodes[c].runsIf);
     const keys = Object.keys(nodeInfo.outs);

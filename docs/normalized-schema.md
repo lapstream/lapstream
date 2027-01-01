@@ -269,7 +269,8 @@
   (`?board=`). `boards` holds every board the event's format names (a Board node's `name`),
   keyed by that name; `{}` for an event without a format. A board is
   `{ name, title, asAt, sections: [{ label, figure, figureLabel }], rows, seededInto,
-  paceClusters, consistencySpread, hasTopSpeed, hasPitStops }`; `name` is null on the live board.
+  paceClusters, consistencySpread, hasTopSpeed, hasPitStops }`; `name` is null on the live board. `title` is that of the
+  ranking the board reads, with the side after it for a class filter ("Event result, Pro").
   `hasTopSpeed` / `hasPitStops` say whether anyone on the board has a reading, so a column
   can stay hidden until someone does: the feed can't say an event has traps or pit stops
   before the first one. Built by `buildBoards()` in

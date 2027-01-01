@@ -94,7 +94,7 @@ const idsIn = (view, nodeId) => seatsOf(view, nodeId).map((s) => s.pilotId);
 
 test("a built-in format builds with its sessions, the entrants and a running order", async () => {
   const presets = (await call("get", "/api/format-presets")).body.data;
-  assert.deepStrictEqual(presets.map((p) => p.key), ["tiered-finals", "one-final", "multigp", "fai", "heads-up-knockout", "tiered-finals-teams", "class-split", "practice"]);
+  assert.deepStrictEqual(presets.map((p) => p.key), ["tiered-finals", "one-final", "multigp", "fai", "heads-up-knockout", "tiered-finals-teams", "class-split", "class-qualifying", "practice"]);
   assert.deepStrictEqual([presets[0].sessions, presets[0].disciplines], [["Qualifying", "Finals"], 1]);
 
   const eventId = await createEvent("Format Preset Event");

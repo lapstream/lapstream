@@ -13,13 +13,13 @@ const { dryRun, enteredOf, evaluateFormat, fitLineups, formatsOf } = require("./
 // session for each frame, line-ups made for everyone -- and played to the end with made-up results.
 
 // A field that fills each preset's heats or bracket.
-const FIELDS = { "tiered-finals": 36, "one-final": 36, multigp: 24, fai: 32, "heads-up-knockout": 16, "tiered-finals-teams": 36, "class-split": 36, practice: 8 };
+const FIELDS = { "tiered-finals": 36, "one-final": 36, multigp: 24, fai: 32, "heads-up-knockout": 16, "tiered-finals-teams": 36, "class-split": 36, "class-qualifying": 36, practice: 8 };
 
 function asEvent(preset) {
   const graph = JSON.parse(JSON.stringify(preset.graph));
   const pilotIds = [...Array(FIELDS[preset.key]).keys()].map((i) => i + 1);
   // Every third pilot is Pro, the rest Sport.
-  graph.entered = enteredOf(pilotIds, preset.key === "class-split" ? Object.fromEntries(pilotIds.map((p) => [p, p % 3 === 0 ? "Pro" : "Sport"])) : {});
+  graph.entered = enteredOf(pilotIds, preset.graph.classes ? Object.fromEntries(pilotIds.map((p) => [p, p % 3 === 0 ? "Pro" : "Sport"])) : {});
   graph.frames.forEach((f, i) => {
     f.sessionId = i + 1;
     delete f.label;
@@ -57,6 +57,15 @@ test("every preset builds a sound format that places each entrant once when play
     const placed = graph.results.flatMap((node) => ev.out({ node, out: "out" }).items.map((it) => it.p));
     assert.deepStrictEqual([...placed].sort((a, b) => a - b), graph.entered.pilotIds.map(String).sort((a, b) => a - b), `${preset.key} places everyone once`);
   });
+});
+
+test("with a qualifying for each class, they take turns, then the Sport finals run and the Pro finals last", () => {
+  const graph = asEvent(listPresets().find((p) => p.key === "class-qualifying"));
+  const sim = dryRun(graph, {}, { formats: formatsOf(graph), then: "end", rounds: 2, seed: 7 });
+  const { order, ev } = evaluateFormat(graph, sim.state);
+  const turns = order.slots.map((s) => s.frame).filter((frame, i, all) => frame !== all[i - 1]);
+  assert.deepStrictEqual(turns, ["pro-qualifying", "sport-qualifying", "pro-qualifying", "sport-qualifying", "sport-finals", "pro-finals"]);
+  assert.strictEqual(ev.info.combined.ranking.length, FIELDS["class-qualifying"], "everyone is on the combined board");
 });
 
 test("dry run: each Finish the round plays one round, and a bracket's stages are a round each", () => {

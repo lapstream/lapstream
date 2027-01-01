@@ -603,4 +603,4 @@ function applyEdit(graph, edit, context = {}) {
   return { graph: next, ...made };
 }
 
-module.exports = { applyEdit, EditError };
+module.exports = { applyEdit, EditError, outLabel };

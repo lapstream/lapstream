@@ -1,6 +1,6 @@
 # Choosing a format
 
-A **format** is the plan for the racing: how pilots qualify, who meets whom afterwards, and how the winner is decided. Lapstream comes with eight built-in
+A **format** is the plan for the racing: how pilots qualify, who meets whom afterwards, and how the winner is decided. Lapstream comes with nine built-in
 formats. This page helps you to pick one, and to change it to fit the number of pilots you have.
 
 You don't need to understand every part of a format to use one. If you would like to know how the pieces work together, read [How a format
@@ -17,6 +17,7 @@ works](../explanation/how-a-format-works).
 | Two pilots at a time, and no qualifying | [Heads-up knockout](#heads-up) | 12 to 16 | 30, for 16 pilots |
 | Teams as well as pilots | [Tiered finals with team standings](#teams) | 7 or more | 24 |
 | Two classes of pilot, such as Pro and Sport, each with its own winner | [Qualifying split by class](#classes) | 8 or more | 24 to 27 |
+| The same, but each class qualifies separately | [Separate qualifying for each class](#class-qualifying) | 8 or more | 24 to 30 |
 | Flying for fun, with no result | [Practice](#practice) | Up to 8 | As many as you like |
 
 The number of races includes 3 rounds of qualifying. You don't have to know exactly how many pilots are coming. The formats with qualifying make enough heats for everyone you enter, and
@@ -124,6 +125,19 @@ Building this format splits the event into Pro and Sport, unless you have alread
 right number of finals is made for each. Anyone without a class races in the Sport finals.
 
 Each class gets a final for every six pilots in it. Lapstream can't show how many pilots each final has until qualifying has started, so there is a dash under **Pilots** before that.
+
+### Separate qualifying for each class {#class-qualifying}
+
+For the same kind of event, when you don't want Pro and Sport pilots in the air together. Each class has qualifying heats of its own, and they take turns: all of Pro's heats, then all of
+Sport's, then Pro's second round, and so on for 3 rounds. While one class races, the other has time to charge batteries and make repairs.
+
+The finals don't take turns. Sport flies all of its finals first, then Pro, so the Pro A Final is the last race of the day. You can
+[change the order or have them take turns too](../reference/format#taking-turns).
+
+There is a leaderboard for each class, and one with everyone's qualifying times together. To show one of them on your stream, choose it under
+[Board](../broadcast/overlays#shared-options) in the overlay's options.
+
+Give each pilot their [class](./pilots-and-teams#classes) before racing starts, as above. Anyone without a class races in Sport.
 
 ### Practice {#practice}
 

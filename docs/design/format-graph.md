@@ -51,7 +51,7 @@ few node types. A new format is a new graph; code changes only for a new kind of
 | Node group | A reusable sub-graph built from parameters; its nodes carry `parent` and can only change through it, or by ungrouping | A bracket: FAI 16, 32 or 64 and MultiGP 16 as their rule books chart them (`formatEngine/brackets.js`), or heads-up 8 or 16; double elimination, or for FAI and heads-up single elimination with an optional small final; a grand-final reset for heads-up double elimination; laps; final as one race or first to two wins; MultiGP's Ironman clause (the top qualifier, unbeaten in the bracket, wins by winning the first final race); same-stage rule; judging mode and race control's settings, which every race of the bracket takes |
 | Switch | Passes on one of two results | `a` if the race it is decided by runs, else `b`: the grand-final reset |
 | Combined points | Adds up points across several rankings | Each ranking has its own points scale. Ties go to countback (more 1sts, then more 2nds...), then the better place in the latest row; pilots level on all of it share a place |
-| Pooled ranking | Ranks the races of several ranking groups as one group would: their races pooled, combined by its own rule, on the scoring the groups share | Rounds combine by best round or points (with a scale); a ranking per group, which must be a ranking group's ranking. Its places are named by the first group's code. The checks flag groups scored differently, whose times don't compare. A race in a group pooled into one counts towards it, so the live board shows the pooled ranking |
+| Pooled ranking | Ranks the races of several ranking groups as one group would: their races pooled, combined by its own rule, on the scoring the groups share | Rounds combine by best round or points (with a scale); a ranking per group, which must be a ranking group's ranking. Its places are named by the first group's code. The checks flag groups scored differently, whose times don't compare. A race in a group pooled into one counts towards it, so the live board shows the pooled ranking, unless it is only for show ("Qualifying across sessions") |
 | Team standings | Ranks teams from a ranking of pilots, and publishes them as a team board | Name for overlays; scoring: lowest sum of places, or points per place on a scale; how many of a team's best pilots count. A team short of that many ranks below the full teams when scored on places |
 | Class filter | Splits a ranking by class, keeping its order | The classes that pass; the rest go on. A pilot's class is the event's |
 | Frame | A labelled box; a session frame holds the running order and start/stop | Label, colour |
@@ -403,6 +403,7 @@ but each one then takes a seeding line-up, a result tier and two wires by hand. 
 | `heads-up-knockout` | Sixteen pilots in a heads-up double elimination, seeded in entry order | |
 | `tiered-finals-teams` | The tiered finals with team standings on the event result | |
 | `class-split` | One qualifying, then Pro finals and Sport finals, for everyone in the class, with a result and a board for each | |
+| `class-qualifying` | Pro and Sport qualifying that take turns round by round, three rounds each, then the Sport finals and the Pro finals. A board for each class's qualifying, one for both together, and one for each result | |
 | `practice` | One line-up of up to 8, seat n on Raceband n, run until the session is stopped; each race runs until End Race | For testing race control, and club practice |
 
 Things to know before running one:
@@ -419,9 +420,11 @@ Things to know before running one:
 - **Heads-up knockout: seeded in entry order**, with no qualifying to rank the field: the order of the
   event's Entrants list, which is alphabetical where they were added with "Tick all shown". To seed it
   on merit, put a qualifying in front of the bracket.
-- **Class split: warns until pilots have a class.** Building it splits an event that is Open into Pro and Sport. The
+- **Class split and separate qualifying: warn until pilots have a class.** Building either splits an event that is Open into Pro and Sport. The
   checks then name the pilots still without a class, and say where nobody is in Pro; they are given theirs on the
-  Events page. Anyone not Pro races in the Sport finals.
+  Events page. Anyone not Pro races in Sport.
+- **Separate qualifying: the combined board decides nothing.** It is a Pooled ranking wired only into a board, so it
+  is only for show (below) and each class's own qualifying fills its finals.
 - **Practice: pilots take the channels in the order entered**, seat n on Raceband n; move a pilot
   on the canvas for another channel. Its entrants are the event's, as for any format: friends
   flying for fun want their own names, and where nobody's name is tracked, pilots named after the
@@ -447,7 +450,15 @@ counts both. For a pilot moving heats after round 2:
    qualifying's ranking went (the finals seeding, the qualifying board).
 
 The first qualifying's ranking then feeds both the new draw and the merge; that is no fork, as
-a Pooled ranking only reads the pilots it ranks. Moving a pilot otherwise is refused once
+a Pooled ranking only reads the pilots it ranks.
+
+**A Pooled ranking can be only for show:** it goes to nothing but a board, and each group it pools has a ranking of its own
+that decides something (`isForShow` in `formatEngine/evaluate.js`). Pro and Sport qualifying shown together is one. Their
+races then count towards their own class's ranking, which the live board shows, and the checks don't say the pooled pilots
+go nowhere. Where a pooled group's own ranking decides nothing, as when qualifying is carried on, the pooled ranking is
+the qualifying, and the live board shows it.
+
+Moving a pilot otherwise is refused once
 either heat has raced; left to the timing system, the races still score but both heats are flagged
 every round.
 

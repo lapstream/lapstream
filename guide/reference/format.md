@@ -544,7 +544,8 @@ Each output is a ranking of its own, so the fastest Sport pilot is 1st on **Othe
 were 5th overall. You can wire each output into its own [Draw](#draw) to seed that class's finals.
 
 The built-in format **Qualifying split by class** is set up this way, with an [event result](#standings-event-result) for
-each class. If each class should have its own qualifying too, put the class filter straight after the Entrants node.
+each class. If each class should have its own qualifying too, start from **Separate qualifying for each class**, which has the
+class filter straight after the Entrants node.
 
 You can also use a class filter after an event result, to publish a separate board for each class.
 
@@ -779,6 +780,10 @@ group's line-ups are fixed. When qualifying needs new line-ups part-way through,
 day, it has to continue as a second group, and a Pooled ranking lets both count towards one qualifying
 result. With **Best result**, a pilot's best run counts, whichever group they flew it in.
 
+You can also use one just to show several groups together. If Pro and Sport qualify separately, wire both into a Pooled
+ranking and that into a [board](#board), and it lists everyone's times in one table. Each class's own ranking still decides
+its finals.
+
 Add a ranking for each group and wire the group into it. **Rounds combine by** is **Best result** or **Points, added
 up**. The scoring comes from the groups themselves, so a check warns you if they are scored differently,
 because their times then can't be compared.
@@ -813,6 +818,9 @@ overlays**, for example `qualifying` or `event-result`, so two boards can't shar
 the ranking wired into it, and changes nothing about the racing. You can wire one from any output,
 alongside whatever else that output feeds, so a board for the whole qualifying ranking and a board for
 those who missed the top bracket need no outputs of their own.
+
+An overlay's heading uses the name of the ranking wired into the board, such as **Leaderboard: Pro Qualifying**. To change it, rename
+that node.
 
 If you have [categories](../event/pilots-and-teams#categories), choose one beside **Pilots** to see its pilots' places
 among themselves, with their place in the whole ranking under **Overall**. Every node that ranks pilots has this.
@@ -880,7 +888,8 @@ what runs next, and may set off the check for a pilot flying twice in a row.
 ### Taking turns {#taking-turns}
 
 Sessions run one after another, unless you tick some to take turns with this one. That suits two groups who can share
-a track, such as Pro and Sport, or 5-inch and 7-inch: while one races, the other charges batteries and makes repairs.
+a track, such as Pro and Sport, or 5-inch and 7-inch: while one races, the other charges batteries and makes repairs. The
+built-in format [Separate qualifying for each class](../event/choosing-a-format#class-qualifying) is already set up this way.
 **They swap** says how:
 
 - **Round by round** runs all of one session's heats, then all of the other's: Pro R1, Sport R1, Pro R2, Sport R2 and so on. A

@@ -203,7 +203,7 @@ To show an overlay on a TV without OBS, open its address in a browser on the com
 
 - **Pilot name** is the pilot's nickname, full name or 3-letter code. The nickname is used unless you change it. A pilot without a nickname or a code is shown by their full name.
 - **Board** chooses which standings to show. **What's racing now** follows the event: it shows qualifying while that is being flown, then each final. Choose a named board to keep an overlay on one ranking,
-  such as Sport class. An overlay with a title then says which it is, for example **Leaderboard: Sport class**, so you can show one for each class. The names come from the [Board](/reference/format#board) nodes in the event's format.
+  such as Sport Qualifying. An overlay with a title then says which it is, for example **Leaderboard: Sport Qualifying**, so you can show one for each class. The choices are the [Board](/reference/format#board) nodes in the event's format.
 - **Pilots** shows one [category](../event/pilots-and-teams#categories) alone, such as Club Members. Their places and gaps are worked out among themselves, and an overlay with a title names the category in it. You only see this option once you have added a category.
 - **Ordering mode** is either **By position**, where pilots move as their places change, or **Manual**, where each pilot stays in the place their channel has on the [video wall](./pilot-video#video-wall).
 - **Leaderboard movement** is a small mark after a pilot's name. ▲4 means they have gone up four places since the last race, ▼2 means they have dropped two, and **NEW** means that this is their first time on

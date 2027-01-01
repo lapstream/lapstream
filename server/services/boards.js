@@ -1,6 +1,7 @@
 "use strict";
 
 const { evaluate, runningOrder } = require("./formatEngine");
+const { outLabel } = require("./formatEngine/edits");
 const { pooledInto, roundComplete } = require("./formatEngine/evaluate");
 const { rankingOfRace } = require("./formatEngine/groupRanking");
 const { buildBrackets, stakesOf } = require("./bracketBoards");
@@ -64,15 +65,15 @@ function entryOf(stats, standings, live) {
   };
 }
 
-// The node a board reads, past any reroutes.
-function sourceOf(graph, boardId) {
-  let ref = ((graph.nodes[boardId].ins || {}).in || [])[0];
-  let node = ref && graph.nodes[ref.node];
-  while (node && node.type === "reroute") {
-    ref = ((node.ins || {}).in || [])[0];
-    node = ref && graph.nodes[ref.node];
-  }
-  return node || null;
+// What a board is called: the ranking it reads, past any reroutes, and from a class filter the classes too, as each side of
+// one can have a board. Its own title while nothing is wired in.
+function titleOf(graph, nodeId) {
+  const node = graph.nodes[nodeId];
+  const [ref] = (node.ins || {}).in || [];
+  const source = ref && graph.nodes[ref.node];
+  if (!source) return node.title;
+  if (source.type === "reroute") return titleOf(graph, source.id);
+  return source.type === "classFilter" ? `${titleOf(graph, source.id)}, ${outLabel(source, ref.out)}` : source.title;
 }
 
 // A board's sections in one evaluation: `{ label, figure, group, items }`, where items are the
@@ -276,12 +277,11 @@ function formatBoards(inputs, standings, live) {
   Object.values(graph.nodes)
     .filter((n) => n.type === "board")
     .forEach((n) => {
-      const source = sourceOf(graph, n.id);
       const sections = sectionsOf(now, n.id, graph);
       boards[n.name] = dress({
         ...context,
         name: n.name,
-        title: source ? source.title : n.title,
+        title: titleOf(graph, n.id),
         asAt: asAtOf(inputs, n.id),
         sections,
         into: seedsOf(graph, now, sections),

@@ -90,7 +90,7 @@ An event starts as **Open**, which means that everyone races together. To change
 If a pilot has a **Usual class** on the [Roster](#add), and your event has a class of that name, they are put in it for you, both when you split the event and when you enter them later. You can still change it in the list, for this event
 alone. Changing their usual class on the Roster doesn't change any event that they are already in.
 
-Classes only change the racing if the format uses them, as [Qualifying split by class](./choosing-a-format#classes) does. To remove a class, click the cross beside it. When there are only two, removing either one puts everyone back in Open. If you did it by mistake, click **Undo**.
+Classes only change the racing if the format uses them, as [Qualifying split by class](./choosing-a-format#classes) and [Separate qualifying for each class](./choosing-a-format#class-qualifying) do. To remove a class, click the cross beside it. When there are only two, removing either one puts everyone back in Open. If you did it by mistake, click **Undo**.
 
 ## Teams {#teams}
 

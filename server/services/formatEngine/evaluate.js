@@ -5,6 +5,7 @@ const { handChangesOf } = require("./handChanges");
 const { groupStatus, lineupOf } = require("./groupLineups");
 const { ordinal, placesOf, rankGroup } = require("./groupRanking");
 const { rankRuns } = require("./rank");
+const { isDeciding } = require("./results");
 const { stillToComeReader } = require("./stillToCome");
 
 // A flow is the ordered list of seats travelling along one wire. Each seat is
@@ -65,11 +66,15 @@ function pooledSources(nodes, n) {
   return [...new Set(ids.filter(Boolean))];
 }
 
+// Whether pooled ranking `n` is only for show: it goes to no more than a board, and each group it pools has its own ranking
+// decide something. Pro and Sport qualifying pooled on a board is, while each fills its own finals.
+const isForShow = (graph, n) => !isDeciding(graph, n.id) && pooledSources(graph.nodes, n).every((id) => isDeciding(graph, id));
+
 // The Pooled ranking a group's races are pooled into, or null: the ranking a race in that
 // group counts towards in the end.
 function pooledInto(graph, groupId) {
   const nodes = graph.nodes || {};
-  return Object.values(nodes).find((n) => n.type === "pooled" && pooledSources(nodes, n).includes(groupId)) || null;
+  return Object.values(nodes).find((n) => n.type === "pooled" && pooledSources(nodes, n).includes(groupId) && !isForShow(graph, n)) || null;
 }
 
 // The group line-ups a draw fills, with the output that fills each.
@@ -585,4 +590,4 @@ function evaluate(graph, state = {}) {
   return { info, out, errors, entered };
 }
 
-module.exports = { NOBODY, evaluate, slotKey, roundComplete, consumerLineups, soleConsumers, groupFilledBy, groupBehind, pooledSources, pooledInto };
+module.exports = { NOBODY, evaluate, slotKey, roundComplete, consumerLineups, soleConsumers, groupFilledBy, groupBehind, isForShow, pooledSources, pooledInto };
