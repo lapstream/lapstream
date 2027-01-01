@@ -54,7 +54,7 @@ const NAMES = { 19: "Heat 1/2", 20: "Heat 1/2 (2)", 21: "Race 1" };
 
 // A race's results as the timing system recorded them, Heat 1/2 (2)'s by default.
 const resultsOf = (id = 20, name = "Heat 1/2 (2)") => ({
-  heat: { id, name, source: "feed", ranOnRaceControl: 0, finishedAt: null, startedAt: null },
+  heat: { id, name, source: id === 21 ? "manual" : "feed", ranOnRaceControl: 0, finishedAt: null, startedAt: null },
   format: { rankingMode: "consecutive", scoringLaps: 3, raceDistance: 3 },
   results: [
     { pilotId: 2, position: 1, name: "Bex", nickname: null, laps: 3, totalTimeMs: 93400, bestLapMs: 30900, avgLapMs: 31100, bestConsecMs: 93400, lapList: [] },
@@ -148,6 +148,7 @@ test("it opens on the race on the feed, live, and the strip goes to a race that 
   await strip(page).locator("[data-slot='q:1:0']").click();
   await expect(page).toHaveURL(/\?slot=q%3A1%3A0$/);
   await expect(theRace(page)).toContainText("Heat 1/2 (2)");
+  await expect(theRace(page)).toContainText("Race control didn't run this race, so there is no signal to show.");
   await expect(theRace(page).getByRole("row").nth(1)).toContainText("Bex");
   const races = side(page).getByRole("listitem");
   await expect(races.filter({ hasText: "Heat 1/2 (2)" })).toContainText("Counts");
@@ -239,6 +240,7 @@ test("Enter results by hand starts from the race's pilots, sends the rows in the
   await expect(page.getByRole("button", { name: "Save typed-in race" })).toBeHidden();
   await expect(side(page).getByRole("listitem").filter({ hasText: "Race 1" })).toContainText("typed in · won by Bex");
   await expect(theRace(page)).toContainText("Race 1");
+  await expect(theRace(page), "a typed-in race never had a signal").not.toContainText("no signal to show");
   expect(writes).toEqual([
     {
       method: "POST",

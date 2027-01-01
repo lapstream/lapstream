@@ -32,7 +32,7 @@ What shows under the strip depends on the race:
 - **Another timing system's race while it runs:** each pilot's position on track, laps, last lap and
   best lap. Once it finishes, its results show instead.
 - **Any other race that has run,** from another timing system or typed in: its results, lap by lap,
-  ranked by its slot's rules. **Edit results** corrects them, and the history under them brings back
+  ranked by its slot's rules. There is no timeline, because race control has no signal for it. **Edit results** corrects them, and the history under them brings back
   any earlier version.
 - **A race still to run:** what it waits on, and who flies it, each pilot with their channel.
 

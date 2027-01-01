@@ -81,6 +81,7 @@ export function RecordedRace({ results, eyebrow, locked, onChanged }) {
   return (
     <section aria-label="The race shown" className="flex flex-col rounded-lg bg-card p-3">
       <RaceTitle eyebrow={eyebrow} name={heat?.name ?? "Race"} tag={heat && (heat.source === "manual" ? "Typed in" : "Timed")} />
+      {heat && heat.source !== "manual" && <p className="mt-1 text-[13px] text-muted-foreground">Race control didn&apos;t run this race, so there is no signal to show.</p>}
       <HeatResultsPanel
         data={results.data}
         loading={results.loading}
