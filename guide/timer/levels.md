@@ -78,8 +78,8 @@ timer slot 1".
 You can change the threshold for one pilot, and see at once whether it helps.
 
 1. On the **Race control** page, click the small icon with the sliders in the pilot's lane.
-2. Click **−** or **+**, or drag the slider for smaller steps. A second line in their lane shows where the threshold would be, but
-   the timer hasn't been told yet.
+2. Click **−** or **+**, or drag the slider for smaller steps. A turquoise line across their lane shows where the threshold would be, so you can
+   see which peaks would reach it. The timer hasn't been told yet.
 3. Click **Send** to use it.
 
 This works while a race is being flown, so you can help a pilot whose laps are being missed without stopping the race. It becomes

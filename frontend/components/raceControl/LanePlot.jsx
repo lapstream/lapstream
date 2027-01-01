@@ -40,34 +40,37 @@ function Flag({ x, width, label, kind, colours, selected, room, plotBottom, mova
   );
 }
 
+// The height in a lane of a threshold on its timer slot, as a function of its value. A LapRF's threshold is a height above its
+// timer slot's background (`aboveBackground`), so it is null, and none is drawn, while that isn't known; FPVGate's `enter` is a
+// level of its own.
+function thresholdY({ background }, { aboveBackground }, scale) {
+  if (aboveBackground && background === null) return null;
+  return (value) => levelY(aboveBackground ? background + value : value, scale);
+}
+
 // The timer slot's threshold as a dotted step line, stepping where each one sent took effect, or
-// where a timer that sets its own moved it, and
-// one not yet sent as an orange preview from the moment it would apply; and, for a pilot on another, the default (`usual`,
-// null not to draw it) as a fainter line of dots. A LapRF's threshold is a
-// height above its timer slot's background (`aboveBackground`), so it isn't drawn while that
-// isn't known; FPVGate's `enter` is a level of its own.
-function Threshold({ thresholds, usual, background, aboveBackground, pending, x, width, view, fromX, scale }) {
-  if ((aboveBackground && background === null) || !thresholds.length) return null;
-  const y = (value) => levelY(aboveBackground ? background + value : value, scale).toFixed(1);
+// where a timer that sets its own moved it; and, for a pilot on another, the default (`usual`,
+// null not to draw it) as a fainter line of dots. `y` is thresholdY's.
+function Threshold({ thresholds, usual, y: yOf, x, width, view }) {
+  if (!yOf || !thresholds.length) return null;
+  const y = (value) => yOf(value).toFixed(1);
   const [from, to] = view;
   const inForce = thresholds.filter((entry) => entry.atMs <= from).at(-1) ?? thresholds[0];
   const steps = thresholds.filter((entry) => entry.atMs > from && entry.atMs < to);
   const d = `M0,${y(inForce.value)}${steps.map((entry) => `H${x(entry.atMs).toFixed(1)}V${y(entry.value)}`).join("")}H${width}`;
-  const pendingY = pending === null ? null : Number(y(pending));
   return (
     <>
       <path d={d} className="pointer-events-none fill-none stroke-threshold opacity-80" strokeDasharray="5 4" />
       {usual !== null && <path data-default d={`M0,${y(usual)}H${width}`} className="pointer-events-none fill-none stroke-faint-foreground" strokeDasharray="1 5" />}
-      {pendingY !== null && fromX < width && (
-        <>
-          <path d={`M${fromX.toFixed(1)},${pendingY}H${width}`} className="pointer-events-none fill-none stroke-selected" strokeDasharray="3 3" />
-          <text x={width - 6} y={pendingY - 5 < scale.top + 12 ? pendingY + 16 : pendingY - 5} textAnchor="end" className="pointer-events-none fill-selected font-mono text-[13px] font-semibold">
-            {pending} · not sent
-          </text>
-        </>
-      )}
     </>
   );
+}
+
+// A threshold not yet sent, across the whole lane however it is zoomed: it is chosen by the peaks already flown, so it is drawn over
+// them, in a colour of its own, and not only from the moment it would apply. Its number is in the panel, where it can't cover a peak.
+function PendingThreshold({ value, y, width }) {
+  if (!y || value === null) return null;
+  return <path data-pending={value} d={`M0,${y(value).toFixed(1)}H${width}`} className="pointer-events-none fill-none stroke-threshold-pending" strokeWidth={1.5} strokeDasharray="6 3" />;
 }
 
 // A lap's time coloured by the level of the check that flags it.
@@ -215,6 +218,7 @@ export default function LanePlot({ lane, levels, view, width, height, ticks, sto
   const top = LANE_TABS;
   const plot = height - LANE_TABS - LANE_TIMES;
   const scale = { top, plot, signal: levels.signal };
+  const levelOf = thresholdY(lane, levels.threshold, scale);
   const msPerPx = (to - from) / width;
   const x = (atMs) => ((atMs - from) / (to - from)) * width;
   const pointerX = (event) => event.clientX - svgRef.current.getBoundingClientRect().left;
@@ -250,19 +254,9 @@ export default function LanePlot({ lane, levels, view, width, height, ticks, sto
         onClick={(event) => edits.adding && place(event)}
         onDoubleClick={place}
       />
-      <Threshold
-        thresholds={lane.thresholds}
-        usual={usual}
-        background={lane.background}
-        aboveBackground={levels.threshold.aboveBackground}
-        pending={pending}
-        x={x}
-        width={width}
-        view={view}
-        fromX={toneAtMs === null ? 0 : clamp(x(nowMs), 0, width)}
-        scale={scale}
-      />
+      <Threshold thresholds={lane.thresholds} usual={usual} y={levelOf} x={x} width={width} view={view} />
       <Signal store={store} timerSlot={lane.timerSlot} view={view} width={width} scale={scale} colours={colours} />
+      <PendingThreshold value={pending} y={levelOf} width={width} />
       <Detections detections={lane.detections} x={x} width={width} scale={scale} toneAtMs={toneAtMs} selectedKey={selectedKey} onSelect={onSelect} />
       <Times spans={spansOf(bounds, lane.split)} x={x} width={width} foot={top + plot} flagged={flagged} pilotId={lane.seat.pilotId} />
       <OtherMarks others={others} x={x} width={width} plotBottom={top + plot} toneAtMs={toneAtMs} lines={lines} crowded={crowded} onChoose={onChoose} />

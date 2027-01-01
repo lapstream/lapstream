@@ -80,6 +80,7 @@ html, body {
   --color-lane: var(--lane);
   --color-signal: var(--signal);
   --color-threshold: var(--threshold);
+  --color-threshold-pending: var(--threshold-pending);
   --color-flag: var(--flag);
   --color-hand: var(--hand);
   --color-hand-bg: var(--hand-bg);

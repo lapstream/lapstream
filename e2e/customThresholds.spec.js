@@ -30,8 +30,11 @@ test("a new threshold is drawn on the pilot's lane, in full view, until it is se
   await press(panel, "Lower", 2);
   const lane = page.locator("[data-lane='1']");
   const lowered = own.defaultThreshold - 2 * step;
-  await expect(lane).toContainText(`${lowered} · not sent`);
+  await expect(lane.locator("[data-pending]")).toHaveAttribute("data-pending", String(lowered));
   await expect(panel).toContainText("Not sent yet. It will be saved for KPV, on every timer.");
+  // Over every peak in view, to judge it by, and not only from now on.
+  const widthOf = async (part) => (await lane.locator(part).boundingBox()).width;
+  expect(await widthOf("[data-pending]")).toBeGreaterThanOrEqual(await widthOf("[data-plot]"));
   const [laneBox, panelBox] = [await lane.boundingBox(), await panel.boundingBox()];
   expect(panelBox.y).toBeGreaterThanOrEqual(laneBox.y + laneBox.height);
   await shoot(page, "race-control/threshold-panel");
@@ -47,9 +50,9 @@ test("closing the panel, or opening another pilot's, forgets a threshold not sen
   await iconOf(page, "KPV").click();
   await page.keyboard.press("Space");
   await press(panelOf(page, "KPV"), "Raise");
-  await expect(page.locator("[data-lane='1']")).toContainText("not sent");
+  await expect(page.locator("[data-lane='1'] [data-pending]")).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await expect(page.locator("[data-lane='1']")).not.toContainText("not sent");
+  await expect(page.locator("[data-pending]")).toHaveCount(0);
   await expect(iconOf(page, "KPV")).toBeFocused();
 
   await iconOf(page, "KPV").click();
@@ -59,7 +62,7 @@ test("closing the panel, or opening another pilot's, forgets a threshold not sen
   // The last lane has no room under it, so its panel is over it.
   const [lane, panel] = [await page.locator("[data-lane='5']").boundingBox(), await panelOf(page, "Dr Q").boundingBox()];
   expect(panel.y + panel.height).toBeLessThanOrEqual(lane.y);
-  await expect(page.getByText("not sent")).toHaveCount(0);
+  await expect(page.locator("[data-pending]")).toHaveCount(0);
   expect(sent).toEqual([]);
 });
 

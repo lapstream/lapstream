@@ -848,6 +848,7 @@ didn't fly needs a higher one. Each threshold the race director sends is kept fo
   timer's own.
 - **The `threshold` command** (`{ pilotId, value }`, with `split` for a split timer's number) saves it and puts it on every timer from that moment, a race being
   flown included. Sending the default's own number removes it. Once the race has ended it is saved only, for the next race or a re-run.
+  A re-run takes the default thresholds, backgrounds and profile there are now as well ("The timer's setup", above), logged as a `levels` line.
   The log has the race's custom thresholds as staged and a `custom-threshold` line for each change ([`race-log.md`](race-log.md)). A
   race picked back up goes on with the ones there are now.
 - **It can be turned off and on,** keeping its number, for a pilot who borrows a good drone. Off lasts until someone turns it on or sends
@@ -856,8 +857,9 @@ didn't fly needs a higher one. Each threshold the race director sends is kept fo
   number. It is the same for any number of pilots and in every state of the race.
   - *The panel it opens* (`frontend/components/raceControl/ThresholdMenu.jsx`) has −, the number, +, a slider for smaller steps, Send, and Reset, which turns the custom
     threshold off. Restore, with its number, then takes Reset's place. Its first line says which threshold the pilot is on.
-  - *It opens clear of the pilot's own lane,* where the new threshold is drawn against their peaks before it is sent. Closing it, or opening
-    another pilot's, forgets a change not sent.
+  - *It opens clear of the pilot's own lane,* where the new threshold is drawn against their peaks before it is sent, across the whole
+    lane however it is zoomed, in a colour of its own until it is sent. Drawn only from now on, where it would apply, it was out of sight on a zoomed lane and nowhere near the
+    peaks it is judged by. Closing the panel, or opening another pilot's, forgets a change not sent.
   - *− and + stop on the default* on the way past. From 640 in steps of 50 they would go from 790 to 840, and never reach 800.
   - *While a custom threshold is on,* the default is a fainter line of dots in the lane.
   - *Once the race has ended,* it also says what the race was flown at, from the start tone on, and that a change is for the next race. A

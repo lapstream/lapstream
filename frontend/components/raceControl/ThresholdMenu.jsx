@@ -19,7 +19,7 @@ function Setter({ value, pending, step, own, onSet }) {
         <Button size="icon" aria-label="Lower" title="Lower" onClick={() => onSet(stepped(value, -1, step, own))}>
           −
         </Button>
-        <output className={cn("flex-1 text-center font-mono text-2xl leading-none font-semibold", pending && "text-selected")}>{value}</output>
+        <output className={cn("flex-1 text-center font-mono text-2xl leading-none font-semibold", pending && "text-threshold-pending")}>{value}</output>
         <Button size="icon" aria-label="Raise" title="Raise" onClick={() => onSet(stepped(value, 1, step, own))}>
           +
         </Button>

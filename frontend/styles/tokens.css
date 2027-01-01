@@ -69,11 +69,12 @@
   --button-danger-hover: #67383b;
   --button-danger-foreground: #ffb3ab;
   --button-off: #2a303a;
-  /* The race timeline on the Race control page: a lane's ground, the signal, the threshold, a
-     flag on a pass that counts, and a lap timed by hand, with its flag's tab. */
+  /* The race timeline on the Race control page: a lane's ground, the signal, the threshold, one not sent
+     yet, in a hue nothing else there has, a flag on a pass that counts, and a lap timed by hand, with its flag's tab. */
   --lane: #1c1d21;
   --signal: #9cbcf0;
   --threshold: #c9963a;
+  --threshold-pending: #2fe3e0;
   --flag: #6f9be0;
   --hand: #a990ec;
   --hand-bg: #5b4b90;
